@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseList, describe as stats, quantile, sum, validate, ignored, decimalSep } from './logic';
+import { parseList, describe as stats, quantile, sum, validate, ignored, decimalSep, percentRank } from './logic';
 
 describe('list parsing', () => {
   it('en-US: commas, spaces, new lines', () => {
@@ -70,5 +70,16 @@ describe('statistics', () => {
   });
   it('compensated sum', () => {
     expect(sum(Array(10).fill(0.1))).toBe(1);
+  });
+});
+
+describe('percentile rank', () => {
+  it('mid-rank definition (known answers)', () => {
+    const s = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    expect(percentRank(s, 5)).toBe(45);
+    expect(percentRank(s, 0)).toBe(0);
+    expect(percentRank(s, 11)).toBe(100);
+    expect(percentRank([2, 4, 4, 4, 5, 5, 7, 9], 4)).toBe(31.25); // (1 below + 3/2 equal) / 8
+    expect(quantile(s, 0.9)).toBeCloseTo(9.1, 12);
   });
 });

@@ -106,3 +106,10 @@ export function validate(p: { values: number[]; bad: string[] }): string | null 
 export function ignored(bad: string[]): string {
   return bad.length ? `Ignored ${bad.length === 1 ? 'one entry' : `${bad.length} entries`} that ${bad.length === 1 ? 'is' : 'are'} not numbers: ${bad.slice(0, 3).join(', ')}${bad.length > 3 ? '…' : ''}` : '';
 }
+
+/** Percentile rank of x in percent: (values below + half of values equal) / n × 100 (mid-rank definition). */
+export function percentRank(sorted: number[], x: number): number {
+  let below = 0, equal = 0;
+  for (const v of sorted) { if (v < x) below++; else if (v === x) equal++; }
+  return ((below + equal / 2) / sorted.length) * 100;
+}
