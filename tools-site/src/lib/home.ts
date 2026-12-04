@@ -77,12 +77,15 @@ if (q?.value) void runSearch();
 
 /* Sort the compact lists within each category group */
 const sort = document.querySelector<HTMLSelectElement>('#sort');
+// The prerendered order is the default ranking; remember it so "Recommended" can restore it.
+const rankOf = new Map<Element, number>();
+for (const ul of document.querySelectorAll('.cat-group ul')) [...ul.children].forEach((li, i) => rankOf.set(li, i));
 sort?.addEventListener('change', () => {
   const recent = getList('recent');
   const pos = (s: string) => { const i = recent.indexOf(s); return i < 0 ? 1e9 : i; };
   for (const ul of document.querySelectorAll<HTMLElement>('.cat-group ul')) {
     const lis = [...ul.children] as HTMLLIElement[];
-    const rank = (el: HTMLLIElement) => Number(el.dataset.rank ?? 0);
+    const rank = (el: HTMLLIElement) => rankOf.get(el) ?? 0;
     const slugOf = (el: HTMLLIElement) => el.querySelector('a')?.getAttribute('href')?.slice(1, -1) ?? '';
     lis.sort((a, b) =>
       sort.value === 'az' ? (a.textContent ?? '').localeCompare(b.textContent ?? '')

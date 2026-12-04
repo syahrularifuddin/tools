@@ -99,6 +99,8 @@
 }
 
 @layer components {
+  /* Inline Lucide icons (Icon.astro): shared stroke attributes, so each icon in the HTML carries only its paths. */
+  .ic { flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .btn {
     @apply inline-flex items-center justify-center gap-2 h-11 px-5 rounded-full text-sm font-medium whitespace-nowrap select-none
       border border-transparent transition-colors duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed;

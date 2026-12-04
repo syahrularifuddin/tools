@@ -8,8 +8,6 @@ import site from '../../site.config.mjs';
 const featured = tools.filter((t) => t.featured).slice(0, 6);
 // Recommended order inside a category: featured first, then A–Z.
 const ordered = (id: string) => toolsIn(id).sort((a, b) => Number(!!b.featured) - Number(!!a.featured) || a.name.localeCompare(b.name));
-const rank = new Map<string, number>();
-categories.forEach((c) => ordered(c.id).forEach((t, i) => rank.set(t.slug, i)));
 ---
 <Base title={site.name}>
   <section class="text-center pt-4 sm:pt-10 pb-8 sm:pb-12">
@@ -75,7 +73,7 @@ categories.forEach((c) => ordered(c.id).forEach((t, i) => rank.set(t.slug, i)));
           <h3 id={`g-${c.id}`} class="flex items-baseline gap-2 text-[15px] font-semibold mb-2">
             <a href={`/c/${c.id}/`} class="tap hover:text-primary">{c.name}</a><span class="text-fg-3 font-normal text-[13px] tabular">{toolsIn(c.id).length}</span>
           </h3>
-          <ul class="tool-links grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3 text-sm">{ordered(c.id).map((t) => <li data-rank={rank.get(t.slug)}><a href={`/${t.slug}/`}>{t.name}</a></li>)}</ul>
+          <ul class="tool-links grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3 text-sm">{ordered(c.id).map((t) => <li><a href={`/${t.slug}/`}>{t.name}</a></li>)}</ul>
         </section>
       ))}
     </section>

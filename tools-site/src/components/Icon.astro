@@ -8,9 +8,8 @@ const require = createRequire(import.meta.url);
 const dir = require.resolve('lucide-static/package.json').replace(/package\.json$/, 'icons/');
 let svg: string;
 try { svg = fs.readFileSync(`${dir}${name}.svg`, 'utf8'); } catch { throw new Error(`Unknown lucide icon "${name}"`); }
-svg = svg.replace(/<!--[\s\S]*?-->/g, '').replace(/\n\s*/g, ' ').trim();
-svg = svg.replace(/^<svg[^>]*>/, (open) => open
-  .replace(/\s(width|height|class)="[^"]*"/g, '')
-  .replace('<svg', `<svg width="${size}" height="${size}" class="shrink-0 ${cls}" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true" focusable="false"'}`));
+svg = svg.replace(/<!--[\s\S]*?-->/g, '').replace(/\s+/g, ' ').replace(/>\s+</g, '><').replace(/\s*\/>/g, '/>').trim();
+// The shared stroke attributes live in the .ic rule (global.css), so each inline icon carries only its paths.
+svg = svg.replace(/^<svg[^>]*>/, `<svg class="${cls ? `ic ${cls}` : 'ic'}" width="${size}" height="${size}" viewBox="0 0 24 24" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>`);
 ---
 <Fragment set:html={svg} />

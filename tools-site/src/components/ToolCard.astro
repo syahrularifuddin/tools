@@ -2,12 +2,10 @@
 import Icon from './Icon.astro';
 import type { ToolMeta } from '../lib/types';
 import { categoryById } from '../lib/categories';
-interface Props { tool: ToolMeta; showCategory?: boolean; rank?: number }
-const { tool: t, showCategory = false, rank = 0 } = Astro.props;
-const terms = [...(t.aliases ?? []), ...(t.keywords ?? [])].join(' ').toLowerCase();
+interface Props { tool: ToolMeta; showCategory?: boolean }
+const { tool: t, showCategory = false } = Astro.props;
 ---
-<li class="tool-card" data-slug={t.slug} data-name={t.name} data-desc={t.description} data-terms={terms}
-  data-cat={t.category} data-catname={categoryById[t.category].name} data-rank={rank}>
+<li class="tool-card">
   <a href={`/${t.slug}/`} class="group flex gap-3.5 h-full p-4 rounded-lg border border-line bg-surface transition-[border-color,box-shadow] duration-150 hover:border-primary/40 hover:shadow-card">
     <span class="grid place-items-center h-10 w-10 shrink-0 rounded-md bg-primary-soft text-primary"><Icon name={t.icon} size={20} /></span>
     <span class="min-w-0">
