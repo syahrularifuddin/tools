@@ -132,4 +132,10 @@ describe('scientific calculator', () => {
     expect(ev('sin(-90)')).toBe(-1);
     expect(ev('cos(-180)')).toBe(-1);
   });
+  it('angles just off a multiple of 90° keep their digits', () => {
+    expect(ev('cos(90.00000000000001)')).toBeCloseTo(-2.48026204302836e-16, 28);
+    expect(ev('tan(90.00000000000001)') as number / -4.03183205101593e15).toBeCloseTo(1, 10);
+    expect(ev('cos(90.0000000001)') as number / -1.74536039967906e-12).toBeCloseTo(1, 10);
+    expect(ev('sin(1e20)')).toBeCloseTo(-0.984807753012208, 14);
+  });
 });

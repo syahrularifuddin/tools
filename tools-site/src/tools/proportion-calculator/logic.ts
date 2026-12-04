@@ -15,16 +15,18 @@ export function solve(v: Vals): Result {
   if (missing.length > 1) return { kind: 'error', error: 'Fill in three values and leave one empty.' };
   if (v.b === 0 || v.d === 0) return { kind: 'error', error: 'A denominator (B or D) cannot be zero.' };
   if (!missing.length) {
-    const l = v.a * v.d, r = v.b * v.c;
+    const l = v.a / v.b, r = v.c / v.d; // ratios, not cross products: no overflow at 1e170
     return { kind: 'check', holds: Math.abs(l - r) <= 1e-12 * Math.max(Math.abs(l), Math.abs(r)) };
   }
   const key = missing[0];
-  // Divide by the known partner of the missing value: a = b·c/d, b = a·d/c, c = a·d/b, d = b·c/a.
-  const [num, den] = { a: [v.b * v.c, v.d], b: [v.a * v.d, v.c], c: [v.a * v.d, v.b], d: [v.b * v.c, v.a] }[key];
-  if (den === 0 && num === 0) return { kind: 'error', error: `Both sides are zero, so any non-zero ${key.toUpperCase()} makes the proportion true.` };
+  // a = b·c/d, b = a·d/c, c = a·d/b, d = b·c/a; [x, y, den] means x·(y/den), dividing first to avoid overflow.
+  const [x, y, den] = { a: [v.b, v.c, v.d], b: [v.a, v.d, v.c], c: [v.a, v.d, v.b], d: [v.b, v.c, v.a] }[key];
+  const zeroNum = x === 0 || y === 0;
+  if (den === 0 && zeroNum) return { kind: 'error', error: `Both sides are zero, so any non-zero ${key.toUpperCase()} makes the proportion true.` };
   if (den === 0) return { kind: 'error', error: `${key === 'b' ? 'C' : 'A'} is zero, so no value of ${key.toUpperCase()} makes the proportion true.` };
-  const value = clean(num / den);
+  const value = clean(x * (y / den));
   if ((key === 'b' || key === 'd') && value === 0) {
+    if (!zeroNum) return { kind: 'error', error: 'The result is too small to show.' };
     const [zero, other] = key === 'b' ? ['A', 'C'] : ['C', 'A'];
     return { kind: 'error', error: `${zero} is zero but ${other} is not, so no value of ${key.toUpperCase()} makes the proportion true.` };
   }

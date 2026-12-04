@@ -60,8 +60,9 @@ export function parseFrac(s: string, dec = '.'): Frac | null {
 }
 
 /** Exact fraction of a JS number as written (0.1 -> 1/10, 1e-7 -> 1/10000000). */
-export function numToFrac(x: number): Frac {
-  const [mant, e = '0'] = String(clean(x)).split('e');
+/** A double as an exact fraction of its decimal text. `exact` keeps all 17 digits instead of rounding to 15. */
+export function numToFrac(x: number, exact = false): Frac {
+  const [mant, e = '0'] = String(exact ? x : clean(x)).split('e');
   const f = parseDecimal(mant) as Frac;
   const k = Number(e);
   return k >= 0 ? frac(f.n * 10n ** BigInt(k), f.d) : frac(f.n, f.d * 10n ** BigInt(-k));

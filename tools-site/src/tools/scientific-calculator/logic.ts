@@ -47,23 +47,27 @@ const snap = (v: number, x: number) => (Math.abs(x) <= 1e6 && Math.abs(v) < 1e-1
 
 function makeFuncs(angle: Angle): Record<string, (x: number) => number> {
   const deg = angle === 'deg';
-  // Degrees are reduced mod 360 first (exact for any double), so sin(1e20°) is sin(280°).
-  const toRad = (x: number) => (deg ? ((x % 360) * Math.PI) / 180 : x);
   const fromRad = (x: number) => (deg ? (x * 180) / Math.PI : x);
-  // In degrees, exact multiples of 90° give exact answers.
-  const q = (x: number) => { const r = x % 360; return deg && r % 90 === 0 ? (((r / 90) % 4) + 4) % 4 : -1; };
+  /** Degrees: split x into k·90° + d exactly (|d| ≤ 45°), so multiples of 90° are exact and
+   *  nothing near them loses digits to the rounding of π. Returns [sin, cos] and the quadrant. */
+  const degParts = (x: number) => {
+    const r = x % 360, k = Math.round(r / 90), d = r - 90 * k;
+    const s = Math.sin((d * Math.PI) / 180), c = Math.cos((d * Math.PI) / 180), j = ((k % 4) + 4) % 4;
+    return { j, d, sin: [s, c, -s, -c][j], cos: [c, -s, -c, s][j] };
+  };
   const inUnit = (x: number, name: string) => (x < -1 || x > 1 ? fail(`${name} needs a value from −1 to 1`) : x);
   const positive = (x: number, name: string) => (x <= 0 ? fail(`${name} needs a number above 0`) : x);
   return {
-    sin: (x) => { const k = q(x); return k >= 0 ? [0, 1, 0, -1][k] : snap(Math.sin(toRad(x)), toRad(x)); },
-    cos: (x) => { const k = q(x); return k >= 0 ? [1, 0, -1, 0][k] : snap(Math.cos(toRad(x)), toRad(x)); },
+    sin: (x) => (deg ? degParts(x).sin + 0 : snap(Math.sin(x), x)),
+    cos: (x) => (deg ? degParts(x).cos + 0 : snap(Math.cos(x), x)),
     tan: (x) => {
-      const k = q(x);
-      if (k === 1 || k === 3) fail('tan is undefined at ±90°');
-      if (k >= 0) return 0;
-      const c = Math.cos(toRad(x));
-      if (!deg && Math.abs(c) < 1e-15) fail('tan is undefined here'); // degrees: exact 90° is caught above
-      return snap(Math.tan(toRad(x)), toRad(x));
+      if (deg) {
+        const p = degParts(x);
+        if (p.j % 2 && p.d === 0) fail('tan is undefined at ±90°');
+        return p.sin / p.cos + 0;
+      }
+      if (Math.abs(Math.cos(x)) < 1e-15) fail('tan is undefined here');
+      return snap(Math.tan(x), x);
     },
     asin: (x) => fromRad(Math.asin(inUnit(x, 'asin'))),
     acos: (x) => fromRad(Math.acos(inUnit(x, 'acos'))),

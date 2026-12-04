@@ -36,4 +36,10 @@ describe('proportion', () => {
     expect(solve({ a: 2, b: 5, c: 0, d: N }).kind).toBe('error');
     expect(solve({ a: 0, b: N, c: 3, d: 10 }).kind).toBe('error');
   });
+  it('extreme magnitudes', () => {
+    expect(solve({ a: 1e-170, b: 1e-170, c: 2e-170, d: 1e-170 })).toEqual({ kind: 'check', holds: false });
+    expect(solve({ a: 1e170, b: 1e170, c: 1e170, d: 1e170 })).toEqual({ kind: 'check', holds: true });
+    expect(solve({ a: 1e200, b: N, c: 1e300, d: 1e200 })).toEqual({ kind: 'solved', key: 'b', value: 1e100 });
+    expect(solve({ a: 1e-200, b: N, c: 1, d: 1e-200 }).kind).toBe('error');
+  });
 });

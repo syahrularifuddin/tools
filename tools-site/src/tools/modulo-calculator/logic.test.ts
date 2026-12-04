@@ -64,4 +64,10 @@ describe('modulo', () => {
   it('extremely small decimals', () => {
     expect(rs(1e-160, 3e-161)).toEqual([[3, 1e-161], [3, 1e-161], [3, 1e-161]]);
   });
+  it('keeps all digits and extreme exponents', () => {
+    expect(rs(999999999999999.5, 1)).toEqual([[999999999999999, 0.5], [999999999999999, 0.5], [999999999999999, 0.5]]);
+    const r = mods(1.23e-307, 1e-307) as { r: number }[];
+    expect(r[0].r).toBeCloseTo(2.3e-308, 320);
+    expect(r[0].r / 2.3e-308).toBeCloseTo(1, 10);
+  });
 });
