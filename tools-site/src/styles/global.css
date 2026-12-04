@@ -15,7 +15,7 @@
   --color-line: #e3e5e8;
   --color-line-strong: #c4c8ce;
   --color-primary: #1d5cf0;
-  --color-primary-hover: #3a73f5;
+  --color-primary-hover: #1852dc; /* darker on hover: white text keeps 6.4:1 (the lighter #3a73f5 was 4.2:1) */
   --color-primary-press: #1449c4;
   --color-primary-soft: #e8efff;
   --color-on-primary: #ffffff;
