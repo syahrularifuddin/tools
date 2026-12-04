@@ -33,7 +33,8 @@ export function mods(a: Operand, n: Operand): Row[] | { error: string } {
   if (m === 0) return { error: 'The divisor cannot be zero.' };
   if (!Number.isFinite(x) || !Number.isFinite(m) || Math.abs(x / m) > 1e15) return { error: 'The quotient is too large for decimal values; use whole numbers.' };
   // Decimals go exact: 0.3 and 0.1 become 3/10 and 1/10, so 0.3 mod 0.1 is 0, not 0.1 from float noise.
-  const fa = numToFrac(x, true), fm = numToFrac(m, true); // shortest text of the double: 0.3 stays 3/10
+  // Shortest text of each double (0.3 stays 3/10); a whole-number operand stays its exact BigInt.
+  const fa = typeof a === 'bigint' ? frac(a) : numToFrac(x, true), fm = typeof n === 'bigint' ? frac(n) : numToFrac(m, true);
   const rows = mods(fa.n * fm.d, fm.n * fa.d) as Row[];
   const den = fa.d * fm.d;
   // Reduce first: the raw denominator can pass 1e308 (1e-160 mod 3e-161).

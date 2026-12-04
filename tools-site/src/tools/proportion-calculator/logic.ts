@@ -15,8 +15,9 @@ export function solve(v: Vals): Result {
   if (missing.length > 1) return { kind: 'error', error: 'Fill in three values and leave one empty.' };
   if (v.b === 0 || v.d === 0) return { kind: 'error', error: 'A denominator (B or D) cannot be zero.' };
   if (!missing.length) {
-    const l = v.a / v.b, r = v.c / v.d; // ratios, not cross products: no overflow at 1e170
-    return { kind: 'check', holds: Math.abs(l - r) <= 1e-12 * Math.max(Math.abs(l), Math.abs(r)) };
+    // a/b = c/d ⇔ (a/c)·(d/b) = 1. Two reciprocal ratios: no overflow or underflow when it holds.
+    const holds = v.a === 0 || v.c === 0 ? v.a === 0 && v.c === 0 : Math.abs((v.a / v.c) * (v.d / v.b) - 1) <= 1e-12;
+    return { kind: 'check', holds };
   }
   const key = missing[0];
   // a = b·c/d, b = a·d/c, c = a·d/b, d = b·c/a; [x, y, den] means x·(y/den), dividing first to avoid overflow.
@@ -24,9 +25,12 @@ export function solve(v: Vals): Result {
   const zeroNum = x === 0 || y === 0;
   if (den === 0 && zeroNum) return { kind: 'error', error: `Both sides are zero, so any non-zero ${key.toUpperCase()} makes the proportion true.` };
   if (den === 0) return { kind: 'error', error: `${key === 'b' ? 'C' : 'A'} is zero, so no value of ${key.toUpperCase()} makes the proportion true.` };
-  const value = clean(x * (y / den));
+  // x·(y/den) or (x/den)·y: whichever order keeps the middle step in range.
+  const bad = (n: number) => !Number.isFinite(n) || (n === 0 && !zeroNum);
+  let value = clean(x * (y / den));
+  if (bad(value)) value = clean((x / den) * y);
+  if (value === 0 && !zeroNum) return { kind: 'error', error: 'The result is too small to show.' };
   if ((key === 'b' || key === 'd') && value === 0) {
-    if (!zeroNum) return { kind: 'error', error: 'The result is too small to show.' };
     const [zero, other] = key === 'b' ? ['A', 'C'] : ['C', 'A'];
     return { kind: 'error', error: `${zero} is zero but ${other} is not, so no value of ${key.toUpperCase()} makes the proportion true.` };
   }

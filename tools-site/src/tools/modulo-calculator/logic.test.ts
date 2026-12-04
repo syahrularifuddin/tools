@@ -70,4 +70,7 @@ describe('modulo', () => {
     expect(r[0].r).toBeCloseTo(2.3e-308, 320);
     expect(r[0].r / 2.3e-308).toBeCloseTo(1, 10);
   });
+  it('whole numbers past 2^53 with a decimal divisor', () => {
+    expect(rs(12345678901234567n, 100.5)[0]).toEqual([122842576131687, 23.5]);
+  });
 });

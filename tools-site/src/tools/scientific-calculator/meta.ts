@@ -18,7 +18,7 @@ export const how: ToolExtras['how'] = `
 <li>Functions: <code>sin cos tan asin acos atan sinh cosh tanh asinh acosh atanh ln log</code> (base 10) <code>log2 sqrt</code> (or <code>√</code>) <code>cbrt abs exp</code>. Parentheses are optional for a single value (<code>√2</code>, <code>sin 30</code>), and unclosed ones are closed at the end.</li>
 <li><code>%</code> divides by 100; after <code>+</code> or <code>−</code> it is a percentage of the left side, so <code>50 + 10% = 55</code>.</li>
 <li><code>2e3</code> is 2000 (exponent notation); <code>e</code> on its own is Euler's number. <code>Ans</code> is the last result.</li>
-<li>In degrees, multiples of 90° are exact (<code>sin(180) = 0</code>, <code>tan(90)</code> is undefined). In degrees the angle is reduced exactly to the nearest multiple of 90° plus a remainder before converting, so huge angles and angles just off 90° stay accurate. In radians, results smaller than 10⁻¹⁴ of the angle are rounding error and shown as 0 (for angles up to 10⁶).</li>
+<li>In degrees, multiples of 90° are exact (<code>sin(180) = 0</code>, <code>tan(90)</code> is undefined). In degrees the angle is reduced exactly to the nearest multiple of 90° plus a remainder before converting, so huge angles and angles just off 90° stay accurate. In radians, results smaller than 10⁻¹⁵ of the angle are rounding error and shown as 0 (for angles up to 10⁶).</li>
 <li>Results are rounded to 15 significant digits to remove floating-point noise (<code>0.1 + 0.2 = 0.3</code>) and shown with 12.</li>
 </ul>`;
 

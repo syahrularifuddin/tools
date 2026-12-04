@@ -138,4 +138,11 @@ describe('scientific calculator', () => {
     expect(ev('cos(90.0000000001)') as number / -1.74536039967906e-12).toBeCloseTo(1, 10);
     expect(ev('sin(1e20)')).toBeCloseTo(-0.984807753012208, 14);
   });
+  it('typed near-π radians keep real tiny values; cos and tan agree', () => {
+    expect(ev('sin(3.14159265358979)', 'rad')).toBeCloseTo(3.23e-15, 16);
+    expect(ev('sin(pi)', 'rad')).toBe(0);
+    expect(ev('cos(1.5707963267949)', 'rad')).not.toBe(0);
+    expect(typeof ev('tan(1.5707963267949)', 'rad')).toBe('number');
+    expect(typeof ev('tan(pi/2)', 'rad')).toBe('string');
+  });
 });

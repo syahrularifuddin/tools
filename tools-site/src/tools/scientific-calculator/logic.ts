@@ -42,8 +42,9 @@ export function tokenize(src: string, dec = '.'): Tok[] | string {
 }
 
 /** Tiny results of trig on a modest radian input are rounding error: sin(π) is 0, not 1.22e-16.
+ *  The bound (1e-15·|x|, a few ulps of x) still keeps real values like sin(3.14159265358979) = 3.2e-15.
  *  Past 1e6 the input itself carries that much error, so the value is shown as computed. */
-const snap = (v: number, x: number) => (Math.abs(x) <= 1e6 && Math.abs(v) < 1e-14 * Math.abs(x) ? 0 : v);
+const snap = (v: number, x: number) => (Math.abs(x) <= 1e6 && Math.abs(v) < 1e-15 * Math.abs(x) ? 0 : v);
 
 function makeFuncs(angle: Angle): Record<string, (x: number) => number> {
   const deg = angle === 'deg';
@@ -66,7 +67,7 @@ function makeFuncs(angle: Angle): Record<string, (x: number) => number> {
         if (p.j % 2 && p.d === 0) fail('tan is undefined at ±90°');
         return p.sin / p.cos + 0;
       }
-      if (Math.abs(Math.cos(x)) < 1e-15) fail('tan is undefined here');
+      if (snap(Math.cos(x), x) === 0) fail('tan is undefined here'); // agrees with cos(x) showing 0
       return snap(Math.tan(x), x);
     },
     asin: (x) => fromRad(Math.asin(inUnit(x, 'asin'))),

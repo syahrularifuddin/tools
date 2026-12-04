@@ -42,4 +42,11 @@ describe('proportion', () => {
     expect(solve({ a: 1e200, b: N, c: 1e300, d: 1e200 })).toEqual({ kind: 'solved', key: 'b', value: 1e100 });
     expect(solve({ a: 1e-200, b: N, c: 1, d: 1e-200 }).kind).toBe('error');
   });
+  it('middle steps out of range', () => {
+    expect(solve({ a: N, b: 1e-200, c: 1e200, d: 1e-200 })).toEqual({ kind: 'solved', key: 'a', value: 1e200 });
+    expect(solve({ a: 1e200, b: 1e200, c: 1e-200, d: N })).toEqual({ kind: 'solved', key: 'd', value: 1e-200 });
+    expect(solve({ a: N, b: 1e200, c: 1e-200, d: 1e200 })).toEqual({ kind: 'solved', key: 'a', value: 1e-200 });
+    expect(solve({ a: 1e-200, b: 1e200, c: 3e-200, d: 1e200 })).toEqual({ kind: 'check', holds: false });
+    expect(solve({ a: 1e200, b: 1e-200, c: 1e200, d: 1e-200 })).toEqual({ kind: 'check', holds: true });
+  });
 });
