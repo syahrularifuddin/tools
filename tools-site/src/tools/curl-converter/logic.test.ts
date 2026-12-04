@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { tokenize, parseCurl, buildReq, emit, base64, shq, sq, targets, type Req } from './logic';
+import { tokenize, parseCurl, buildReq, base64, shq, sq, targets, type Req } from './logic';
+import { emit } from './more';
 
 describe('tokenize', () => {
   it('handles single, double and ANSI-C quotes', () => {

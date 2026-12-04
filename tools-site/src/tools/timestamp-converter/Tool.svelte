@@ -29,10 +29,9 @@
   const tz = $derived(isZone(s.tz) ? s.tz : null);
   const r = $derived.by(() => {
     if ('error' in p || !tz) return null;
-    const w = wallAt(tz, p.ms), sub = subMs(p.ns);
+    const w = wallAt(tz, p.ms), sub = subMs(p.ns), iso = new Date(p.ms).toISOString();
     return {
-      iso: new Date(p.ms).toISOString(),
-      precise: sub ? new Date(p.ms).toISOString().replace(/Z$/, pad(sub, 6) + 'Z') : '',
+      iso, precise: sub ? iso.replace(/Z$/, pad(sub, 6) + 'Z') : '',
       zoned: isoInZone(p.ms, tz, true), rfc: rfc2822(p.ms, tz), human: fmtDateTime(p.ms, tz, loc),
       rel: relative(p.ms - now, loc), dow: WEEKDAYS[weekday(toDays(w))], units: allUnits(p.ns),
     };

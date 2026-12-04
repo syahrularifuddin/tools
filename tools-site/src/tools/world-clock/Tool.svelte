@@ -6,7 +6,7 @@
   import { fmt, locale } from '../../lib/num';
   import { iPlus, iX } from '../../lib/icons';
   import { localZone, isZone, canonZone, fmtDateTime } from '../date-difference/dates';
-  import { shiftLabel } from '../time-zone-converter/logic';
+  import { shiftLabel } from '../time-zone-converter/shift';
   import { clock, move } from './logic';
 
   let { slug }: { slug: string } = $props();

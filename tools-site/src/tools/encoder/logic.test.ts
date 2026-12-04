@@ -1,8 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import {
-  convert, codecs, defaultOpts, sample, base32Encode, base32Decode, bytesToBase64, base64ToBytes, utf8, htmlDecode, entities,
-  morseTimeline, sniffExt, unicodeUnescape, type CodecId,
+  convert, codecs, defaultOpts, sample, base32Encode, base32Decode, bytesToBase64, base64ToBytes, utf8, htmlDecode,
+  sniffExt, unicodeUnescape, type CodecId,
 } from './logic';
+import { entities } from './entities';
+import { morseTimeline } from './morse-audio';
 
 const enc = (c: CodecId, s: string, o = {}) => convert(c, 'encode', s, { ...defaultOpts, ...o });
 const dec = (c: CodecId, s: string, o = {}) => convert(c, 'decode', s, { ...defaultOpts, ...o });
@@ -94,7 +96,7 @@ describe('HTML entities', () => {
     expect(enc('html', 'é').text).toBe('é');
   });
   it('decodes named, decimal and hex references', () => {
-    expect(dec('html', '&lt;b&gt; &amp;amp; &copy; &eacute; &#233; &#xE9; &#x1F44B; &hellip; &Omega; &sigmaf;').text).toBe('<b> &amp; © é é é 👋 … Ω ς');
+    expect(dec('html', '&lt;b&gt; &amp;amp; &copy; &eacute; &#233; &#xE9; &#x1F44B; &hellip; &Omega; &sigmaf;', { entities }).text).toBe('<b> &amp; © é é é 👋 … Ω ς');
     expect(entities.nbsp).toBe(160);
     expect(entities.times).toBe(215);
     expect(entities.yuml).toBe(255);
@@ -109,7 +111,7 @@ describe('HTML entities', () => {
   });
   it('round trip', () => {
     const s = `<p class="x">"Café" & 'crème' 👋</p>`;
-    expect(dec('html', enc('html', s, { htmlAll: true }).text).text).toBe(s);
+    expect(dec('html', enc('html', s, { htmlAll: true }).text, { entities }).text).toBe(s);
   });
 });
 

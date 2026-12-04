@@ -6,7 +6,6 @@
   import CopyButton from '../../components/CopyButton.svelte';
   import { toolState } from '../../lib/tool-state.svelte';
   import { latestWorker } from '../../lib/worker';
-  import { readText } from '../../lib/files';
   import { fmtInt } from '../../lib/num';
   import { iSwap } from '../../lib/icons';
   import { validate, lineRows, lineList, diffText, countText, type Gran, type Opts, type Result } from './logic';
@@ -57,7 +56,7 @@
     fileError = '';
     const f = files[0];
     if (f.size > 5_000_000) { fileError = `${f.name} is larger than 5 MB.`; return; }
-    try { s[side] = await readText(f); } catch { fileError = `${f.name} could not be read as text.`; }
+    try { s[side] = await (await import('../../lib/files')).readText(f); } catch { fileError = `${f.name} could not be read as text.`; }
   }
   function swap() { [s.a, s.b] = [s.b, s.a]; }
 

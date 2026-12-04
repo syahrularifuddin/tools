@@ -2,10 +2,9 @@
   import TextField from '../../components/TextField.svelte';
   import Select from '../../components/Select.svelte';
   import Segmented from '../../components/Segmented.svelte';
-  import Tabs from '../../components/Tabs.svelte';
   import CopyButton from '../../components/CopyButton.svelte';
   import { toolState } from '../../lib/tool-state.svelte';
-  import { parseCurl, buildReq, emit, targets, type Target, type BodyType, type Auth } from './logic';
+  import { parseCurl, buildReq, emit, targets, LAZY_TARGETS, type Target, type BodyType, type Auth } from './logic';
 
   // Presets fix `mode` ('build') and pick a starting `target`.
   let { slug, mode: fixedMode = '', target: startTarget = 'fetch' }: { slug: string; mode?: string; target?: string } = $props();
@@ -26,7 +25,10 @@
     method: s.method, url: s.url, headers: s.headers, bodyType: s.bodyType as BodyType, body: s.body,
     auth: s.auth as Auth, user: s.user, pass: s.pass, token: s.token,
   }));
-  const code = $derived(parsed.req ? emit(parsed.req, target) : '');
+  // Node.js, Python, Go and PHP load when picked (no page starts with them).
+  let more = $state.raw<typeof import('./more') | null>(null);
+  $effect(() => { if (LAZY_TARGETS.includes(target) && !more) void import('./more').then((m) => (more = m)); });
+  const code = $derived(parsed.req ? (more?.emit ?? emit)(parsed.req, target) : '');
   const targetLabel = $derived(targets.find((t) => t.value === target)?.label ?? '');
   const methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
 </script>
@@ -34,9 +36,9 @@
 <div class="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
   <div class="card p-5 grid gap-4">
     {#if !fixedMode}
-      <Tabs id="curl-mode" label="Mode" bind:value={s.mode} options={[{ value: 'convert', label: 'Convert cURL' }, { value: 'build', label: 'Build a request' }]} />
+      <Segmented label="Mode" hideLabel bind:value={s.mode} options={[{ value: 'convert', label: 'Convert cURL' }, { value: 'build', label: 'Build a request' }]} />
     {/if}
-    <div class="grid gap-4" role={fixedMode ? undefined : 'tabpanel'} id={fixedMode ? undefined : 'curl-mode-panel'} aria-labelledby={fixedMode ? undefined : `curl-mode-${mode}`}>
+    <div class="grid gap-4">
       {#if mode === 'convert'}
         <TextField label="cURL command" bind:value={s.curl} rows={9} mono
           hint="Bash/zsh quoting: '…', &quot;…&quot;, $'…' and \ line breaks. Paste from your browser's “Copy as cURL (bash)”." />

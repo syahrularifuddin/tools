@@ -4,7 +4,7 @@
   import Select from '../../components/Select.svelte';
   import Segmented from '../../components/Segmented.svelte';
   import ResultCard from '../../components/ResultCard.svelte';
-  import DataTable from '../../components/DataTable.svelte';
+  import type DataTableT from '../../components/DataTable.svelte';
   import Chart from '../../components/Chart.svelte';
   import Tabs from '../../components/Tabs.svelte';
   import { toolState } from '../../lib/tool-state.svelte';
@@ -24,6 +24,9 @@
   });
   let view = $state('chart');
   let detail = $state('year');
+  // The schedule (table, CSV export) sits behind a tab, so its code loads when that tab opens.
+  let DataTable = $state.raw<typeof DataTableT | null>(null);
+  $effect(() => { if (view === 'table' && !DataTable) void import('../../components/DataTable.svelte').then((m) => (DataTable = m.default)); });
 
   const cur = currencySymbol();
   const digits = currencyDigits();
@@ -185,7 +188,7 @@
                 <Select label="Year" class="w-32" bind:value={page} options={r.years.map((y) => String(y.year))} />
               {/if}
             </div>
-            <DataTable caption={detail === 'year' ? 'Amortisation schedule by year' : `Payments in year ${page} (CSV has every payment)`} filename="{slug}-schedule.csv" {columns} rows={tableRows} {csvRows} />
+            {#if DataTable}<DataTable caption={detail === 'year' ? 'Amortisation schedule by year' : `Payments in year ${page} (CSV has every payment)`} filename="{slug}-schedule.csv" {columns} rows={tableRows} {csvRows} />{/if}
           {/if}
         </div>
       </div>

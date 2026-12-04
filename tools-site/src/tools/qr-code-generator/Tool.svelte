@@ -7,7 +7,6 @@
   import Tabs from '../../components/Tabs.svelte';
   import CopyButton from '../../components/CopyButton.svelte';
   import { toolState } from '../../lib/tool-state.svelte';
-  import { downloadBlob, downloadText } from '../../lib/download';
   import { iDownload } from '../../lib/icons';
   import { wifiPayload, vcardPayload, emailPayload, phonePayload, smsPayload, normalizeUrl, toSvg, matrixPath, contrast, type Mode } from './logic';
 
@@ -56,8 +55,10 @@
   const ratio = $derived(contrast(s.fg, s.bg));
   const n = $derived(qr.data ? qr.data.length + margin * 2 : 0);
 
+  // Download code loads on click.
+  const dl = () => import('../../lib/download');
   function svgFile() { return qr.data ? toSvg(qr.data, { margin, fg: s.fg, bg: s.bg }) : ''; }
-  function downloadSvg() { if (qr.data) downloadText(svgFile(), 'qr-code.svg', 'image/svg+xml'); }
+  function downloadSvg() { if (qr.data) { const svg = svgFile(); void dl().then((m) => m.downloadText(svg, 'qr-code.svg', 'image/svg+xml')); } }
   function downloadPng() {
     if (!qr.data) return;
     const px = Math.max(128, Math.min(4096, Number(s.size) || 1024));
@@ -71,7 +72,7 @@
     qr.data.forEach((row, y) => row.forEach((on, x) => {
       if (on) ctx.fillRect(Math.floor((x + margin) * cell), Math.floor((y + margin) * cell), Math.ceil(cell), Math.ceil(cell));
     }));
-    c.toBlob((b) => b && downloadBlob(b, 'qr-code.png'), 'image/png');
+    c.toBlob((b) => b && void dl().then((m) => m.downloadBlob(b, 'qr-code.png')), 'image/png');
   }
 
   const modes = [

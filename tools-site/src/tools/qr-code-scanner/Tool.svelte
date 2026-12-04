@@ -4,7 +4,6 @@
   import { toolState } from '../../lib/tool-state.svelte';
   import { iCamera, iStop, iUpload, iX } from '../../lib/icons';
   import { classify, type Parsed } from './logic';
-  import { wifiPayload, vcardPayload } from '../qr-code-generator/logic';
 
   let { slug }: { slug: string } = $props();
 
@@ -116,20 +115,14 @@
   }
 
   // Samples: a known payload is encoded with uqr, drawn on a canvas and decoded like any image.
-  const samples: Record<string, string> = {
-    url: 'https://example.com/hello',
-    wifi: wifiPayload({ ssid: 'HaloGuest', password: 'sunny-day-42', security: 'WPA', hidden: false }),
-    vcard: vcardPayload({ first: 'Ana', last: 'Putri', org: 'Halo Tools', title: '', phone: '+62 812 3456 7890', email: 'ana@example.com', url: '', address: '', note: '' }),
-    text: 'Decoded on your device. Nothing was uploaded.',
-  };
   async function trySample(e: Event) {
     const key = (e.currentTarget as HTMLSelectElement).value;
-    if (!samples[key]) return;
+    if (!key) return;
     stopCamera();
     busy = true;
     status = 'Decoding sample…';
     try {
-      const { encode } = await import('uqr');
+      const [{ encode }, { samples }] = await Promise.all([import('uqr'), import('./samples')]);
       const { data } = encode(samples[key], { ecc: 'M', border: 0 });
       const px = 6, m = 4, n = data.length + m * 2;
       const c = document.createElement('canvas');

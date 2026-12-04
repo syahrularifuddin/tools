@@ -7,7 +7,7 @@
   import { fmt } from '../../lib/num';
   import { parseHms } from '../date-difference/dates';
   import { parseDuration, formatHms } from '../duration-calculator/logic';
-  import { shiftLabel } from '../time-zone-converter/logic';
+  import { shiftLabel } from '../time-zone-converter/shift';
   import { addToClock, between, fmtClock } from './logic';
 
   let { slug }: { slug: string } = $props();

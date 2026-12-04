@@ -7,11 +7,9 @@
   import CopyButton from '../../components/CopyButton.svelte';
   import FileDrop from '../../components/FileDrop.svelte';
   import { toolState } from '../../lib/tool-state.svelte';
-  import { downloadBlob } from '../../lib/download';
-  import { fmtBytes } from '../../lib/files';
   import { fmtInt } from '../../lib/num';
   import { iSwap, iDownload, iPlay, iStop, iX } from '../../lib/icons';
-  import { codecs, codecById, convert, sample, bytesToBase64, dataUrl, morseTimeline, type CodecId, type Dir } from './logic';
+  import { codecs, codecById, convert, sample, bytesToBase64, dataUrl, type CodecId, type Dir } from './logic';
 
   // Presets lock the codec (`codec`) and pick the starting direction (`dir`).
   let { slug, codec: fixed = '', dir: startDir = 'encode' }: { slug: string; codec?: string; dir?: string } = $props();
@@ -24,7 +22,10 @@
   });
   const codec = $derived(codecById[(fixed || s.codec) as CodecId] ?? codecById.base64);
   const dir: Dir = $derived(codec.symmetric || s.dir !== 'decode' ? 'encode' : 'decode');
-  const r = $derived(convert(codec.id, dir, s.text, s));
+  // The named-entity table loads when HTML decoding is picked.
+  let entities = $state.raw<Record<string, number>>();
+  $effect(() => { if (codec.id === 'html' && dir === 'decode' && !entities) void import('./entities').then((m) => (entities = m.entities)); });
+  const r = $derived(convert(codec.id, dir, s.text, { ...s, entities }));
 
   // Switching format or direction while the sample is untouched shows the matching sample.
   let lastKey = `${c0}:${d0}`;
@@ -45,14 +46,15 @@
 
   // ---- Base64 of a file (kept in memory, never in tool state) ----
   const MAX_FILE = 25_000_000;
-  let file = $state<{ name: string; type: string; bytes: Uint8Array } | null>(null);
+  let file = $state<{ name: string; type: string; size: string; bytes: Uint8Array } | null>(null);
   let fileErr = $state('');
   const fileMode = $derived(codec.id === 'base64' && dir === 'encode' && !!file);
   async function onfiles(files: File[]) {
     const f = files[0];
     fileErr = '';
+    const { fmtBytes } = await import('../../lib/files');
     if (f.size > MAX_FILE) { fileErr = `That file is ${fmtBytes(f.size)}. Files up to ${fmtBytes(MAX_FILE)} can be encoded here.`; return; }
-    file = { name: f.name, type: f.type, bytes: new Uint8Array(await f.arrayBuffer()) };
+    file = { name: f.name, type: f.type, size: fmtBytes(f.size), bytes: new Uint8Array(await f.arrayBuffer()) };
   }
   const fileB64 = $derived(fileMode && file ? bytesToBase64(file.bytes, s.urlSafe) : '');
   const fileUrl = $derived(fileMode && file ? dataUrl(file.bytes, file.type) : '');
@@ -60,48 +62,31 @@
   const preview = (t: string) => (t.length > PREVIEW ? `${t.slice(0, PREVIEW)}…` : t);
 
   function downloadDecoded() {
-    if (r.bytes) downloadBlob(new Blob([r.bytes as Uint8Array<ArrayBuffer>]), `decoded.${r.ext ?? 'bin'}`);
+    const bytes = r.bytes, name = `decoded.${r.ext ?? 'bin'}`;
+    if (bytes) void import('../../lib/download').then((m) => m.downloadBlob(new Blob([bytes as Uint8Array<ArrayBuffer>]), name));
   }
 
-  // ---- Morse playback (Web Audio, started by a click, quiet and capped) ----
-  let audio: AudioContext | null = null;
-  let osc: OscillatorNode | null = null;
+  // ---- Morse playback (Web Audio, started by a click; the player loads on the first Play) ----
+  let player: typeof import('./morse-audio') | null = null;
+  let stopTone: (() => void) | null = null;
   let playing = $state(false);
   const morseCode = $derived(codec.id !== 'morse' ? '' : dir === 'encode' ? r.text : s.text.replace(/[•·∙]/g, '.').replace(/[−–—_]/g, '-'));
-  function play() {
+  async function play() {
     stop();
-    const { tones, total } = morseTimeline(morseCode);
-    if (!tones.length) return;
-    audio ??= new AudioContext();
-    void audio.resume();
-    const unit = 1.2 / (Number(s.wpm) || 20); // PARIS standard: dot length in seconds
-    const t0 = audio.currentTime + 0.05;
-    const o = audio.createOscillator();
-    const g = audio.createGain();
-    o.frequency.value = 600;
-    g.gain.value = 0;
-    for (const t of tones.slice(0, 3000)) {
-      const a = t0 + t.start * unit, b = a + t.len * unit;
-      g.gain.setValueAtTime(0, a);
-      g.gain.linearRampToValueAtTime(0.2, a + 0.005);
-      g.gain.setValueAtTime(0.2, b - 0.005);
-      g.gain.linearRampToValueAtTime(0, b);
-    }
-    o.connect(g).connect(audio.destination);
-    o.onended = () => { if (osc === o) { osc = null; playing = false; } };
-    o.start(t0);
-    o.stop(t0 + total * unit + 0.05);
-    osc = o;
-    playing = true;
+    player ??= await import('./morse-audio');
+    stop();
+    stopTone = player.playMorse(morseCode, Number(s.wpm) || 20, () => { stopTone = null; playing = false; });
+    playing = !!stopTone;
   }
   function stop() {
-    if (osc) { try { osc.stop(); } catch { /* already stopped */ } osc.disconnect(); osc = null; }
+    stopTone?.();
+    stopTone = null;
     playing = false;
   }
   onMount(() => {
     const onHide = () => stop();
     addEventListener('pagehide', onHide);
-    return () => { removeEventListener('pagehide', onHide); stop(); void audio?.close(); };
+    return () => { removeEventListener('pagehide', onHide); stop(); player?.closeAudio(); };
   });
 
   const dirOptions = $derived([
@@ -138,7 +123,7 @@
 
     {#if fileMode && file}
       <div class="flex items-center gap-3 rounded-md border border-line bg-subtle px-3 py-2 min-w-0">
-        <span class="flex-1 min-w-0 text-sm"><span class="font-medium break-all">{file.name}</span> <span class="text-fg-3">· {fmtBytes(file.bytes.length)}</span></span>
+        <span class="flex-1 min-w-0 text-sm"><span class="font-medium break-all">{file.name}</span> <span class="text-fg-3">· {file.size}</span></span>
         <button type="button" class="btn btn-ghost btn-sm" onclick={() => (file = null)}><span class="text-[15px] flex">{@html iX}</span>Remove file</button>
       </div>
     {:else}

@@ -6,8 +6,6 @@
   import Toggle from '../../components/Toggle.svelte';
   import CopyButton from '../../components/CopyButton.svelte';
   import { toolState } from '../../lib/tool-state.svelte';
-  import { downloadText } from '../../lib/download';
-  import { readText, fmtBytes } from '../../lib/files';
   import { iDownload } from '../../lib/icons';
   import iBold from 'lucide-static/icons/bold.svg?raw';
   import iItalic from 'lucide-static/icons/italic.svg?raw';
@@ -18,8 +16,8 @@
   import iQuote from 'lucide-static/icons/text-quote.svg?raw';
   import iCode from 'lucide-static/icons/code.svg?raw';
   import iCodeBlock from 'lucide-static/icons/square-code.svg?raw';
-  import { renderMarkdown } from './render';
-  import { applyAction, demoteHeadings, textStats, firstHeading, fileStem, htmlDocument, MAX_CHARS, type Action } from './logic';
+  import { demoteHeadings, textStats, firstHeading, fileStem, MAX_CHARS } from './logic';
+  import type { Action } from './actions';
 
   // `mode`: editor (markdown-editor), preview (markdown-preview: open a file), html (markdown-to-html).
   let { slug, mode = 'editor' }: { slug: string; mode?: 'editor' | 'preview' | 'html' } = $props();
@@ -71,12 +69,14 @@ Some **bold** text, a [link](https://example.com) and a list:
   let fileName = $state('');
   let fileError = $state('');
   let seq = 0;
+  let htmlDocument = $state.raw<typeof import('./document').htmlDocument>();
 
   $effect(() => {
     const md = s.md;
     const n = ++seq;
     if (md.length > MAX_CHARS) { error = 'This document is over 2 million characters. Split it into smaller files.'; html = ''; return; }
-    renderMarkdown(md).then(
+    // The renderer (and marked + DOMPurify behind it) and the HTML file wrapper load on first use.
+    Promise.all([import('./render'), import('./document')]).then(([m, d]) => { htmlDocument = d.htmlDocument; return m.renderMarkdown(md); }).then(
       (h) => { if (n === seq) { html = h; error = ''; } },
       () => { if (n === seq) error = 'The Markdown renderer failed to load. Reload the page and try again.'; },
     );
@@ -86,12 +86,15 @@ Some **bold** text, a [link](https://example.com) and a list:
   const stats = $derived(textStats(s.md));
   const title = $derived(firstHeading(s.md));
   const stem = $derived(fileStem(s.md));
-  const doc = $derived(htmlDocument(html, title));
+  const doc = $derived(htmlDocument ? htmlDocument(html, title) : '');
   const out = $derived(s.full ? doc : html.trim());
+  // Download code loads on click.
+  const downloadText = (text: string, name: string, type: string) => void import('../../lib/download').then((m) => m.downloadText(text, name, type));
   const plural = (n: number, w: string) => `${n.toLocaleString()} ${w}${n === 1 ? '' : 's'}`;
 
   async function act(a: Action) {
     if (!ta) return;
+    const { applyAction } = await import('./actions');
     const r = applyAction({ text: s.md, start: ta.selectionStart, end: ta.selectionEnd }, a);
     s.md = r.text;
     await tick();
@@ -108,6 +111,7 @@ Some **bold** text, a [link](https://example.com) and a list:
   async function open(files: File[]) {
     const f = files[0];
     fileError = '';
+    const { readText, fmtBytes } = await import('../../lib/files');
     if (f.size > 5_000_000) { fileError = `${f.name} is ${fmtBytes(f.size)}. Open a Markdown file under 5 MB.`; return; }
     s.md = await readText(f);
     fileName = `${f.name} · ${fmtBytes(f.size)}`;

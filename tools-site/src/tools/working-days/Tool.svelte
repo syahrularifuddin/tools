@@ -6,7 +6,6 @@
   import ResultCard from '../../components/ResultCard.svelte';
   import { toolState } from '../../lib/tool-state.svelte';
   import { read, write } from '../../lib/storage';
-  import { downloadText } from '../../lib/download';
   import { toast } from '../../lib/clipboard';
   import { parseNum, fmtInt, locale } from '../../lib/num';
   import { iPlus, iX, iDownload, iUpload } from '../../lib/icons';
@@ -40,7 +39,7 @@
     hName = '';
   }
   const removeHoliday = (h: Holiday) => save(holidays.filter((x) => x !== h));
-  const exportJson = () => downloadText(JSON.stringify(holidays, null, 2), 'holidays.json', 'application/json');
+  const exportJson = () => void import('../../lib/download').then((m) => m.downloadText(JSON.stringify(holidays, null, 2), 'holidays.json', 'application/json'));
   let fileEl: HTMLInputElement | undefined = $state();
   async function importFile(e: Event) {
     const input = e.currentTarget as HTMLInputElement;

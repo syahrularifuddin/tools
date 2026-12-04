@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { marked } from 'marked';
-import { applyAction, demoteHeadings, textStats, firstHeading, fileStem, htmlDocument, escapeHtml, type Sel } from './logic';
+import { demoteHeadings, textStats, firstHeading, fileStem } from './logic';
+import { applyAction, type Sel } from './actions';
+import { htmlDocument, escapeHtml } from './document';
 
 const sel = (text: string, start = 0, end = start): Sel => ({ text, start, end });
 

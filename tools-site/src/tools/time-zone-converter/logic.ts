@@ -25,4 +25,4 @@ export function dstNote(tz: string, w: Wall, r: Resolved): string {
   return '';
 }
 
-export const shiftLabel = (n: number): string => (n === 0 ? '' : n === 1 ? '+1 day' : n === -1 ? '−1 day' : `${n > 0 ? '+' : '−'}${Math.abs(n)} days`);
+export { shiftLabel } from './shift';

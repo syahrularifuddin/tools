@@ -6,7 +6,6 @@
   import CopyButton from '../../components/CopyButton.svelte';
   import FileDrop from '../../components/FileDrop.svelte';
   import { toolState } from '../../lib/tool-state.svelte';
-  import { readText, fmtBytes } from '../../lib/files';
   import { extractLinks, dedupe, KIND_LABEL, type Kind } from './logic';
 
   let { slug }: { slug: string } = $props();
@@ -36,6 +35,7 @@ Same guide again: [guide](https://example.com/guide)
 
   async function open(files: File[]) {
     const f = files[0];
+    const { readText, fmtBytes } = await import('../../lib/files');
     fileError = f.size > 5_000_000 ? `${f.name} is ${fmtBytes(f.size)}. Open a file under 5 MB.` : '';
     if (!fileError) s.md = await readText(f);
   }

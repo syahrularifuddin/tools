@@ -1,7 +1,7 @@
 import {
   MONTHS, WEEKDAYS, MAX_MS, dayOfYear, hmsStr, isoWeek, offsetMs, offsetStr, pad, parseHms, parseWall, parseYmd, wallMs, rfc2822, toDays, wallAt, weekday, ymdStr, zonedToUtc,
 } from '../date-difference/dates';
-import { parseTimestamp } from '../timestamp-converter/logic';
+import { parseTimestamp, UNIT_NAMES } from '../timestamp-converter/logic';
 
 export type Parsed = { ms: number; note: string } | { error: string };
 
@@ -22,7 +22,7 @@ export function parseAny(input: string, tz: string, now: number): Parsed {
   }
   if (/^[+-]?\d{5,}(\.\d+)?$/.test(s)) {
     const t = parseTimestamp(s);
-    return 'error' in t ? t : { ms: t.ms, note: `Read as a Unix timestamp in ${{ s: 'seconds', ms: 'milliseconds', us: 'microseconds', ns: 'nanoseconds' }[t.unit]}` };
+    return 'error' in t ? t : { ms: t.ms, note: `Read as a Unix timestamp in ${UNIT_NAMES[t.unit]}` };
   }
   const w = parseWall(s);
   if (w) {
@@ -52,15 +52,15 @@ export function formats(ms: number, tz: string): { label: string; value: string 
   const w = wallAt(tz, ms), off = offsetMs(tz, ms), wk = isoWeek(w);
   const frac = fracMs(ms) ? '.' + pad(fracMs(ms), 3) : '';
   const basicDate = ymdStr(w).replace(/-/g, '');
-  const u = wallAt('UTC', ms);
+  const u = wallAt('UTC', ms), iso = `${ymdStr(w)}T${hmsStr(w)}${frac}${offsetStr(off)}`;
   return [
-    { label: 'ISO 8601', value: `${ymdStr(w)}T${hmsStr(w)}${frac}${offsetStr(off)}` },
+    { label: 'ISO 8601', value: iso },
     { label: 'ISO 8601 UTC', value: new Date(ms).toISOString() },
     { label: 'ISO 8601 basic', value: `${basicDate}T${hmsStr(w).replace(/:/g, '')}${offsetStr(off, '')}` },
     { label: 'ISO basic UTC', value: `${ymdStr(u).replace(/-/g, '')}T${hmsStr(u).replace(/:/g, '')}Z` },
     { label: 'ISO week date', value: `${pad(wk.year, 4)}-W${pad(wk.week)}-${wk.day}` },
     { label: 'ISO ordinal date', value: `${pad(w.y, 4)}-${pad(dayOfYear(w), 3)}` },
-    { label: 'RFC 3339', value: `${ymdStr(w)}T${hmsStr(w)}${frac}${offsetStr(off)}` },
+    { label: 'RFC 3339', value: iso },
     { label: 'RFC 2822', value: rfc2822(ms, tz) },
     { label: 'HTTP date', value: new Date(ms).toUTCString() },
     { label: 'SQL datetime', value: `${ymdStr(w)} ${hmsStr(w)}` },
@@ -69,9 +69,8 @@ export function formats(ms: number, tz: string): { label: string; value: string 
   ];
 }
 
-export const PATTERN_TOKENS = 'YYYY YY MMMM MMM MM M DD D DDDD dddd ddd d HH H hh h mm m ss s SSS A a Z ZZ W WW X x';
-
 const TOKEN = /\[([^\]]*)]|YYYY|YY|MMMM|MMM|MM|M|DDDD|DD|D|dddd|ddd|d|HH|H|hh|h|mm|m|ss|s|SSS|A|a|ZZ|Z|WW|W|X|x/g;
+export const PATTERN_TOKENS = TOKEN.source.split('|').slice(1).join(' ');
 
 /** Format with moment-style tokens. Text in [brackets] is kept as is. English names. */
 export function formatPattern(ms: number, tz: string, pattern: string): string {

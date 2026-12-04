@@ -4,7 +4,7 @@
   import TextField from '../../components/TextField.svelte';
   import Segmented from '../../components/Segmented.svelte';
   import FileDrop from '../../components/FileDrop.svelte';
-  import BlobImg from '../../components/BlobImg.svelte';
+  import type BlobImgT from '../../components/BlobImg.svelte';
   import { toolState } from '../../lib/tool-state.svelte';
   import { parseNum, fmt, locale } from '../../lib/num';
   import { fmtMoney, currencySymbol, currencyDigits, roundTo } from '../../lib/money';
@@ -22,6 +22,8 @@
   let logo = $state<Blob | null>(null);
   let logoPng: Uint8Array | undefined;
   let logoErr = $state('');
+  // The logo preview component (and lib/media behind it) loads with the first logo.
+  let BlobImg = $state.raw<typeof BlobImgT | null>(null);
   const s = toolState(slug, sample(kind, today), () => { logo = null; logoPng = undefined; logoErr = ''; });
 
   const prices = k.prices;
@@ -80,7 +82,8 @@
     try {
       // Re-encode as a small PNG: it previews, prints and embeds in the PDF the same way.
       // The helpers load on first use to keep the page's up-front JS small.
-      const [{ blobImage }, { makeCanvas, canvasToBlob }] = await Promise.all([import('../../lib/media'), import('../../lib/files')]);
+      const [{ blobImage }, { makeCanvas, canvasToBlob }, img0] = await Promise.all([import('../../lib/media'), import('../../lib/files'), import('../../components/BlobImg.svelte')]);
+      BlobImg = img0.default;
       const img = await blobImage(f);
       const w = img.naturalWidth || 300, h = img.naturalHeight || 150;
       const sc = Math.min(1, 600 / Math.max(w, h));
@@ -209,7 +212,7 @@
 
       <article bind:this={paper} class="card p-5 sm:p-8 grid gap-6 min-w-0 text-sm" aria-label="Preview">
         <div class="flex flex-wrap items-start justify-between gap-4">
-          <div class="min-h-1">{#if logo}<BlobImg blob={logo} alt="Logo" class="max-h-14 max-w-40 object-contain" />{/if}</div>
+          <div class="min-h-1">{#if logo && BlobImg}<BlobImg blob={logo} alt="Logo" class="max-h-14 max-w-40 object-contain" />{/if}</div>
           <div class="ml-auto text-right">
             <h2 class="text-2xl font-bold tracking-tight">{view.title}</h2>
             {#if view.number}<p class="font-semibold mt-1">{view.number}</p>{/if}
