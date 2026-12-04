@@ -54,7 +54,7 @@ if (fs.existsSync(distRoot)) for (const f of walk(distRoot).filter((x) => x.ends
     if (hit) { console.error(`network API "${hit[0]}" in inline script of ${path.relative(root, f)}`); bad++; }
   }
   for (const m of html.matchAll(/\b(?:src|href|action|srcset|poster|data)=["']?((?:https?:)?\/\/[^"'\s>]+)/gi)) {
-    if (/^https?:\/\/www\.w3\.org\//.test(m[1])) continue;
+    if (ALLOW.test(m[1])) continue; // XML namespaces, reserved example domains in sample text
     console.error(`remote reference in ${path.relative(root, f)}: ${m[1]}`); bad++;
   }
 }

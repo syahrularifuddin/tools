@@ -1,6 +1,6 @@
 # Decisions
 
-Choices made while building Halo Tools, and why. Add to the relevant section; keep entries short.
+Choices made while building Tools, and why. Add to the relevant section; keep entries short.
 
 ## Stack
 

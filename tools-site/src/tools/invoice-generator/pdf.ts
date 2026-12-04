@@ -24,8 +24,8 @@ export async function makePdf(v: DocView, logoPng?: Uint8Array): Promise<Uint8Ar
   const clean = (s: string) => [...s.replace(/[ -​  ]/g, ' ').replace(/\t/g, ' ')]
     .map((c) => (ok.has(c.codePointAt(0)!) ? c : '?')).join('');
   doc.setTitle(clean(`${v.title} ${v.number}`.trim()));
-  doc.setCreator('Halo Tools');
-  doc.setProducer('Halo Tools');
+  doc.setCreator('Tools');
+  doc.setProducer('Tools');
 
   let page: PDFPage = doc.addPage([W, H]);
   let y = H - M;

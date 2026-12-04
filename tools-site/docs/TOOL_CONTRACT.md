@@ -1,6 +1,6 @@
 # Tool contract
 
-How to build a tool for Halo Tools. Read this, `docs/DESIGN.md`, and the three exemplars before writing code:
+How to build a tool for Tools. Read this, `docs/DESIGN.md`, and the three exemplars before writing code:
 
 - `src/tools/compound-interest/`: form calculator with results, chart and table.
 - `src/tools/unit-converter/` + `src/tools/length-converter/`: an engine and a preset.

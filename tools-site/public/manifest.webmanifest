@@ -1,6 +1,6 @@
 {
-  "name": "Halo Tools",
-  "short_name": "Halo Tools",
+  "name": "Tools",
+  "short_name": "Tools",
   "description": "Everyday tools that stay on your device.",
   "start_url": "/",
   "scope": "/",

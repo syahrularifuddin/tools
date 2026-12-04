@@ -32,6 +32,6 @@ export async function textToPdf(
     });
   }
   if (o.title) doc.setTitle(o.title);
-  doc.setCreator('Halo Tools');
+  doc.setCreator('Tools');
   return { bytes: await doc.save({ useObjectStreams: true }), pages: pages.length, replaced };
 }

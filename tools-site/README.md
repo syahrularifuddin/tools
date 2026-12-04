@@ -1,4 +1,4 @@
-# Halo Tools
+# Tools
 
 Ninety small utilities (converters, calculators, date tools, QR codes, timers, audio) in one fast static site. Everything runs in the browser tab: no backend, no third parties, no network calls from app code. See `/privacy/` on the site, `DECISIONS.md` for the reasoning, and `docs/TOOL_CONTRACT.md` to add a tool.
 

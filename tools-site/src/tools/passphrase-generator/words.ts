@@ -1,4 +1,4 @@
-// Passphrase word list written for Halo Tools: 2488 common, easy-to-type English words,
+// Passphrase word list written for this site: 2488 common, easy-to-type English words,
 // lowercase, 3–9 letters, no duplicates. Loaded with import() on first use.
 export default `
 ability able absence accept account acid acorn acre action active actor actual add address admire admit adopt

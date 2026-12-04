@@ -47,7 +47,7 @@ export async function encryptBytes(plain: Uint8Array, password: string, o: { sal
 
 export function readHeader(data: Uint8Array): { iterations: number; salt: Uint8Array; iv: Uint8Array } {
   if (data.length < 5 || MAGIC.some((m, i) => data[i] !== m)) throw new CryptError('This was not encrypted with this tool: the "HALO" header is missing.');
-  if (data[4] !== VERSION) throw new CryptError(`This uses format version ${data[4]}, which this page does not know. It may come from a newer version of Halo Tools.`);
+  if (data[4] !== VERSION) throw new CryptError(`This uses format version ${data[4]}, which this page does not know. It may come from a newer version of this site.`);
   if (data.length < HEADER + TAG) throw new CryptError('The data is cut short.');
   const iterations = new DataView(data.buffer, data.byteOffset).getUint32(5);
   if (iterations < ITERATIONS || iterations > MAX_ITERATIONS) throw new CryptError('The header is damaged (unexpected iteration count).');

@@ -1,4 +1,4 @@
-# Halo Tools — static site, no backend. Caddy v2.
+# Tools — static site, no backend. Caddy v2.
 # Put this in /etc/caddy/Caddyfile (or import it) and run `caddy reload`.
 # Caddy obtains and renews the HTTPS certificate automatically.
 

@@ -36,7 +36,7 @@ export async function makePdf(blocks: Block[], o: LayoutOptions & { serif: boole
     }
   }
   if (title) doc.setTitle(title);
-  doc.setCreator('Halo Tools');
-  doc.setProducer('Halo Tools');
+  doc.setCreator('Tools');
+  doc.setProducer('Tools');
   return { bytes: await doc.save(), pages: pages.length };
 }

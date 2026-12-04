@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build Halo Tools and upload dist/ to your server with rsync over SSH.
+# Build Tools and upload dist/ to your server with rsync over SSH.
 # Usage:
 #   DEPLOY_HOST=user@your-vps DEPLOY_PATH=/var/www/tools.halosyahrul.com ./deploy/deploy.sh
 # Optional: DEPLOY_SSH_PORT=22, SKIP_BUILD=1 (upload the existing dist/ as-is).

@@ -41,7 +41,7 @@ export async function imagesToPdf(files: File[], o: Options, onProgress: (done: 
     }
     onProgress(i + 1);
   }
-  doc.setCreator('Halo Tools');
+  doc.setCreator('Tools');
   return { bytes: await doc.save({ useObjectStreams: true }), pages: files.length };
 }
 

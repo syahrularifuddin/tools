@@ -37,9 +37,9 @@ form.addEventListener('change', (e) => {
 });
 
 document.querySelector('#s-export')!.addEventListener('click', () => {
-  const data: Record<string, unknown> = { app: 'halo-tools', version: 1 };
+  const data: Record<string, unknown> = { app: 'halo-tools', version: 1 }; // format id kept from the old name so earlier backups still import
   for (const k of allKeys()) data[k] = read(k, null);
-  downloadText(JSON.stringify(data, null, 2), 'halo-tools-settings.json', 'application/json');
+  downloadText(JSON.stringify(data, null, 2), 'tools-settings.json', 'application/json');
 });
 
 document.querySelector<HTMLInputElement>('#s-import')!.addEventListener('change', async (e) => {
@@ -49,7 +49,7 @@ document.querySelector<HTMLInputElement>('#s-import')!.addEventListener('change'
   if (!file) return;
   try {
     const data = JSON.parse(await file.text()) as Record<string, unknown>;
-    if (data.app !== 'halo-tools') throw new Error('not a Halo Tools backup');
+    if (data.app !== 'halo-tools') throw new Error('not a settings backup from this site');
     for (const [k, v] of Object.entries(data)) {
       if (k === 'app' || k === 'version' || !/^(settings|fav|recent|remember|holidays|sidebar|in:[a-z0-9-]+)$/.test(k)) continue;
       if ((k === 'fav' || k === 'recent') && !(Array.isArray(v) && v.every((x) => typeof x === 'string' && SLUG.test(x)))) continue;

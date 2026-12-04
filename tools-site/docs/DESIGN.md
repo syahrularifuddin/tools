@@ -1,6 +1,6 @@
 # Design
 
-Style reference: larksuite.com, studied at 1440 px and 390 px (headless Chrome screenshots plus computed styles, because Claude in Chrome was not available in this session). Nothing from it ships here: no logo, wordmark, icons, images, fonts, CSS or copy. We reproduce the design language only, with our own name (Halo Tools), mark and words.
+Style reference: larksuite.com, studied at 1440 px and 390 px (headless Chrome screenshots plus computed styles, because Claude in Chrome was not available in this session). Nothing from it ships here: no logo, wordmark, icons, images, fonts, CSS or copy. We reproduce the design language only, with our own name (Tools), mark and words.
 
 ## What the reference does
 
