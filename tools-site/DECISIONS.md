@@ -27,6 +27,17 @@ Choices made while building Halo Tools, and why. Add to the relevant section; ke
 - **Privacy test exception:** after typing, the only new requests allowed are our own lazily loaded `/_astro/*.js` chunks (for example the QR encoder). Everything else must be zero.
 - **Inputs are kept as strings** (what the user typed) in tool state, so a link fragment or remembered input restores exactly what was on screen.
 
+### Hardening after the Phase 3 privacy audit
+
+- **WebRTC is blocked by CSP.** Astro rejects the `webrtc` directive, so `scripts/postbuild.mjs` inserts `webrtc 'block';` into every page's CSP meta (and fails the build if a page has no CSP). The server header carries it too.
+- **Workers and the service worker get a header CSP.** A worker takes its policy from its own response, not the page's meta tag, so `deploy/Caddyfile` and `deploy/nginx.conf` send a full policy (`default-src 'self'; connect-src 'self'; …`) on `/_astro/*.js` and `/sw.js`. Locally (`astro preview`) there is no header; the static scan and the worker code review cover that gap.
+- **Navigation cannot be limited by CSP** (no `navigate-to` in browsers). The lint rule bans every way to set a URL from code except `lib/nav.ts` (same-origin only), and the Playwright privacy test records every main-frame navigation and fails on one that leaves the origin.
+- **Lint and static scan cover aliases.** Computed access (`window['fet'+'ch']`), `top`/`parent`/`opener`/`frames`, `atob`, `.location`, `.open(`, assigning `src`/`href`/`srcset`/`ping`/`action`, `setAttribute` of URL attributes and `new Image` are banned in `src/`; `check-static` also scans `.astro` inline scripts, protocol-relative URLs and the inline scripts and remote attributes of every built HTML file.
+- **Settings import is an allow-list.** Only `settings`, `fav`, `recent`, `remember`, `holidays`, `sidebar` and `in:<slug>` keys are accepted, slugs are validated, and lists are type-checked.
+- **"Copy link with values" copies, it does not rewrite the address bar.** Values reach the URL only on the clipboard, so they don't end up in history or in the tab title bar by accident.
+- **Permissions-Policy** denies everything except `camera=(self)` (QR scanner), `screen-wake-lock=(self)` (timers keep the screen on) and `clipboard-write=(self)` (copy buttons). The prompt asked for camera only; the other two are needed by features the prompt asked for.
+- **Error pages carry the same headers.** In Caddy the header set is a snippet imported both in the site and in `handle_errors`.
+
 ## Speed
 
 - **Svelte runtime is ~20 KB gzip** of every tool page's JS (it is one shared chunk holding every runtime feature any island uses). That leaves about 12 KB for the tool, the shared components and the shell. Secondary views stay in the same island; lazy-loading a component costs more runtime (`{#await}`) than it saves.
