@@ -79,7 +79,15 @@ for (const slug of slugs) {
     await useEveryInput(page, e2e?.upload);
     await page.waitForTimeout(300);
     const after = reqs.slice(before);
-    for (const r of after) expect(new URL(r.url()).pathname, `new request after typing: ${r.url()}`).toMatch(/^\/(_astro\/[\w.-]+\.m?js|favicon\.svg|manifest\.webmanifest|icons\/[\w.-]+\.png)$/);
+    for (const r of after) {
+      const u = new URL(r.url());
+      // In-memory previews of uploaded fixtures, and same-origin speculation-rules prefetch of a
+      // related tool page the pointer happened to rest on: neither carries input. check() still
+      // vets both (origin, method, static path, canary).
+      if (u.protocol === 'blob:' || u.protocol === 'data:') continue;
+      if (r.resourceType() === 'document' && /prefetch/.test((await r.allHeaders())['sec-purpose'] ?? '')) continue;
+      expect(u.pathname, `new request after typing: ${r.url()}`).toMatch(/^\/(_astro\/[\w.-]+\.m?js|favicon\.svg|manifest\.webmanifest|icons\/[\w.-]+\.png)$/);
+    }
     check(reqs, origin);
 
     for (const u of navs) expect(new URL(u).origin, `page navigated away to ${u}`).toBe(origin);

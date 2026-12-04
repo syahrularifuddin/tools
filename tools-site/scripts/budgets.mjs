@@ -8,7 +8,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 
 const root = path.resolve(import.meta.dirname, '..');
-const dist = path.join(root, 'dist');
+const dist = process.env.DIST ? path.resolve(process.env.DIST) : path.join(root, 'dist'); // DIST: check a private build
 const BUDGET = { js: 35, css: 15, html: 15 };
 const gz = (buf) => zlib.gzipSync(buf, { level: 9 }).length / 1024;
 
