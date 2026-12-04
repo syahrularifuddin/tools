@@ -48,6 +48,10 @@
   });
   const grouped = $derived(groups.length > 1);
   const all = $derived(Number.isFinite(v) && !err ? fam.units.map((u) => ({ u, val: convert(fam, s.from, u.id, v) })) : []);
+  // Families where every unit has a group (data: bits / SI / binary) list results in sections.
+  const sections = $derived(fam.units.every((u) => u.group)
+    ? [...new Set(all.map((x) => x.u.group as string))].map((g) => ({ g, rows: all.filter((x) => x.u.group === g) }))
+    : [{ g: '', rows: all }]);
 
   function swap() { [s.from, s.to] = [s.to, s.from]; }
 </script>
@@ -81,18 +85,33 @@
     copy={Number.isFinite(out) ? String(out) : null}
     sub={Number.isFinite(out) ? `${fmtSig(v, 12)} ${fromU?.symbol ?? ''} = ${fmtSig(out, 12)} ${toU?.symbol ?? ''}` : 'Enter a value to convert'} />
 
+  {#if fam.id === 'data'}
+    <div class="card p-4 text-[13px] text-fg-2 grid gap-1.5">
+      <p><strong class="text-fg">Decimal (SI)</strong>: kB, MB, GB, TB step by 1000. Drive makers and network speeds use them.</p>
+      <p><strong class="text-fg">Binary (IEC)</strong>: KiB, MiB, GiB, TiB step by 1024. RAM and many operating systems use them, often still labelled "GB", which is why a 500 GB drive shows as about 465 GiB.</p>
+      <p><strong class="text-fg">Bits vs bytes</strong>: 1 byte = 8 bits. Speeds are quoted in bits (Mbit/s), file sizes in bytes (MB).</p>
+    </div>
+  {/if}
+
   {#if all.length}
     <section aria-labelledby="all-units-h">
       <h2 id="all-units-h" class="text-sm font-semibold mb-2">{fmtSig(v, 12)} {fromU?.symbol} in every {fam.name.toLowerCase()} unit</h2>
-      <ul class="card divide-y divide-line">
-        {#each all as { u, val } (u.id)}
-          <li class="flex items-center gap-3 px-4 py-2 min-h-12 {u.id === s.to ? 'bg-tint' : ''}">
-            <span class="flex-1 min-w-0 text-sm text-fg-2 truncate">{u.name}{#if u.group}<span class="text-fg-3"> · {u.group}</span>{/if}</span>
-            <span class="font-medium tabular text-right break-all">{fmtSig(val, 12)} <span class="text-fg-3 font-normal">{u.symbol}</span></span>
-            <CopyButton text={String(val)} iconOnly label="Copy {u.name}" />
-          </li>
+      <div class="grid gap-3">
+        {#each sections as sec (sec.g)}
+          <div>
+            {#if sec.g}<h3 class="eyebrow mb-1.5">{sec.g}</h3>{/if}
+            <ul class="card divide-y divide-line">
+              {#each sec.rows as { u, val } (u.id)}
+                <li class="flex items-center gap-3 px-4 py-2 min-h-12 {u.id === s.to ? 'bg-tint' : ''}">
+                  <span class="flex-1 min-w-0 text-sm text-fg-2 truncate">{u.name}{#if u.group && !sec.g}<span class="text-fg-3"> · {u.group}</span>{/if}</span>
+                  <span class="font-medium tabular text-right break-all">{fmtSig(val, 12)} <span class="text-fg-3 font-normal">{u.symbol}</span></span>
+                  <CopyButton text={String(val)} iconOnly label="Copy {u.name}" />
+                </li>
+              {/each}
+            </ul>
+          </div>
         {/each}
-      </ul>
+      </div>
     </section>
   {/if}
 </div>

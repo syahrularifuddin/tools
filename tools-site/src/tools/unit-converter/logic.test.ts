@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { convert, familyById, families, belowAbsoluteZero } from './logic';
+import { fmtSig } from '../../lib/num';
 
 const c = (fam: string, from: string, to: string, v: number) => convert(familyById[fam], from, to, v);
 
@@ -65,4 +66,13 @@ describe('unit conversion', () => {
       expect(ids).toContain(f.defaultTo);
     }
   });
+});
+
+describe('preset e2e expectations (default from/to, as the engine displays them)', () => {
+  const shown = (fam: string, v: number) => { const f = familyById[fam]; return `${fmtSig(convert(f, f.defaultFrom, f.defaultTo, v), 12)} ${f.units.find((u) => u.id === f.defaultTo)!.symbol}`; };
+  it.each([
+    ['length', 10, '6.21371192237 mi'], ['mass', 10, '22.0462262185 lb'], ['temperature', 37, '98.6 °F'],
+    ['speed', 100, '62.1371192237 mph'], ['area', 10, '107.639104167 ft²'], ['volume', 10, '2.64172052358 gal'],
+    ['data', 500, '465.661287308 GiB'],
+  ] as const)('%s %d', (fam, v, want) => expect(shown(fam, v)).toBe(want));
 });
