@@ -6,7 +6,7 @@
   import { parseNum } from '../../lib/num';
   import { randInt } from '../../lib/random';
   import { iPlus, iTrash, iRefresh } from '../../lib/icons';
-  import { parseColor, css } from '../color-tools/logic';
+  import { parseColor, css } from '../color-tools/color';
   import { meshImage, meshCode, validate, MAX_POINTS } from './logic';
 
   let { slug }: { slug: string } = $props();

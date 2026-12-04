@@ -7,9 +7,8 @@
   import CodeOut from '../color-tools/CodeOut.svelte';
   import { toolState } from '../../lib/tool-state.svelte';
   import { parseNum } from '../../lib/num';
-  import { downloadText } from '../../lib/download';
   import { iDownload } from '../../lib/icons';
-  import { parseColor } from '../color-tools/logic';
+  import { parseColor } from '../color-tools/color';
   import { cssBlock, styleAttr } from '../css-pattern-generator/logic';
   import { BLENDS, noiseDecls, noiseSvg, validateNoise, type Blend, type NoiseType } from './logic';
 
@@ -48,7 +47,7 @@
       <div class="card h-72 overflow-hidden" role="img" aria-label="Noise texture preview" style={styleAttr(decls)}></div>
       <CodeOut code={cssBlock('.noise', decls)} />
       <div class="flex justify-end">
-        <button type="button" class="btn btn-secondary btn-sm" onclick={() => downloadText(noiseSvg(input), 'noise.svg', 'image/svg+xml')}>
+        <button type="button" class="btn btn-secondary btn-sm" onclick={async () => (await import('../../lib/download')).downloadText(noiseSvg(input), 'noise.svg', 'image/svg+xml')}>
           <span class="text-[18px] flex">{@html iDownload}</span><span>Download SVG tile</span>
         </button>
       </div>

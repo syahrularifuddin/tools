@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { parseColor } from '../color-tools/logic';
+import * as random from '../../lib/random';
 import { blobDecls, parseShape, randomShape, shapeText, validateBlob, type Shape } from './logic';
 
 describe('blob shapes', () => {
@@ -14,7 +15,7 @@ describe('blob shapes', () => {
   });
   it('random blobs keep every edge at 100%', () => {
     for (let i = 0; i < 200; i++) {
-      const [tl, tr, br, bl, vtl, vtr, vbr, vbl] = randomShape(30);
+      const [tl, tr, br, bl, vtl, vtr, vbr, vbl] = randomShape(30, random);
       expect(tl + tr).toBe(100);
       expect(br + bl).toBe(100);
       expect(vtl + vbl).toBe(100);
@@ -23,7 +24,7 @@ describe('blob shapes', () => {
     }
   });
   it('wobble 0 is a circle; uses the injected generator', () => {
-    expect(randomShape(0)).toEqual([50, 50, 50, 50, 50, 50, 50, 50]);
+    expect(randomShape(0, random)).toEqual([50, 50, 50, 50, 50, 50, 50, 50]);
     expect(randomShape(10, { randInt: (min) => min })).toEqual([40, 60, 60, 40, 40, 40, 60, 60]);
   });
   it('declarations and validation', () => {

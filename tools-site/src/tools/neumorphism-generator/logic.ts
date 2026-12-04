@@ -1,4 +1,4 @@
-import { mix, toHex, type Rgba } from '../color-tools/logic';
+import { mix, toHex, type Rgba } from '../color-tools/color';
 import { firstError, px, type Decl } from '../css-pattern-generator/logic';
 
 export type Shape = 'flat' | 'concave' | 'convex' | 'pressed';

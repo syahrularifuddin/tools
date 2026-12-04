@@ -8,8 +8,7 @@
   import CodeOut from '../color-tools/CodeOut.svelte';
   import { toolState } from '../../lib/tool-state.svelte';
   import { parseNum, fmtInt } from '../../lib/num';
-  import { fmtBytes } from '../../lib/files';
-  import { parseFont, FontError, drawable, hexCp, em, weightName, fontFaceCss, ratios, type FontInfo, type Measured } from './logic';
+  import { FontError, drawable, hexCp, em, weightName, fontFaceCss, ratios, type FontInfo, type Measured } from './logic';
 
   let { slug }: { slug: string } = $props();
   const s = toolState(slug, { text: 'The quick brown fox jumps over the lazy dog. 0123456789', size: '40', system: 'system-ui' });
@@ -18,7 +17,7 @@
     'Georgia', 'Times New Roman', 'Palatino', 'Arial', 'Helvetica', 'Verdana', 'Trebuchet MS', 'Courier New'];
   const GENERIC = /^(ui-|system-ui|serif|sans-serif|monospace|cursive|fantasy)/;
 
-  interface Loaded { info: FontInfo; family: string; face: FontFace; file: string; size: number }
+  interface Loaded { info: FontInfo; family: string; face: FontFace; file: string; size: string }
   let loaded = $state<Loaded | null>(null);
   let error = $state('');
   let busy = $state(false);
@@ -41,6 +40,8 @@
     const f = files[0];
     if (!f) return;
     error = '';
+    // The reader and byte formatting load with the first file.
+    const [{ parseFont }, { fmtBytes }] = await Promise.all([import('./parse'), import('../../lib/files')]);
     if (f.size > 30 * 1024 * 1024) { error = `${f.name} is ${fmtBytes(f.size)}; fonts up to 30 MB are supported.`; return; }
     busy = true;
     try {
@@ -51,7 +52,7 @@
       await face.load().catch(() => { throw new FontError('Your browser could not load this font, so it may be damaged.'); });
       unload();
       document.fonts.add(face);
-      loaded = { info, family: name, face, file: f.name, size: f.size };
+      loaded = { info, family: name, face, file: f.name, size: fmtBytes(f.size) };
     } catch (e) {
       error = e instanceof FontError ? `${f.name}: ${e.message}` : `${f.name} could not be read.`;
     } finally { busy = false; }
@@ -111,7 +112,7 @@
     {#if error}<p class="hint-error" role="status">{error}</p>{/if}
     {#if loaded}
       <div class="flex items-center justify-between gap-3 rounded-md bg-subtle px-3 py-2 text-sm">
-        <span class="min-w-0 truncate"><strong>{loaded.file}</strong> · {fmtBytes(loaded.size)}</span>
+        <span class="min-w-0 truncate"><strong>{loaded.file}</strong> · {loaded.size}</span>
         <button type="button" class="btn btn-ghost btn-sm shrink-0" onclick={unload}>Use a system font</button>
       </div>
     {:else}

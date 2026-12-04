@@ -1,4 +1,4 @@
-import { css, num, type Rgba } from '../color-tools/logic';
+import { css, num, type Rgba } from '../color-tools/color';
 
 /** One colour blob: centre in % of the box, `size` = % of the box where it has faded to transparent. */
 export interface MeshPoint { color: Rgba | null; x: number; y: number; size: number }

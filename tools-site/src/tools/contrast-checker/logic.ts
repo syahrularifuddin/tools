@@ -1,4 +1,5 @@
-import { contrastRatio, over, rgbToOklch, oklchToRgbInGamut, type Rgba } from '../color-tools/logic';
+import { contrastRatio, over, type Rgba } from '../color-tools/color';
+import { rgbToOklch, oklchToRgbInGamut } from '../color-tools/oklab';
 
 export { contrastRatio };
 

@@ -7,7 +7,7 @@
   import { toolState } from '../../lib/tool-state.svelte';
   import { parseNum } from '../../lib/num';
   import { iPlus, iTrash } from '../../lib/icons';
-  import { parseColor, css } from '../color-tools/logic';
+  import { parseColor, css } from '../color-tools/color';
   import { shadowValue, shadowCode, validate, MAX_LAYERS, type ShadowKind } from './logic';
 
   // kind = 'text' on the text-shadow-generator preset.

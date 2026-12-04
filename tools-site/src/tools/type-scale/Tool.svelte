@@ -3,7 +3,6 @@
   import Select from '../../components/Select.svelte';
   import TextField from '../../components/TextField.svelte';
   import Toggle from '../../components/Toggle.svelte';
-  import DataTable from '../../components/DataTable.svelte';
   import CodeOut from '../color-tools/CodeOut.svelte';
   import { toolState } from '../../lib/tool-state.svelte';
   import { parseNum, fmt } from '../../lib/num';
@@ -32,6 +31,12 @@
   const fluid = $derived(s.fluid && !error ? fluidScale(steps, f, root) : []);
   const css = $derived(error ? '' : s.fluid ? fluidCss(fluid) : scaleCss(steps));
   const label = (i: number) => (i === 0 ? 'Base' : i > 0 ? `+${i}` : `${i}`);
+  const cols: { key: string; label: string; right?: boolean }[] = $derived(s.fluid
+    ? [{ key: 'step', label: 'Step' }, { key: 'small', label: 'Small screen', right: true }, { key: 'large', label: 'Large screen', right: true }, { key: 'css', label: 'CSS' }]
+    : [{ key: 'step', label: 'Step' }, { key: 'px', label: 'Pixels', right: true }, { key: 'rem', label: 'Rem', right: true }]);
+  const rows: Record<string, string>[] = $derived(s.fluid
+    ? fluid.map((x) => ({ step: label(x.step), small: `${fmt(x.small, { max: 2 })}px`, large: `${fmt(x.large, { max: 2 })}px`, css: x.css }))
+    : steps.map((x) => ({ step: label(x.step), px: `${fmt(x.px, { max: 2 })}px`, rem: `${fmt(x.rem, { max: 4 })}rem` })));
 </script>
 
 <div class="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
@@ -76,13 +81,20 @@
           </div>
         {/each}
       </section>
-      <DataTable caption="Steps" maxHeight="none"
-        columns={s.fluid
-          ? [{ key: 'step', label: 'Step' }, { key: 'small', label: 'Small screen', align: 'right' }, { key: 'large', label: 'Large screen', align: 'right' }, { key: 'css', label: 'CSS' }]
-          : [{ key: 'step', label: 'Step' }, { key: 'px', label: 'Pixels', align: 'right' }, { key: 'rem', label: 'Rem', align: 'right' }]}
-        rows={s.fluid
-          ? fluid.map((x) => ({ step: label(x.step), small: `${fmt(x.small, { max: 2 })}px`, large: `${fmt(x.large, { max: 2 })}px`, css: x.css }))
-          : steps.map((x) => ({ step: label(x.step), px: `${fmt(x.px, { max: 2 })}px`, rem: `${fmt(x.rem, { max: 4 })}rem` }))} />
+      <!-- Plain table (DataTable would ship its CSV export code, unused here). -->
+      <div class="card overflow-auto" tabindex="0" role="region" aria-label="Steps">
+        <table class="w-full text-sm">
+          <caption class="px-4 py-2.5 border-b border-line text-left text-sm font-semibold">Steps</caption>
+          <thead class="bg-subtle text-fg-2 text-[13px]">
+            <tr>{#each cols as c (c.key)}<th scope="col" class="px-4 py-2 font-medium whitespace-nowrap {c.right ? 'text-right' : 'text-left'}">{c.label}</th>{/each}</tr>
+          </thead>
+          <tbody>
+            {#each rows as r, i (i)}
+              <tr class="border-t border-line">{#each cols as c (c.key)}<td class="px-4 py-2 whitespace-nowrap {c.right ? 'text-right' : ''}">{r[c.key]}</td>{/each}</tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
       <CodeOut title="CSS variables" code={css} />
     {/if}
   </div>

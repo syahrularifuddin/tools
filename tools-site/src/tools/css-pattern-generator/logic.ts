@@ -1,4 +1,4 @@
-import { css, type Rgba } from '../color-tools/logic';
+import { css, type Rgba } from '../color-tools/color';
 
 // Small CSS helpers shared by the generator tools in this batch (neumorphism, neo-brutalism, button, blob, noise).
 export type Decl = [prop: string, value: string];

@@ -5,7 +5,7 @@
   import CodeOut from '../color-tools/CodeOut.svelte';
   import { toolState } from '../../lib/tool-state.svelte';
   import { parseNum } from '../../lib/num';
-  import { parseColor } from '../color-tools/logic';
+  import { parseColor } from '../color-tools/color';
   import { PATTERNS, pattern, validatePattern, cssBlock, styleAttr, type PatternId } from './logic';
 
   let { slug }: { slug: string } = $props();

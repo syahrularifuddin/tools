@@ -6,7 +6,7 @@
   import CodeOut from '../color-tools/CodeOut.svelte';
   import { toolState } from '../../lib/tool-state.svelte';
   import { parseNum } from '../../lib/num';
-  import { parseColor, css } from '../color-tools/logic';
+  import { parseColor, css } from '../color-tools/color';
   import { glassCode, glassStyles, validate, BACKDROPS, type Glass } from './logic';
 
   let { slug }: { slug: string } = $props();

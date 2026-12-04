@@ -7,7 +7,7 @@
   import { toolState } from '../../lib/tool-state.svelte';
   import { parseNum } from '../../lib/num';
   import { iRefresh } from '../../lib/icons';
-  import { parseColor } from '../color-tools/logic';
+  import { parseColor } from '../color-tools/color';
   import { cssBlock } from '../css-pattern-generator/logic';
   import { blobDecls, parseShape, randomShape, shapeText, validateBlob } from './logic';
 
@@ -25,8 +25,9 @@
   const error = $derived(!shape ? 'Shape needs 8 percentages like "60% 40% 30% 70% / 60% 30% 70% 40%".' : !input ? 'Enter valid colours.' : validateBlob(input));
   const decls = $derived(input && !error ? blobDecls(input) : []);
 
-  function randomize() {
-    if (Number.isFinite(wobble)) s.shape = shapeText(randomShape(wobble));
+  async function randomize() {
+    const rng = await import('../../lib/random');
+    if (Number.isFinite(wobble)) s.shape = shapeText(randomShape(wobble, rng));
   }
 </script>
 

@@ -1,4 +1,4 @@
-import { css, num, type Rgba } from '../color-tools/logic';
+import { css, num, type Rgba } from '../color-tools/color';
 
 export type Kind = 'linear' | 'radial' | 'conic';
 export interface Stop { color: Rgba | null; pos: number }

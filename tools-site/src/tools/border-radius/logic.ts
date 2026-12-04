@@ -1,4 +1,4 @@
-import { num } from '../color-tools/logic';
+import { num } from '../color-tools/color';
 
 /** Corners in CSS order: top-left, top-right, bottom-right, bottom-left. */
 export type Corners = [number, number, number, number];

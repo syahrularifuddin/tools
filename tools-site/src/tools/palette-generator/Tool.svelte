@@ -6,7 +6,7 @@
   import CodeOut from '../color-tools/CodeOut.svelte';
   import { copyText, toast } from '../../lib/clipboard';
   import { toolState } from '../../lib/tool-state.svelte';
-  import { parseColor, toHex, textOn, type Rgba } from '../color-tools/logic';
+  import { parseColor, toHex, textOn, type Rgba } from '../color-tools/color';
   import { harmony, tintsShades, scale, exportScale, HARMONIES, type Harmony } from './logic';
 
   let { slug }: { slug: string } = $props();

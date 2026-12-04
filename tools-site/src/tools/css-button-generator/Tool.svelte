@@ -6,7 +6,7 @@
   import CodeOut from '../color-tools/CodeOut.svelte';
   import { toolState } from '../../lib/tool-state.svelte';
   import { parseNum, fmt } from '../../lib/num';
-  import { css, parseColor } from '../color-tools/logic';
+  import { css, parseColor } from '../color-tools/color';
   import { styleAttr } from '../css-pattern-generator/logic';
   import { baseDecls, buttonCss, stateContrast, validateButton, type ShadowKind } from './logic';
 

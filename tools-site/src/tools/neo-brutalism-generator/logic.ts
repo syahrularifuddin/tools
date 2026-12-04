@@ -1,4 +1,4 @@
-import { css, textOn, type Rgba } from '../color-tools/logic';
+import { css, textOn, type Rgba } from '../color-tools/color';
 import { cssBlock, firstError, px, type Decl } from '../css-pattern-generator/logic';
 
 export interface BrutalInput {

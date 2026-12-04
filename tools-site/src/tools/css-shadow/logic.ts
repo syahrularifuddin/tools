@@ -1,4 +1,4 @@
-import { css, num, type Rgba } from '../color-tools/logic';
+import { css, num, type Rgba } from '../color-tools/color';
 
 export type ShadowKind = 'box' | 'text';
 /** One shadow layer. `spread` and `inset` only apply to box-shadow. */

@@ -5,7 +5,7 @@
   import CodeOut from '../color-tools/CodeOut.svelte';
   import { toolState } from '../../lib/tool-state.svelte';
   import { parseNum } from '../../lib/num';
-  import { parseColor } from '../color-tools/logic';
+  import { parseColor } from '../color-tools/color';
   import { px, styleAttr } from '../css-pattern-generator/logic';
   import { brutalCss, brutalDecls, brutalShadow, validateBrutal } from './logic';
 

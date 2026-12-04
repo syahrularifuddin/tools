@@ -1,4 +1,5 @@
-import { hslToRgb, rgbToHsl, rgbToOklch, oklchToRgbInGamut, mix, toHex, type Rgba } from '../color-tools/logic';
+import { hslToRgb, rgbToHsl, mix, toHex, type Rgba } from '../color-tools/color';
+import { rgbToOklch, oklchToRgbInGamut } from '../color-tools/oklab';
 
 export type Harmony = 'complementary' | 'analogous' | 'triadic' | 'split' | 'square' | 'monochromatic';
 

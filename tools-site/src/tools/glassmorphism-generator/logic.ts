@@ -1,4 +1,4 @@
-import { css, num, withAlpha, type Rgba } from '../color-tools/logic';
+import { css, num, withAlpha, type Rgba } from '../color-tools/color';
 
 export interface Glass {
   tint: Rgba | null;

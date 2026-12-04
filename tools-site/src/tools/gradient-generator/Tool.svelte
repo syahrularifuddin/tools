@@ -6,7 +6,7 @@
   import { toolState } from '../../lib/tool-state.svelte';
   import { parseNum } from '../../lib/num';
   import { iPlus, iTrash, iSwap } from '../../lib/icons';
-  import { parseColor, mix, css } from '../color-tools/logic';
+  import { parseColor, mix, css } from '../color-tools/color';
   import { gradientCss, gradientCode, validate, MAX_STOPS, type Gradient, type Kind } from './logic';
 
   let { slug }: { slug: string } = $props();

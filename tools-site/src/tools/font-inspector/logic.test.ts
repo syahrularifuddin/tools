@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { zlibSync } from 'fflate';
-import { parseFont, detectFormat, drawable, hexCp, em, weightName, fontFaceCss, ratios, FontError } from './logic';
+import { drawable, hexCp, em, weightName, fontFaceCss, ratios, FontError } from './logic';
+import { parseFont, detectFormat } from './parse';
 
 // --- a tiny font builder (big-endian writer) ---
 class W {

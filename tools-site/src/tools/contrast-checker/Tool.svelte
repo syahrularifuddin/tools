@@ -3,7 +3,7 @@
   import ColorField from '../color-tools/ColorField.svelte';
   import { toolState } from '../../lib/tool-state.svelte';
   import { iCheck, iX, iSwap } from '../../lib/icons';
-  import { parseColor, toHex, textOn, over, num, type Rgba } from '../color-tools/logic';
+  import { parseColor, toHex, textOn, over, num, type Rgba } from '../color-tools/color';
   import { contrastRatio, wcagChecks, apca, apcaUse, suggest } from './logic';
 
   let { slug }: { slug: string } = $props();

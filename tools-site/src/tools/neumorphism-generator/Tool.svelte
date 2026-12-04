@@ -6,7 +6,7 @@
   import CodeOut from '../color-tools/CodeOut.svelte';
   import { toolState } from '../../lib/tool-state.svelte';
   import { parseNum } from '../../lib/num';
-  import { parseColor, toHex } from '../color-tools/logic';
+  import { parseColor, toHex } from '../color-tools/color';
   import { cssBlock, styleAttr } from '../css-pattern-generator/logic';
   import { neumorphism, validateNeu, type Light, type Shape } from './logic';
 

@@ -1,4 +1,4 @@
-import { contrastRatio, css, over, type Rgba } from '../color-tools/logic';
+import { contrastRatio, css, over, type Rgba } from '../color-tools/color';
 import { cssBlock, firstError, px, type Decl } from '../css-pattern-generator/logic';
 
 export type ShadowKind = 'none' | 'soft' | 'raised';

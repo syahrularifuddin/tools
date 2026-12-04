@@ -1,5 +1,4 @@
-import * as random from '../../lib/random';
-import { css, type Rgba } from '../color-tools/logic';
+import { css, type Rgba } from '../color-tools/color';
 import { firstError, px, type Decl } from '../css-pattern-generator/logic';
 
 /**
@@ -21,8 +20,8 @@ export function parseShape(text: string): Shape | null {
   return nums.every((n) => n >= 0 && n <= 100) ? (nums as Shape) : null;
 }
 
-/** A new random blob. `wobble` 0–45: how far corners may stray from a circle's 50%. */
-export function randomShape(wobble: number, rng: Pick<typeof random, 'randInt'> = random): Shape {
+/** A new random blob. `wobble` 0–45: how far corners may stray from a circle's 50%. `rng` is lib/random (loaded on click). */
+export function randomShape(wobble: number, rng: { randInt: (min: number, max: number) => number }): Shape {
   const w = Math.round(Math.min(45, Math.max(0, wobble)));
   const r = () => rng.randInt(50 - w, 50 + w);
   const top = r(), bottom = r(), left = r(), right = r();
