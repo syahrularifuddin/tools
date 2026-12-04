@@ -57,15 +57,15 @@
   type K = { k: string; ins?: string; aria?: string; act?: () => void; tone?: 'op' | 'eq' | 'fn' };
   const keys: K[] = [
     { k: 'sin', ins: 'sin(', tone: 'fn' }, { k: 'cos', ins: 'cos(', tone: 'fn' }, { k: 'tan', ins: 'tan(', tone: 'fn' },
-    { k: 'ln', ins: 'ln(', tone: 'fn' }, { k: 'log', ins: 'log(', aria: 'log base 10', tone: 'fn' },
+    { k: 'ln', ins: 'ln(', tone: 'fn' }, { k: 'log', ins: 'log(', aria: 'log, base 10', tone: 'fn' },
     { k: 'asin', ins: 'asin(', tone: 'fn' }, { k: 'acos', ins: 'acos(', tone: 'fn' }, { k: 'atan', ins: 'atan(', tone: 'fn' },
-    { k: '√', ins: '√(', aria: 'square root', tone: 'fn' }, { k: 'e', ins: 'e', aria: 'Euler’s number e', tone: 'fn' },
+    { k: '√', ins: '√(', aria: 'square root', tone: 'fn' }, { k: 'e', ins: 'e', aria: 'e, Euler’s number', tone: 'fn' },
     { k: '(', ins: '(', aria: 'open parenthesis', tone: 'fn' }, { k: ')', ins: ')', aria: 'close parenthesis', tone: 'fn' },
-    { k: 'xʸ', ins: '^', aria: 'power', tone: 'fn' }, { k: 'n!', ins: '!', aria: 'factorial', tone: 'fn' }, { k: '%', ins: '%', aria: 'percent', tone: 'fn' },
+    { k: 'xʸ', ins: '^', aria: 'x to the power y', tone: 'fn' }, { k: 'n!', ins: '!', aria: 'n factorial', tone: 'fn' }, { k: '%', ins: '%', aria: 'percent', tone: 'fn' },
     { k: '7' }, { k: '8' }, { k: '9' }, { k: '÷', ins: '÷', aria: 'divide', tone: 'op' }, { k: '⌫', aria: 'backspace', act: back, tone: 'op' },
-    { k: '4' }, { k: '5' }, { k: '6' }, { k: '×', ins: '×', aria: 'multiply', tone: 'op' }, { k: 'AC', aria: 'clear', act: clear, tone: 'op' },
+    { k: '4' }, { k: '5' }, { k: '6' }, { k: '×', ins: '×', aria: 'multiply', tone: 'op' }, { k: 'AC', aria: 'AC, clear all', act: clear, tone: 'op' },
     { k: '1' }, { k: '2' }, { k: '3' }, { k: '−', ins: '−', aria: 'minus', tone: 'op' }, { k: 'π', ins: 'π', aria: 'pi', tone: 'fn' },
-    { k: '0' }, { k: '.', aria: 'decimal point', act: () => insert(dec) }, { k: 'Ans', ins: 'Ans', aria: 'previous answer', tone: 'fn' },
+    { k: '0' }, { k: '.', aria: 'decimal point', act: () => insert(dec) }, { k: 'Ans', ins: 'Ans', aria: 'Ans, previous answer', tone: 'fn' },
     { k: '+', ins: '+', aria: 'plus', tone: 'op' }, { k: '=', aria: 'equals', act: equals, tone: 'eq' },
   ];
 </script>
