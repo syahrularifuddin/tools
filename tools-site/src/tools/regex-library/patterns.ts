@@ -1,0 +1,142 @@
+// Our own catalogue of common patterns. `find` patterns search inside text; the others validate a
+// whole value (anchored with ^…$). Every example is checked in logic.test.ts.
+
+export interface Pattern {
+  id: string; name: string; cat: string; pattern: string; flags: string; desc: string;
+  find?: boolean; ok: string[]; bad: string[];
+}
+
+const r = String.raw;
+
+export const patterns: Pattern[] = [
+  // Web
+  { id: 'email', name: 'Email address', cat: 'Web', pattern: r`^[\w.+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$`, flags: '',
+    desc: 'A practical check: name@domain.tld. Real validation is sending a confirmation email.',
+    ok: ['ana@example.com', 'budi.s+news@mail.example.org'], bad: ['ana@', '@example.com', 'ana@example', 'ana putri@example.com'] },
+  { id: 'url', name: 'Web address (http/https)', cat: 'Web', pattern: r`^https?:\/\/(?:[\w-]+\.)+[a-z]{2,}(?::\d{1,5})?(?:[\/?#]\S*)?$`, flags: 'i',
+    desc: 'An http or https URL with a dotted host name, optional port, path, query and fragment.',
+    ok: ['https://example.com', 'http://www.example.org:8080/path?q=1#top'], bad: ['ftp://example.com', 'example.com', 'https:// example.com'] },
+  { id: 'domain', name: 'Domain name', cat: 'Web', pattern: r`^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$`, flags: 'i',
+    desc: 'Labels of letters, digits and inner hyphens, separated by dots, ending in a top-level domain.',
+    ok: ['example.com', 'sub.example.co.id'], bad: ['-bad.example.com', 'example', 'exa_mple.com'] },
+  { id: 'slug', name: 'URL slug', cat: 'Web', pattern: r`^[a-z0-9]+(?:-[a-z0-9]+)*$`, flags: '',
+    desc: 'Lowercase words joined by single hyphens, as used in clean URLs.',
+    ok: ['hello-world', 'v2', 'regex-tester'], bad: ['Hello', 'a--b', '-start', 'end-'] },
+  { id: 'query-param', name: 'Query parameter', cat: 'Web', pattern: r`[?&]([^=&#]+)=([^&#]*)`, flags: 'g', find: true,
+    desc: 'Finds key=value pairs in a query string; group 1 is the key, group 2 the value.',
+    ok: ['/search?q=regex&page=2', '?a=1'], bad: ['/no/params', 'a=1'] },
+  { id: 'ipv4', name: 'IPv4 address', cat: 'Web', pattern: r`^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$`, flags: '',
+    desc: 'Four numbers from 0 to 255 separated by dots, without leading zeros.',
+    ok: ['192.168.1.1', '0.0.0.0', '255.255.255.255'], bad: ['256.1.1.1', '1.2.3', '01.2.3.4', '1.2.3.4.5'] },
+  { id: 'ipv6', name: 'IPv6 address', cat: 'Web',
+    pattern: r`^(?:(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}|(?:[0-9a-f]{1,4}:){1,7}:|(?:[0-9a-f]{1,4}:){1,6}:[0-9a-f]{1,4}|(?:[0-9a-f]{1,4}:){1,5}(?::[0-9a-f]{1,4}){1,2}|(?:[0-9a-f]{1,4}:){1,4}(?::[0-9a-f]{1,4}){1,3}|(?:[0-9a-f]{1,4}:){1,3}(?::[0-9a-f]{1,4}){1,4}|(?:[0-9a-f]{1,4}:){1,2}(?::[0-9a-f]{1,4}){1,5}|[0-9a-f]{1,4}:(?::[0-9a-f]{1,4}){1,6}|:(?:(?::[0-9a-f]{1,4}){1,7}|:))$`, flags: 'i',
+    desc: 'Full or :: compressed IPv6 (not the mixed form with an IPv4 tail).',
+    ok: ['2001:db8::1', '::1', '::', 'fe80::1:2', '2001:0db8:85a3:0000:0000:8a2e:0370:7334'], bad: ['2001:db8::1::2', '12345::', 'gggg::1', '1:2:3:4:5:6:7:8:9'] },
+  { id: 'mac', name: 'MAC address', cat: 'Web', pattern: r`^[0-9a-f]{2}([:-])(?:[0-9a-f]{2}\1){4}[0-9a-f]{2}$`, flags: 'i',
+    desc: 'Six hex byte pairs separated consistently by colons or hyphens.',
+    ok: ['00:1A:2b:3C:4d:5E', '00-1a-2b-3c-4d-5e'], bad: ['00:1a-2b:3c:4d:5e', '001a2b3c4d5e', '00:1a:2b:3c:4d'] },
+  { id: 'port', name: 'Port number', cat: 'Web', pattern: r`^(?:[1-9]\d{0,3}|[1-5]\d{4}|6[0-4]\d{3}|65[0-4]\d\d|655[0-2]\d|6553[0-5])$`, flags: '',
+    desc: 'A TCP/UDP port from 1 to 65535.',
+    ok: ['80', '8080', '65535'], bad: ['0', '65536', '080'] },
+
+  // Numbers
+  { id: 'integer', name: 'Whole number', cat: 'Numbers', pattern: r`^[+-]?\d+$`, flags: '',
+    desc: 'Digits with an optional sign.', ok: ['42', '-7', '+0'], bad: ['4.2', '', '1e3', '1 000'] },
+  { id: 'decimal', name: 'Decimal number', cat: 'Numbers', pattern: r`^[+-]?(?:\d+\.?\d*|\.\d+)$`, flags: '',
+    desc: 'A number with an optional sign and decimal point.', ok: ['3.14', '-0.5', '.5', '10'], bad: ['1.2.3', 'abc', '.'] },
+  { id: 'thousands', name: 'Number with thousands separators', cat: 'Numbers', pattern: r`^\d{1,3}(?:,\d{3})*(?:\.\d+)?$`, flags: '',
+    desc: 'Comma-grouped digits in threes, optional decimals (1,234,567.89).', ok: ['1,234,567.89', '999', '12,000'], bad: ['1,23,456', '12,34', ',123'] },
+  { id: 'scientific', name: 'Scientific notation', cat: 'Numbers', pattern: r`^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$`, flags: 'i',
+    desc: 'A decimal number with an optional exponent such as e23.', ok: ['6.02e23', '-1E-9', '42'], bad: ['e5', '1e', '1e2.5'] },
+  { id: 'percent', name: 'Percentage', cat: 'Numbers', pattern: r`^-?\d+(?:\.\d+)?%$`, flags: '',
+    desc: 'A number followed by a percent sign.', ok: ['50%', '12.5%', '-3%'], bad: ['50', '%50', '5 %'] },
+  { id: 'hex-number', name: 'Hexadecimal number', cat: 'Numbers', pattern: r`^(?:0x)?[0-9a-f]+$`, flags: 'i',
+    desc: 'Hex digits with an optional 0x prefix.', ok: ['0xFF', 'deadBEEF', '7'], bad: ['0x', 'xyz', '0xG1'] },
+  { id: 'binary-number', name: 'Binary number', cat: 'Numbers', pattern: r`^(?:0b)?[01]+$`, flags: 'i',
+    desc: 'Zeros and ones with an optional 0b prefix.', ok: ['1010', '0b11'], bad: ['102', '0b'] },
+  { id: 'card', name: 'Card number format', cat: 'Numbers', pattern: r`^(?:\d{4}[ -]?){3}\d{4}$`, flags: '',
+    desc: 'Sixteen digits, optionally in groups of four. Format only: the Luhn checksum is not checked.',
+    ok: ['4111 1111 1111 1111', '4111111111111111', '4111-1111-1111-1111'], bad: ['4111 1111 1111', '4111-1111-1111-111a'] },
+
+  // Dates and times
+  { id: 'iso-date', name: 'Date (YYYY-MM-DD)', cat: 'Dates and times', pattern: r`^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$`, flags: '',
+    desc: 'ISO 8601 calendar date. It does not know month lengths (2026-02-31 passes).',
+    ok: ['2026-12-04', '2024-02-29'], bad: ['2026-13-01', '2026-1-5', '2026/12/04'] },
+  { id: 'iso-datetime', name: 'Date and time (ISO 8601)', cat: 'Dates and times',
+    pattern: r`^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?$`, flags: '',
+    desc: 'Date, T, time with optional seconds and fraction, then Z or an offset.',
+    ok: ['2026-12-04T09:30:00Z', '2026-12-04T09:30+07:00', '2026-12-04T09:30:00.123'], bad: ['2026-12-04 09:30', '2026-12-04T9:30'] },
+  { id: 'time-24', name: 'Time (24-hour)', cat: 'Dates and times', pattern: r`^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$`, flags: '',
+    desc: 'HH:MM or HH:MM:SS from 00:00 to 23:59:59.', ok: ['00:00', '23:59:59', '09:30'], bad: ['24:00', '9:30', '12:60'] },
+  { id: 'time-12', name: 'Time (12-hour)', cat: 'Dates and times', pattern: r`^(?:0?[1-9]|1[0-2]):[0-5]\d\s?[ap]\.?m\.?$`, flags: 'i',
+    desc: 'Hours 1–12 with am or pm.', ok: ['9:30 am', '12:00PM', '11:59 p.m.'], bad: ['13:00 pm', '0:30 am', '9:30'] },
+  { id: 'dmy-date', name: 'Date (DD/MM/YYYY)', cat: 'Dates and times', pattern: r`^(?:0[1-9]|[12]\d|3[01])\/(?:0[1-9]|1[0-2])\/\d{4}$`, flags: '',
+    desc: 'Day first with slashes, as used in Indonesia, the UK and most of the world.', ok: ['04/12/2026', '31/01/2025'], bad: ['32/01/2026', '4/12/2026', '12/13/2026'] },
+
+  // Identifiers
+  { id: 'uuid', name: 'UUID', cat: 'Identifiers', pattern: r`^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`, flags: 'i',
+    desc: 'RFC 9562 UUID, versions 1 to 8, with hyphens.',
+    ok: ['123e4567-e89b-12d3-a456-426614174000', '0192d3a4-5b6c-7d8e-9f01-23456789abcd'], bad: ['123e4567e89b12d3a456426614174000', '123e4567-e89b-12d3-c456-426614174000'] },
+  { id: 'semver', name: 'Semantic version', cat: 'Identifiers',
+    pattern: r`^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$`, flags: '',
+    desc: 'MAJOR.MINOR.PATCH with optional pre-release and build parts.', ok: ['1.0.0', '2.10.3-beta.1', '1.0.0+build.5'], bad: ['1.0', '01.0.0', 'v1.0.0'] },
+  { id: 'username', name: 'Username', cat: 'Identifiers', pattern: r`^(?!\.)(?!.*\.\.)(?!.*\.$)[\w.]{3,30}$`, flags: '',
+    desc: '3–30 letters, digits, underscores or dots; no leading, trailing or double dots.', ok: ['ana_putri', 'budi.s', 'x_1'], bad: ['ab', '.ana', 'ana..b', 'ana!'] },
+  { id: 'git-sha', name: 'Git commit hash', cat: 'Identifiers', pattern: r`^[0-9a-f]{7,40}$`, flags: 'i',
+    desc: 'A short (7+) or full (40) hexadecimal commit id.', ok: ['1a2b3c4', '6cc8ac2f0e9d8c7b6a5f4e3d2c1b0a9f8e7d6c5b'], bad: ['1a2b3c', 'xyz1234'] },
+  { id: 'js-identifier', name: 'JavaScript identifier', cat: 'Identifiers', pattern: r`^[A-Za-z_$][\w$]*$`, flags: '',
+    desc: 'An ASCII variable name: letter, _ or $ first, then word characters or $.', ok: ['_private', '$el', 'camelCase'], bad: ['2fast', 'my-var', ''] },
+  { id: 'plate-id', name: 'Indonesian number plate', cat: 'Identifiers', pattern: r`^[A-Z]{1,2}\s?\d{1,4}\s?[A-Z]{0,3}$`, flags: '',
+    desc: 'Region letters, up to four digits and up to three letters (B 1234 ABC).', ok: ['B 1234 ABC', 'D 1 A', 'AB1234CD'], bad: ['1234 ABC', 'B 12345 A', 'b 1234 abc'] },
+
+  // Contact
+  { id: 'e164', name: 'Phone number (E.164)', cat: 'Contact', pattern: r`^\+[1-9]\d{6,14}$`, flags: '',
+    desc: 'International format: plus sign, country code and number, no spaces, up to 15 digits.', ok: ['+6281234567890', '+14155550123'], bad: ['081234567890', '+0123456', '+62 812'] },
+  { id: 'phone-id', name: 'Indonesian mobile number', cat: 'Contact', pattern: r`^(?:\+62[ -]?|62|0)8[1-9](?:[ -]?\d){6,10}$`, flags: '',
+    desc: '08…, 62 8… or +62 8…, with optional spaces or hyphens.', ok: ['081234567890', '+62 812 3456 7890', '6285712345678', '0812-3456-7890'], bad: ['0712345678', '+62812', '08123456789012345'] },
+  { id: 'zip-us', name: 'US ZIP code', cat: 'Contact', pattern: r`^\d{5}(?:-\d{4})?$`, flags: '',
+    desc: 'Five digits, optionally followed by -1234.', ok: ['94105', '94105-1234'], bad: ['9410', '94105-12'] },
+  { id: 'postal-id', name: 'Indonesian postal code', cat: 'Contact', pattern: r`^[1-9]\d{4}$`, flags: '',
+    desc: 'Five digits, not starting with 0.', ok: ['10110', '40115'], bad: ['01234', '1011', '101101'] },
+  { id: 'postcode-uk', name: 'UK postcode', cat: 'Contact', pattern: r`^[A-Z]{1,2}\d[A-Z\d]?\s?\d[A-Z]{2}$`, flags: 'i',
+    desc: 'Outward and inward codes, space optional (format check only).', ok: ['SW1A 1AA', 'M1 1AE', 'B338TH'], bad: ['12345', 'SW1A1A'] },
+
+  // Text
+  { id: 'trim', name: 'Leading or trailing whitespace', cat: 'Text', pattern: r`^\s+|\s+$`, flags: 'g', find: true,
+    desc: 'Finds spaces at the start or end of the text; replace with nothing to trim.', ok: ['  padded', 'end '], bad: ['clean', 'in side'] },
+  { id: 'double-word', name: 'Repeated word', cat: 'Text', pattern: r`\b(\w+)\s+\1\b`, flags: 'gi', find: true,
+    desc: 'Finds a word typed twice in a row ("the the"). Replace with $1 to fix.', ok: ['the the cat', 'It is IS done'], bad: ['the cat', 'is this'] },
+  { id: 'multi-space', name: 'Runs of spaces', cat: 'Text', pattern: r`[ \t]{2,}`, flags: 'g', find: true,
+    desc: 'Finds two or more spaces or tabs; replace with one space.', ok: ['a  b', 'tab\t\tgap'], bad: ['a b'] },
+  { id: 'blank-lines', name: 'Blank lines', cat: 'Text', pattern: r`^[ \t]*$`, flags: 'gm', find: true,
+    desc: 'Finds empty (or whitespace-only) lines in multi-line text.', ok: ['a\n\nb', 'a\n   \nb'], bad: ['a\nb'] },
+  { id: 'non-ascii', name: 'Non-ASCII characters', cat: 'Text', pattern: r`[^\x00-\x7F]`, flags: 'g', find: true,
+    desc: 'Finds any character outside plain ASCII: accents, emoji, smart quotes.', ok: ['café', '😀', '“quoted”'], bad: ['plain text'] },
+  { id: 'emoji', name: 'Emoji', cat: 'Text', pattern: r`\p{Extended_Pictographic}`, flags: 'gu', find: true,
+    desc: 'Finds pictographic characters such as emoji (needs the u flag).', ok: ['hi 👋', '❤️'], bad: ['hi :)', 'abc'] },
+  { id: 'letters', name: 'Letters only (any language)', cat: 'Text', pattern: r`^[\p{L}\p{M}\s'-]+$`, flags: 'u',
+    desc: 'Names in any script, with spaces, apostrophes and hyphens.', ok: ['Siti Nurhaliza', "O'Brien", 'José', 'Zoë-Anne'], bad: ['R2D2', 'ana@x'] },
+  { id: 'hashtag', name: 'Hashtag', cat: 'Text', pattern: r`(?<![\w#])#[\p{L}\p{N}_]+`, flags: 'gu', find: true,
+    desc: 'Finds #tags in any language, not inside words such as issue#12.', ok: ['Love #halo tools', '#2026'], bad: ['issue#12', '# space'] },
+  { id: 'mention', name: '@mention', cat: 'Text', pattern: r`(?<![\w@.])@\w{1,30}`, flags: 'g', find: true,
+    desc: 'Finds @names but not the @ inside email addresses.', ok: ['hi @ana', '@budi_s thanks'], bad: ['ana@example.com', '@ alone'] },
+
+  // Code
+  { id: 'html-tag', name: 'HTML tag', cat: 'Code', pattern: r`<\/?([a-z][a-z0-9-]*)\b[^>]*>`, flags: 'gi', find: true,
+    desc: 'Finds opening and closing tags; group 1 is the tag name.', ok: ['<p class="x">', '</div>', '<my-el/>'], bad: ['3 < 4 > 2'] },
+  { id: 'html-comment', name: 'HTML comment', cat: 'Code', pattern: r`<!--[\s\S]*?-->`, flags: 'g', find: true,
+    desc: 'Finds <!-- … --> comments, across lines.', ok: ['<!-- note -->', 'a<!--\nmulti\n-->b'], bad: ['<!- x ->'] },
+  { id: 'css-hex', name: 'Hex colour', cat: 'Code', pattern: r`^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$`, flags: 'i',
+    desc: '#rgb, #rgba, #rrggbb or #rrggbbaa.', ok: ['#fff', '#1D5CF0', '#11223344'], bad: ['#ff', '1d5cf0', '#ggg', '#12345'] },
+  { id: 'md-link', name: 'Markdown link', cat: 'Code', pattern: r`\[([^\]]+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)`, flags: 'g', find: true,
+    desc: 'Finds [text](target "title"); group 1 is the text, group 2 the target.', ok: ['See [Docs](/docs)', '[a](b.md "B")'], bad: ['[Docs] (x)', '[](x)'] },
+  { id: 'jwt', name: 'JSON Web Token shape', cat: 'Code', pattern: r`^[\w-]+\.[\w-]+\.[\w-]*$`, flags: '',
+    desc: 'Three Base64url parts separated by dots (shape only, not a signature check).', ok: ['eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.abc_-DEF'], bad: ['abc.def', 'a b.c.d'] },
+  { id: 'base64', name: 'Base64 string', cat: 'Code', pattern: r`^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$`, flags: '',
+    desc: 'Standard Base64 with correct padding (empty also matches).', ok: ['SGVsbG8=', 'TWFu', 'SGk='], bad: ['SGVsbG8', 'abc$', 'SG='] },
+
+  // Security
+  { id: 'strong-password', name: 'Strong password rule', cat: 'Security', pattern: r`^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^\w\s]).{12,}$`, flags: '',
+    desc: 'At least 12 characters with a lowercase letter, an uppercase letter, a digit and a symbol. Length matters most.',
+    ok: ['Correct-Horse9!', 'Tr0ub4dor&3-long'], bad: ['password123', 'Sh0rt!', 'alllowercase-12'] },
+];
