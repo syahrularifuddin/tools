@@ -10,7 +10,7 @@ http.createServer((req, res) => {
   if (p.endsWith('/')) p += 'index.html';
   let f = path.join(root, p);
   if (!f.startsWith(root)) { res.writeHead(403).end(); return; }
-  if (!fs.existsSync(f) && fs.existsSync(path.join(f, 'index.html'))) { res.writeHead(301, { Location: `${p}/` }).end(); return; }
+  if ((!fs.existsSync(f) || fs.statSync(f).isDirectory()) && fs.existsSync(path.join(f, 'index.html'))) { res.writeHead(301, { Location: `${p}/` }).end(); return; }
   let status = 200;
   if (!fs.existsSync(f)) { f = path.join(root, '404.html'); status = 404; }
   // Like production: precompressed .br/.gz from postbuild when accepted, hashed assets cached for good.

@@ -60,7 +60,7 @@ categories.forEach((c) => ordered(c.id).forEach((t, i) => rank.set(t.slug, i)));
       {categories.map((c) => (
         <section class="cat-group mb-8" data-group={c.id} aria-labelledby={`g-${c.id}`}>
           <h3 id={`g-${c.id}`} class="flex items-baseline gap-2 text-[15px] font-semibold mb-3">
-            <a href={`/c/${c.id}/`} class="hover:text-primary">{c.name}</a><span class="text-fg-3 font-normal text-[13px] tabular">{toolsIn(c.id).length}</span>
+            <a href={`/c/${c.id}/`} class="tap hover:text-primary">{c.name}</a><span class="text-fg-3 font-normal text-[13px] tabular">{toolsIn(c.id).length}</span>
           </h3>
           <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{ordered(c.id).map((t) => <ToolCard tool={t} rank={rank.get(t.slug)} />)}</ul>
         </section>

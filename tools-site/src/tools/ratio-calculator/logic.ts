@@ -13,7 +13,7 @@ export function validate(terms: number[]): string | null {
 
 /** 1.5 : 2.25 -> [2, 3]; 1920 : 1080 -> [16, 9]. */
 export function simplify(terms: number[]): bigint[] {
-  const fs = terms.map(numToFrac);
+  const fs = terms.map((x) => numToFrac(x));
   const den = fs.reduce((l, f) => lcm(l, f.d), 1n);
   const ints = fs.map((f) => f.n * (den / f.d));
   const g = ints.reduce(gcd);

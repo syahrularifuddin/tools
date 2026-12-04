@@ -8,8 +8,8 @@
   import { toPx, fromPx, cssNum, cssScale, validateSizes, COMMON_PX, type CssUnit } from './logic';
 
   let { slug }: { slug: string } = $props();
-  // `src` is the unit typed in last; `text` is what was typed there.
-  const s = toolState(slug, { root: '16', parent: '16', src: 'px', text: '24' });
+  // `from` is the unit typed in last; `text` is what was typed there.
+  const s = toolState(slug, { root: '16', parent: '16', from: 'px', text: '24' });
 
   const FIELDS: { u: CssUnit; label: string; suffix: string }[] = [
     { u: 'px', label: 'Pixels', suffix: 'px' },
@@ -23,10 +23,10 @@
   const parent = $derived(parseNum(s.parent));
   const error = $derived(validateSizes(root, parent));
   const typed = $derived(parseNum(s.text));
-  const px = $derived(!error && Number.isFinite(typed) ? toPx(s.src as CssUnit, typed, root, parent) : NaN);
+  const px = $derived(!error && Number.isFinite(typed) ? toPx(s.from as CssUnit, typed, root, parent) : NaN);
 
   function shown(u: CssUnit): string {
-    if (u === s.src) return s.text;
+    if (u === s.from) return s.text;
     return Number.isFinite(px) ? fmtInput(fromPx(u, px, root, parent), 4) : '';
   }
   const rows = $derived(error ? [] : COMMON_PX.map((p) => ({ px: `${p}px`, rem: `${cssNum(p / root)}rem`, pt: `${cssNum(p * 0.75)}pt` })));
@@ -42,7 +42,7 @@
     <div class="border-t border-line pt-4 grid grid-cols-2 gap-3">
       {#each FIELDS as f (f.u)}
         <NumberInput label={f.label} suffix={f.suffix} allowEmpty class={f.u === 'px' ? 'col-span-2' : ''}
-          bind:value={() => shown(f.u), (v) => { s.src = f.u; s.text = v; }} />
+          bind:value={() => shown(f.u), (v) => { s.from = f.u; s.text = v; }} />
       {/each}
     </div>
     <p class="hint -mt-1">Type in any unit; the others follow.</p>

@@ -9,8 +9,8 @@
   import { parseBase, toBase, group, bitLength } from './logic';
 
   let { slug }: { slug: string } = $props();
-  // `src` is the field the user last typed in; `text` is exactly what they typed there.
-  const s = toolState(slug, { src: 'dec', text: '255', base: '36', grouped: false });
+  // `from` is the field the user last typed in; `text` is exactly what they typed there.
+  const s = toolState(slug, { from: 'dec', text: '255', base: '36', grouped: false });
 
   const customBase = $derived.by(() => {
     const b = parseNum(s.base);
@@ -23,20 +23,20 @@
     { key: 'hex', label: 'Hexadecimal (base 16)', base: 16, g: 4 },
     { key: 'custom', label: customBase ? `Base ${customBase} value` : 'Custom base value', base: customBase, g: 0 },
   ]);
-  const srcBase = $derived(fields.find((f) => f.key === s.src)?.base ?? 10);
+  const srcBase = $derived(fields.find((f) => f.key === s.from)?.base ?? 10);
   const parsed = $derived(srcBase ? parseBase(s.text, srcBase) : { error: 'Choose a base from 2 to 36' });
   const value = $derived('value' in parsed ? parsed.value : null);
 
   function shown(f: { key: string; base: number; g: number }): string {
-    if (f.key === s.src) return s.text;
+    if (f.key === s.from) return s.text;
     if (value === null || !f.base) return '';
     const d = toBase(value, f.base);
     return s.grouped && f.g ? group(d, f.g) : d;
   }
   function setBase(v: string) {
     // Keep the number when the custom base changes under it.
-    const cur = value; // read before s.src changes, which re-derives `value`
-    if (s.src === 'custom' && cur !== null) { s.text = cur.toString(); s.src = 'dec'; }
+    const cur = value; // read before s.from changes, which re-derives `value`
+    if (s.from === 'custom' && cur !== null) { s.text = cur.toString(); s.from = 'dec'; }
     s.base = v;
   }
   const bits = $derived(value === null ? 0 : bitLength(value));
@@ -52,8 +52,8 @@
       {/if}
       <div class="flex items-start gap-2">
         <TextField class="flex-1 min-w-0" label={f.label} mono inputmode={f.base === 10 ? 'numeric' : 'text'}
-          bind:value={() => shown(f), (v) => { s.src = f.key; s.text = v; }}
-          error={f.key === s.src && 'error' in parsed ? parsed.error : ''} />
+          bind:value={() => shown(f), (v) => { s.from = f.key; s.text = v; }}
+          error={f.key === s.from && 'error' in parsed ? parsed.error : ''} />
         <div class="pt-[1.6rem]">
           <CopyButton iconOnly label="Copy {f.label}" text={value !== null && f.base ? toBase(value, f.base) : ''} />
         </div>

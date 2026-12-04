@@ -58,7 +58,7 @@
           <li class="card p-4">
             <div class="flex flex-wrap items-baseline justify-between gap-2">
               <p class="text-sm font-semibold">{info[row.kind][0]}</p>
-              <p class="text-lg font-bold tabular">r = {f(row.r)}</p>
+              <p class="min-w-0 [overflow-wrap:anywhere] text-lg font-bold tabular">r = {f(row.r)}</p>
             </div>
             <p class="font-mono text-sm mt-1 break-all">{p(a as Operand)} = {p(row.q)} × {p(n as Operand)} + {p(row.r)}</p>
             <p class="text-[13px] text-fg-2 mt-1">{info[row.kind][1]}</p>

@@ -6,10 +6,10 @@
   import { toRoman, fromRoman } from './logic';
 
   let { slug }: { slug: string } = $props();
-  // `src` is the field typed in last; the other field shows the conversion.
-  const s = toolState(slug, { src: 'num', text: '1994' });
+  // `from` is the field typed in last; the other field shows the conversion.
+  const s = toolState(slug, { from: 'num', text: '1994' });
 
-  const r = $derived(s.src === 'num'
+  const r = $derived(s.from === 'num'
     ? (s.text.trim() ? toRoman(parseNum(s.text)) : { error: '' })
     : fromRoman(s.text));
   const ok = $derived('numeral' in r ? r : null);
@@ -19,16 +19,16 @@
 <div class="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
   <div class="card p-5 grid gap-4">
     <TextField label="Number" inputmode="numeric" hint="1 to 3999"
-      bind:value={() => (s.src === 'num' ? s.text : ok ? String(ok.value) : ''), (v) => { s.src = 'num'; s.text = v; }}
-      error={s.src === 'num' ? err : ''} />
+      bind:value={() => (s.from === 'num' ? s.text : ok ? String(ok.value) : ''), (v) => { s.from = 'num'; s.text = v; }}
+      error={s.from === 'num' ? err : ''} />
     <TextField label="Roman numeral" mono hint="Lower case is fine, e.g. mcmxciv"
-      bind:value={() => (s.src === 'roman' ? s.text : ok ? ok.numeral : ''), (v) => { s.src = 'roman'; s.text = v; }}
-      error={s.src === 'roman' && s.text.trim() ? err : ''} />
+      bind:value={() => (s.from === 'roman' ? s.text : ok ? ok.numeral : ''), (v) => { s.from = 'roman'; s.text = v; }}
+      error={s.from === 'roman' && s.text.trim() ? err : ''} />
   </div>
 
   <div class="grid gap-4 min-w-0">
     {#if ok}
-      {#if s.src === 'num'}
+      {#if s.from === 'num'}
         <ResultCard tone="primary" label="Roman numeral" value={ok.numeral} sub="{fmtInt(ok.value)} in Roman numerals" />
       {:else}
         <ResultCard tone="primary" label="Number" value={fmtInt(ok.value)} copy={String(ok.value)} sub="{ok.numeral} as a number" />

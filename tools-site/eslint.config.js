@@ -38,12 +38,18 @@ const privacy = {
     { selector: "MemberExpression[property.name='location']", message: 'Use lib/url.ts (read) or lib/nav.ts go() (navigate).' },
     { selector: "CallExpression[callee.property.name='open']", message: why },
     { selector: "AssignmentExpression > MemberExpression.left[property.name=/^(href|ping|srcset|action|formAction)$/]", message: why },
-    { selector: "AssignmentExpression > MemberExpression.left[property.name='src'][object.name!='s']", message: why },
-    { selector: "CallExpression[callee.property.name='setAttribute'] > Literal:first-child[value=/^(href|src|srcset|ping|action|formaction)$/]", message: why },
+    { selector: "AssignmentExpression > MemberExpression.left[property.name='src']", message: why },
+    { selector: "CallExpression[callee.property.name='setAttribute'] > Literal:first-child[value=/^(href|src|srcset|ping|action|formaction|data|poster)$/i]", message: why },
+    { selector: "CallExpression[callee.property.name='setAttribute'] > :first-child:not(Literal)", message: 'setAttribute needs a literal attribute name here.' },
+    // Aliasing a global object hides later property access from the rules above.
+    { selector: "VariableDeclarator > Identifier.init[name=/^(window|globalThis|self|document|top|parent|opener|frames)$/]", message: why },
+    { selector: "AssignmentExpression > Identifier.right[name=/^(window|globalThis|self|document|top|parent|opener|frames)$/]", message: why },
     { selector: "NewExpression[callee.name='Image']", message: why },
     { selector: "SvelteElement[name.name=/^(iframe|embed|object|frame|portal)$/]", message: 'No embeds or iframes.' },
     { selector: "SvelteAttribute[key.name=/^(action|formaction|ping)$/]", message: 'No form actions or ping attributes.' },
     { selector: "SvelteAttribute[key.name=/^(src|href|poster|srcset|data)$/] > SvelteLiteral[value=/^(https?:)?\\/\\//]", message: 'No remote resources.' },
+    // Computed URLs on elements that fetch: only for links (<a href>), which the CSP and nav rules cover.
+    { selector: "SvelteElement[name.name=/^(img|script|link|audio|video|source|track|input|use|image)$/] SvelteAttribute[key.name=/^(src|href|srcset|poster|xlink:href)$/] > SvelteMustacheTag", message: 'No computed resource URLs; use a data:/blob: URL built in lib/download.ts or a static asset.' },
   ],
 };
 

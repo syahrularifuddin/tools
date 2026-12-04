@@ -47,7 +47,7 @@ const minus = (s: string) => s.replace(/^-/, '−');
 
 /** Exact roots like "3/2", "(−3 ± √5)/2" or "−1 ± 2i"; null when the coefficients are too big to factor. */
 export function exactRoots(a: number, b: number, c: number): string[] | null {
-  const fs = [a, b, c].map(numToFrac);
+  const fs = [a, b, c].map((x) => numToFrac(x));
   const den = fs.reduce((l, f) => lcm(l, f.d), 1n);
   let [A, B, C] = fs.map((f) => f.n * (den / f.d));
   const g0 = gcd(gcd(A, B), C);
