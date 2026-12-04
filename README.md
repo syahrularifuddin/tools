@@ -1,6 +1,45 @@
 # Tools
 
+[![Live site](https://img.shields.io/website?url=https%3A%2F%2Ftools.halosyahrul.com&label=tools.halosyahrul.com&up_message=online&down_message=offline)](https://tools.halosyahrul.com)
+[![Continuous Integration](https://github.com/syahrularifuddin/tools/actions/workflows/integration.yml/badge.svg?branch=main)](https://github.com/syahrularifuddin/tools/actions/workflows/integration.yml)
+[![Deploy](https://github.com/syahrularifuddin/tools/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/syahrularifuddin/tools/actions/workflows/deploy.yml)
+![Tools](https://img.shields.io/badge/tools-543-2563eb)
+![Categories](https://img.shields.io/badge/categories-20-2563eb)
+![Privacy](https://img.shields.io/badge/network_calls-none-16a34a)
+![Offline](https://img.shields.io/badge/works-offline-16a34a)
+<br>
+![Astro](https://img.shields.io/badge/Astro-7-BC52EE?logo=astro&logoColor=white)
+![Svelte](https://img.shields.io/badge/Svelte-5-FF3E00?logo=svelte&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![Node](https://img.shields.io/badge/node-%E2%89%A522.23-339933?logo=node.js&logoColor=white)
+![pnpm](https://img.shields.io/badge/pnpm-F69220?logo=pnpm&logoColor=white)
+![Playwright](https://img.shields.io/badge/tested_with-Playwright-2EAD33?logo=playwright&logoColor=white)
+
 543 small utilities in 20 categories (text, developer, data, images, PDF, files, security, design, audio, video, business, finance, dates, QR codes and more) in one fast static site. Everything runs in the browser tab: no backend, no third parties, no network calls from app code. See `/privacy/` on the site, `DECISIONS.md` for the reasoning, and `docs/TOOL_CONTRACT.md` to add a tool.
+
+**Try it: [tools.halosyahrul.com](https://tools.halosyahrul.com)**
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/home-dark.png">
+  <img alt="Home page: search box, featured tools and the category sidebar" src="docs/screenshots/home.png">
+</picture>
+
+## Screenshots
+
+| | |
+|---|---|
+| [![JSON Formatter](docs/screenshots/json-formatter.png)](https://tools.halosyahrul.com/json-formatter/)<br>**JSON Formatter**: validation, stats, formatted, tree, YAML and CSV output | [![Regex Tester](docs/screenshots/regex-tester.png)](https://tools.halosyahrul.com/regex-tester/)<br>**Regex Tester**: live highlighting, named groups, replace and split |
+| [![QR Code Generator](docs/screenshots/qr-code-generator.png)](https://tools.halosyahrul.com/qr-code-generator/)<br>**QR Code Generator**: links, Wi-Fi, contacts and more, PNG or SVG | [![CSS Gradient Generator](docs/screenshots/gradient-generator.png)](https://tools.halosyahrul.com/gradient-generator/)<br>**CSS Gradient Generator**: linear, radial and conic, copy the CSS |
+| [![Password Generator](docs/screenshots/password-generator.png)](https://tools.halosyahrul.com/password-generator/)<br>**Password Generator**: `crypto.getRandomValues`, entropy and time to guess | [![Home in dark mode](docs/screenshots/home-dark.png)](https://tools.halosyahrul.com/)<br>**Light and dark themes**, follows the system setting |
+
+## Features
+
+- **Private by design**: no backend, no analytics, no third-party requests. Files you open never leave the tab.
+- **Works offline**: a service worker caches the site after the first visit.
+- **Fast**: static pages, each tool loads only its own code.
+- **Shareable state**: "Copy link with values" keeps inputs after the `#`, which browsers never send to a server.
+- **Keyboard first**: press `/` or `⌘K` anywhere to jump to a tool. Favourites and recent tools stay on your device.
+- **Accessible**: every tool and page is checked with axe in light and dark mode.
 
 ## Run it locally
 
