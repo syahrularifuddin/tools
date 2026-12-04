@@ -45,8 +45,10 @@ async function useEveryInput(page: Page) {
   const m = Math.min(await buttons.count(), 25);
   for (let i = 0; i < m; i++) {
     const b = buttons.nth(i);
-    const label = ((await b.getAttribute('aria-label')) ?? '') + (await b.innerText().catch(() => ''));
-    if (/camera|png|svg|csv|download|export/i.test(label) || !(await b.isEnabled())) continue;
+    // A click may remove later buttons (e.g. "remove row"), so every probe has a short timeout.
+    if (!(await b.count())) break;
+    const label = ((await b.getAttribute('aria-label', { timeout: 1_000 }).catch(() => '')) ?? '') + (await b.innerText({ timeout: 1_000 }).catch(() => ''));
+    if (/camera|png|svg|csv|download|export/i.test(label) || !(await b.isEnabled({ timeout: 1_000 }).catch(() => false))) continue;
     await b.click({ timeout: 2_000 }).catch(() => {});
   }
   await page.getByRole('button', { name: 'Copy link with values' }).click().catch(() => {});

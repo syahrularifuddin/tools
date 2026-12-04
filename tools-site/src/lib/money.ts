@@ -35,19 +35,30 @@ export function fmtMoney(amount: number, opts: MoneyOpts = {}): string {
   const cur = currency();
   const code = opts.code ?? cur.code;
   const digits = opts.digits ?? currencyDigits(code);
-  let nf: Intl.NumberFormat;
-  try {
-    nf = new Intl.NumberFormat(locale(), {
-      style: 'currency', currency: code, currencyDisplay: 'narrowSymbol',
-      minimumFractionDigits: opts.compact ? 0 : digits, maximumFractionDigits: digits,
-      notation: opts.compact ? 'compact' : 'standard',
-    });
-  } catch {
-    nf = new Intl.NumberFormat(locale(), { maximumFractionDigits: digits });
-  }
+  const nf = moneyFormat(code, digits, !!opts.compact);
   const v = roundTo(amount, digits);
   if (!cur.symbol || opts.code) return nf.format(Object.is(v, -0) ? 0 : v);
   return nf.formatToParts(v).map((p) => (p.type === 'currency' ? cur.symbol : p.value)).join('');
+}
+
+// Creating Intl.NumberFormat is slow; long schedules format thousands of amounts.
+const formats = new Map<string, Intl.NumberFormat>();
+function moneyFormat(code: string, digits: number, compact: boolean): Intl.NumberFormat {
+  const key = `${locale()}|${code}|${digits}|${compact}`;
+  let nf = formats.get(key);
+  if (!nf) {
+    try {
+      nf = new Intl.NumberFormat(locale(), {
+        style: 'currency', currency: code, currencyDisplay: 'narrowSymbol',
+        minimumFractionDigits: compact ? 0 : digits, maximumFractionDigits: digits,
+        notation: compact ? 'compact' : 'standard',
+      });
+    } catch {
+      nf = new Intl.NumberFormat(locale(), { maximumFractionDigits: digits });
+    }
+    formats.set(key, nf);
+  }
+  return nf;
 }
 
 /** Round half away from zero to `digits` decimals without binary drift (1.005 -> 1.01). */
