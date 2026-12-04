@@ -10,8 +10,9 @@
   import { parseNum, fmtInt, locale } from '../../lib/num';
   import { iPlus, iX, iDownload, iUpload } from '../../lib/icons';
   import {
-    localZone, parseYmd, wallAt, ymdStr, daysInMonth, toDays, fromDays, weekday, addWorkdays, fmtYmd, WEEKDAYS, plural,
+    localZone, parseYmd, wallAt, ymdStr, daysInMonth, toDays, fromDays, weekday, fmtYmd, WEEKDAYS, plural,
   } from '../date-difference/dates';
+  import { addWorkdays } from '../date-difference/weeks';
   import { workingDays, holidayDays, parseHolidays, mergeHolidays, type Holiday } from './logic';
 
   let { slug }: { slug: string } = $props();

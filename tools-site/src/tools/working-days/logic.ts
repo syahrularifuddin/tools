@@ -1,4 +1,5 @@
-import { countWorkdays, parseYmd, toDays, weekday, type Weekend, type Ymd } from '../date-difference/dates';
+import { parseYmd, toDays, weekday, type Ymd } from '../date-difference/dates';
+import { countWorkdays, type Weekend } from '../date-difference/weeks';
 
 /** The shared holiday list, stored under the "holidays" key. */
 export interface Holiday { date: string; name: string }

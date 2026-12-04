@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { holidayDays, mergeHolidays, parseHolidays, workingDays } from './logic';
-import { SAT_SUN, addWorkdays, fromDays, parseYmd, toDays, ymdStr } from '../date-difference/dates';
+import { fromDays, parseYmd, toDays, ymdStr } from '../date-difference/dates';
+import { SAT_SUN, addWorkdays } from '../date-difference/weeks';
 
 const P = (s: string) => parseYmd(s)!;
 

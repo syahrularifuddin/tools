@@ -8,8 +8,10 @@
   import ZoneSelect from '../time-zone-converter/ZoneSelect.svelte';
   import { toolState } from '../../lib/tool-state.svelte';
   import { parseNum, fmtInt, locale } from '../../lib/num';
-  import { localZone, isZone, parseWall, wallAt, zonedToUtc, fmtDateTime, isoInZone, plural, type Ymdiff } from '../date-difference/dates';
-  import { relative, breakdown, shift, validate, ADD_UNITS, type AddUnit } from './logic';
+  import { localZone, isZone, parseWall, wallAt, zonedToUtc, fmtDateTime, isoInZone, plural } from '../date-difference/dates';
+  import type { Ymdiff } from '../date-difference/calendar';
+  import { breakdown, shift, validate, ADD_UNITS, type AddUnit } from './logic';
+  import { relative } from './relative';
 
   let { slug }: { slug: string } = $props();
   const here = localZone();

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { headings, githubSlug, plainHeading, toc, insertToc, fencedMask, type TocOpts } from './logic';
+import { headings, githubSlug, plainHeading, toc, insertToc, type TocOpts } from './logic';
+import { fencedMask } from './fence';
 
 const o: TocOpts = { min: 1, max: 6, marker: '-', indent: 2 };
 

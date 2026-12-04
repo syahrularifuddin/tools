@@ -8,7 +8,7 @@
   import { toolState } from '../../lib/tool-state.svelte';
   import { locale } from '../../lib/num';
   import { parseTimestamp, allUnits, subMs, UNIT_NAMES, type Unit } from './logic';
-  import { relative } from '../relative-time/logic';
+  import { relative } from '../relative-time/relative';
   import {
     localZone, isZone, isoInZone, rfc2822, fmtDateTime, wallAt, wallStr, parseWall, zonedToUtc, WEEKDAYS, weekday, toDays, pad,
   } from '../date-difference/dates';

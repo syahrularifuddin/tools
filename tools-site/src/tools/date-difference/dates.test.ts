@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addMonths, addWorkdays, countWorkdays, diffCalendar, fromDays, isDst, isLeap, isoInZone, isoWeek, isoWeekMonday,
-  isoWeeksInYear, isZone, offsetMs, parseWall, parseYmd, rfc2822, toDays, utcMs, wallAt, weekday, zonedToUtc, ymdStr, utcLabel,
+  fromDays, isDst, isLeap, isoInZone, isoWeek, isZone, offsetMs, parseWall, parseYmd, rfc2822, toDays, utcMs, wallAt, weekday, zonedToUtc, ymdStr, utcLabel,
 } from './dates';
+import { addMonths, diffCalendar } from './calendar';
+import { addWorkdays, countWorkdays, isoWeekMonday, isoWeeksInYear } from './weeks';
 
 const D = (s: string) => toDays(parseYmd(s)!);
 const W = (s: string) => parseWall(s)!;

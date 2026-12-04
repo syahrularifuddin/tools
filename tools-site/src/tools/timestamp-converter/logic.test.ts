@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { allUnits, detectUnit, parseTimestamp, subMs } from './logic';
-import { relative } from '../relative-time/logic';
+import { relative } from '../relative-time/relative';
 import { isoInZone, rfc2822 } from '../date-difference/dates';
 
 const ok = (s: string, u?: Parameters<typeof parseTimestamp>[1]) => {

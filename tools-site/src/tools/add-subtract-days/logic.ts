@@ -1,4 +1,6 @@
-import { addMonths, addWorkdays, fromDays, toDays, type Ymd } from '../date-difference/dates';
+import { fromDays, toDays, type Ymd } from '../date-difference/dates';
+import { addMonths } from '../date-difference/calendar';
+import { addWorkdays } from '../date-difference/weeks';
 
 export type Unit = 'days' | 'weeks' | 'months' | 'years' | 'business';
 export const MAX_N = 100_000;

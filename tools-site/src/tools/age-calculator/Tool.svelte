@@ -3,7 +3,8 @@
   import ResultCard from '../../components/ResultCard.svelte';
   import { toolState } from '../../lib/tool-state.svelte';
   import { fmtInt, locale } from '../../lib/num';
-  import { localZone, parseYmd, wallAt, ymdStr, ymdText, fmtYmd, plural, WEEKDAYS } from '../date-difference/dates';
+  import { localZone, parseYmd, wallAt, ymdStr, fmtYmd, plural, WEEKDAYS } from '../date-difference/dates';
+  import { ymdText } from '../date-difference/calendar';
   import { age } from './logic';
 
   let { slug }: { slug: string } = $props();

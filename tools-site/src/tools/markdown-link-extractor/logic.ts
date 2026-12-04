@@ -1,6 +1,6 @@
 // Find every link in Markdown: inline links and images, reference links and definitions, autolinks,
 // HTML <a>/<img>, and bare URLs. Fenced code blocks and inline code are skipped.
-import { fencedMask } from '../markdown-toc/logic';
+import { fencedMask } from '../markdown-toc/fence';
 
 export type Kind = 'link' | 'image' | 'reference' | 'autolink' | 'bare';
 export interface Found { kind: Kind; text: string; url: string; line: number }

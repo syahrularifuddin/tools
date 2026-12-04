@@ -1,4 +1,5 @@
-import { dayOfYear, daysInYear, fromDays, isoWeek, isoWeekMonday, isoWeeksInYear, toDays, weekday, type Ymd } from '../date-difference/dates';
+import { dayOfYear, daysInYear, fromDays, isoWeek, toDays, weekday, type Ymd } from '../date-difference/dates';
+import { isoWeekMonday, isoWeeksInYear } from '../date-difference/weeks';
 
 export interface Info {
   iso: { year: number; week: number; day: number }; isoWeeks: number;

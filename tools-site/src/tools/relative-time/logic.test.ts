@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { bestUnit, breakdown, relative, shift, validate } from './logic';
+import { breakdown, shift, validate } from './logic';
+import { bestUnit, relative } from './relative';
 import { isoInZone } from '../date-difference/dates';
 
 const NOW = Date.parse('2024-03-09T12:00:00Z');

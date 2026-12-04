@@ -1,4 +1,5 @@
-import { addMonths, diffCalendar, toDays, weekday, type Ymd, type Ymdiff } from '../date-difference/dates';
+import { toDays, weekday, type Ymd } from '../date-difference/dates';
+import { addMonths, diffCalendar, type Ymdiff } from '../date-difference/calendar';
 
 export interface Age {
   cal: Ymdiff; totalMonths: number; totalWeeks: number; weekRem: number; totalDays: number; totalHours: number;

@@ -1,4 +1,6 @@
-import { countWorkdays, fromDays, diffCalendar, toDays, wallMs, zonedToUtc, type Wall, type Ymdiff } from './dates';
+import { fromDays, toDays, wallMs, zonedToUtc, type Wall } from './dates';
+import { diffCalendar, type Ymdiff } from './calendar';
+import { countWorkdays } from './weeks';
 
 export interface Input { a: Wall; b: Wall; includeEnd: boolean; withTime: boolean; tz: string }
 export interface Result {

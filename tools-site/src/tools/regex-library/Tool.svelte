@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import TextField from '../../components/TextField.svelte';
   import Select from '../../components/Select.svelte';
   import CopyButton from '../../components/CopyButton.svelte';
@@ -12,6 +13,10 @@
   const cats = [...new Set(patterns.map((p) => p.cat))];
   const list = $derived(search(patterns, s.q, s.cat));
   const hits = $derived(s.value ? list.filter((p) => matches(p, s.value)).length : 0);
+  // The page is prerendered with the first cards only (keeps the HTML small); the rest render once hydrated.
+  let all = $state(false);
+  onMount(() => { all = true; });
+  const shown = $derived(all ? list : list.slice(0, 8));
   const show = (xs: string[]) => xs.map((x) => (x === '' ? '(empty)' : JSON.stringify(x).slice(1, -1))).join('  ·  ');
 </script>
 
@@ -28,7 +33,7 @@
 
   {#if list.length}
     <ul class="grid gap-4 lg:grid-cols-2">
-      {#each list as p (p.id)}
+      {#each shown as p (p.id)}
         {@const hit = s.value ? matches(p, s.value) : null}
         <li class="card p-4 grid gap-2.5 content-start min-w-0">
           <div class="flex items-start justify-between gap-3">

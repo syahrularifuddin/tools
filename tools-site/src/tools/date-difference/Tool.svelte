@@ -4,7 +4,8 @@
   import ResultCard from '../../components/ResultCard.svelte';
   import { toolState } from '../../lib/tool-state.svelte';
   import { fmt, fmtInt } from '../../lib/num';
-  import { localZone, parseYmd, parseHms, wallAt, ymdStr, ymdText, plural } from './dates';
+  import { localZone, parseYmd, parseHms, wallAt, ymdStr, plural } from './dates';
+  import { ymdText } from './calendar';
   import { difference } from './logic';
 
   let { slug }: { slug: string } = $props();
