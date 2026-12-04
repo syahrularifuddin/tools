@@ -26,6 +26,7 @@ export async function runE2e(page: Page, t: TestTool): Promise<void> {
     else await field.fill(value);
   }
   for (const text of [t.e2e.expect].flat()) await expect(root).toContainText(text, { timeout: 5_000 });
+  await page.waitForTimeout(250); // let colour transitions settle before axe measures contrast
 }
 
 export async function axe(page: Page): Promise<string[]> {
