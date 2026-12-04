@@ -6,7 +6,8 @@ import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
-const ALLOW = /^https?:\/\/(\$\{|www\.w3\.org\/|example\.(com|org)|(www\.)?example\.(com|org))/;
+// Also allows any subdomain of the reserved example domains (RFC 2606, including the .example TLD), and a bare scheme in prose ("https://" or "https://…").
+const ALLOW = /^https?:\/\/(\$\{|www\.w3\.org\/|([a-z0-9-]+\.)*example(\.(com|org|net))?(?!\.?[a-z0-9-])|…|$)/;
 // Also catches minified/aliased forms: `.fetch`, `fetch)`, `(0,globalThis.fetch)(`.
 const NET = /\b(fetch\s*\(|\.fetch\b|\bfetch\)|XMLHttpRequest|sendBeacon|WebSocket|EventSource|RTCPeerConnection|webkitRTC|RTCDataChannel|WebTransport|importScripts\s*\()/;
 let bad = 0;
@@ -31,10 +32,18 @@ for (const f of walk(path.join(root, 'src'))) {
   }
 }
 
+// Vendor chunks that contain network code paths our code never reaches. Each is documented in
+// DECISIONS.md (Runtime dependencies): pdf.js can load a PDF from a URL, but we only pass bytes,
+// and the page CSP (connect-src 'self') would block another origin anyway.
+const VENDOR = [{ name: 'pdf.js', marker: /pdfjsVersion|GlobalWorkerOptions|PDFWorkerUtil/ }];
 const dist = path.join(root, 'dist/_astro');
-if (fs.existsSync(dist)) for (const f of walk(dist).filter((x) => x.endsWith('.js'))) {
-  const m = fs.readFileSync(f, 'utf8').match(NET);
-  if (m) { console.error(`network API "${m[0]}" in shipped ${path.relative(root, f)}`); bad++; }
+if (fs.existsSync(dist)) for (const f of walk(dist).filter((x) => /\.m?js$/.test(x))) {
+  const text = fs.readFileSync(f, 'utf8');
+  const m = text.match(NET);
+  if (!m) continue;
+  const v = VENDOR.find((x) => x.marker.test(text));
+  if (v) { console.log(`check-static: allowed vendor chunk (${v.name}) ${path.relative(root, f)}`); continue; }
+  console.error(`network API "${m[0]}" in shipped ${path.relative(root, f)}`); bad++;
 }
 // Built HTML: inline scripts, and no remote or protocol-relative src/href/action.
 const distRoot = path.join(root, 'dist');
