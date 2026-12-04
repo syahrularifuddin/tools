@@ -35,7 +35,7 @@ for (const f of walk(path.join(root, 'src'))) {
 // Vendor chunks that contain network code paths our code never reaches. Each is documented in
 // DECISIONS.md (Runtime dependencies): pdf.js can load a PDF from a URL, but we only pass bytes,
 // and the page CSP (connect-src 'self') would block another origin anyway.
-const VENDOR = [{ name: 'pdf.js', marker: /pdfjsVersion|GlobalWorkerOptions|PDFWorkerUtil/ }];
+const VENDOR = [{ name: 'pdf.js', marker: /pdfjsVersion|GlobalWorkerOptions|PDFWorkerUtil|pdfjsWorker|WorkerMessageHandler/ }];
 const dist = path.join(root, 'dist/_astro');
 if (fs.existsSync(dist)) for (const f of walk(dist).filter((x) => /\.m?js$/.test(x))) {
   const text = fs.readFileSync(f, 'utf8');
