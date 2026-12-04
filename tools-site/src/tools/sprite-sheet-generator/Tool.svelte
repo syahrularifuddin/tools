@@ -67,11 +67,12 @@
   });
 
   // The preview is painted onto a canvas (no object URL, so nothing shows up as a request).
-  function paint(node: HTMLCanvasElement, c: HTMLCanvasElement) {
-    const go = (from: HTMLCanvasElement) => { node.width = from.width; node.height = from.height; node.getContext('2d')?.drawImage(from, 0, 0); };
-    go(c);
-    return { update: go };
-  }
+  // (bind:this + $effect, not a use: action: actions add runtime to the shared core chunk on every page.)
+  let view = $state<HTMLCanvasElement | null>(null);
+  $effect(() => {
+    if (!view || !drawn) return;
+    view.width = drawn.width; view.height = drawn.height; view.getContext('2d')?.drawImage(drawn, 0, 0);
+  });
 
   const layouts = [{ value: 'row', label: 'Row' }, { value: 'column', label: 'Column' }, { value: 'grid', label: 'Grid' }];
 </script>
@@ -109,7 +110,7 @@
         </ResultCard>
         {#if drawn}
           <div class="card p-3 overflow-auto max-h-[28rem] bg-subtle" tabindex="0" role="region" aria-label="Sprite sheet preview">
-            <canvas use:paint={drawn} aria-hidden="true" class="block max-w-none"></canvas>
+            <canvas bind:this={view} aria-hidden="true" class="block max-w-none"></canvas>
           </div>
         {/if}
         <div class="card p-5 grid gap-3">

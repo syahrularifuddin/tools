@@ -25,6 +25,12 @@
   const big = $derived(largest(items, 20));
   const TONES = ['bg-primary-soft', 'bg-success-soft', 'bg-warn-soft', 'bg-tint', 'bg-danger-soft', 'bg-subtle'];
   const share = (n: number) => (total ? fmtPercent(n / total, 1) : '0%');
+
+  // Tables load on first use. (Not {#await}: it adds runtime to the shared core chunk on every page.)
+  let DataTable = $state<typeof import('../../components/DataTable.svelte').default | null>(null);
+  $effect(() => {
+    if (items.length && !DataTable) import('../../components/DataTable.svelte').then((m) => (DataTable = m.default), () => {});
+  });
 </script>
 
 <div class="grid gap-6 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:items-start">
@@ -69,18 +75,16 @@
           {/each}
         </div>
       </div>
-      {#await import('../../components/DataTable.svelte') then { default: DataTable }}
+      {#if DataTable}
         <DataTable caption="Size by {s.by === 'ext' ? 'extension' : s.by === 'type' ? 'type' : 'subfolder'}" filename="sizes.csv" maxHeight="20rem"
         columns={[{ key: 'key', label: s.by === 'ext' ? 'Extension' : s.by === 'type' ? 'Type' : 'Folder' }, { key: 'count', label: 'Files', align: 'right' }, { key: 'bytes', label: 'Size', align: 'right' }, { key: 'share', label: 'Share', align: 'right' }]}
         rows={groups.map((g) => ({ key: g.key, count: fmtInt(g.count), bytes: fmtBytes(g.bytes), share: share(g.bytes) }))}
         csvRows={groups.map((g) => ({ key: g.key, count: g.count, bytes: g.bytes, share: total ? g.bytes / total : 0 }))} />
-      {/await}
-      {#await import('../../components/DataTable.svelte') then { default: DataTable }}
         <DataTable caption="Largest files" filename="largest-files.csv" maxHeight="20rem"
         columns={[{ key: 'path', label: 'File' }, { key: 'size', label: 'Size', align: 'right' }, { key: 'share', label: 'Share', align: 'right' }]}
         rows={big.map((i) => ({ path: i.path, size: fmtBytes(i.size), share: share(i.size) }))}
         csvRows={big.map((i) => ({ path: i.path, size: i.size, share: total ? i.size / total : 0 }))} />
-      {/await}
+      {/if}
     {/if}
   </div>
 </div>

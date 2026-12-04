@@ -53,6 +53,15 @@ const privacy = {
   ],
 };
 
+// Svelte features that pull a runtime module into the shared `core` chunk (astro.config.mjs isCore),
+// so one tool using them makes every page download it.
+const core = 'pulls a Svelte runtime module into the shared core chunk for every page';
+const coreRuntime = [
+  { selector: 'SvelteAwaitBlock', message: `No {#await}: it ${core}. Set $state from an async function instead.` },
+  { selector: 'SvelteDirective[kind="Action"]', message: `No use: actions: an action ${core}. Use bind:this + $effect instead.` },
+  { selector: "MemberExpression[object.name='$state'][property.name='snapshot']", message: `No $state.snapshot: it ${core}. Copy the values you need.` },
+];
+
 export default [
   { ignores: ['dist/', '.astro/', 'node_modules/', 'src/generated/', 'test-results/', 'playwright-report/'] },
   ...tseslint.configs.recommended,
@@ -71,6 +80,11 @@ export default [
       'svelte/no-navigation-without-resolve': 'off',
       'svelte/prefer-svelte-reactivity': 'off', // local Maps inside $derived are fine
     },
+  },
+  {
+    // Repeats the privacy selectors: a later no-restricted-syntax replaces earlier ones, it doesn't merge.
+    files: ['src/tools/**/*.svelte', 'src/components/**/*.svelte'],
+    rules: { 'no-restricted-syntax': [...privacy['no-restricted-syntax'], ...coreRuntime] },
   },
   {
     files: ['src/**/*.test.ts'],

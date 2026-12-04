@@ -93,16 +93,23 @@
   });
   const current = $derived(rendered[Math.min(shown, rendered.length - 1)]);
 
-  function paint(node: HTMLCanvasElement, img: ImageData) {
-    const draw = (d: ImageData | undefined) => { if (!d) return; node.width = d.width; node.height = d.height; node.getContext('2d')!.putImageData(d, 0, 0); };
-    draw(img);
-    return { update: draw };
-  }
-  function thumb(node: HTMLCanvasElement, bmp: ImageBitmap) {
-    const k = Math.min(112 / bmp.width, 80 / bmp.height, 1);
-    node.width = Math.max(1, Math.round(bmp.width * k)); node.height = Math.max(1, Math.round(bmp.height * k));
-    node.getContext('2d')!.drawImage(bmp, 0, 0, node.width, node.height);
-  }
+  // Preview and thumbnails are painted onto canvases. (bind:this + $effect, not a use: action: actions add runtime to the shared core chunk on every page.)
+  let view = $state<HTMLCanvasElement | null>(null);
+  $effect(() => {
+    const d = current;
+    if (!view || !d) return;
+    view.width = d.width; view.height = d.height; view.getContext('2d')!.putImageData(d, 0, 0);
+  });
+  let thumbs = $state<Record<number, HTMLCanvasElement | null>>({});
+  $effect(() => {
+    for (const { id, bmp } of items) {
+      const node = thumbs[id];
+      if (!node) continue;
+      const k = Math.min(112 / bmp.width, 80 / bmp.height, 1);
+      node.width = Math.max(1, Math.round(bmp.width * k)); node.height = Math.max(1, Math.round(bmp.height * k));
+      node.getContext('2d')!.drawImage(bmp, 0, 0, node.width, node.height);
+    }
+  });
   const seconds = $derived(n * gifDelay(delay) / 1000);
 </script>
 
@@ -137,7 +144,7 @@
           {#each items as it, i (it.id)}
             <li class="flex items-center gap-3 px-3 min-h-14 border-t border-line first:border-t-0">
               <span class="w-6 text-fg-3 tabular text-right shrink-0">{i + 1}</span>
-              <canvas use:thumb={it.bmp} class="h-10 w-14 object-contain rounded-xs bg-subtle shrink-0" aria-hidden="true"></canvas>
+              <canvas bind:this={thumbs[it.id]} class="h-10 w-14 object-contain rounded-xs bg-subtle shrink-0" aria-hidden="true"></canvas>
               <span class="flex-1 min-w-0 truncate">{it.file.name}</span>
               <button type="button" class="btn btn-ghost btn-sm !px-2 shrink-0" aria-label="Move {it.file.name} up" disabled={i === 0} onclick={() => (items = move(items, i, -1))}>↑</button>
               <button type="button" class="btn btn-ghost btn-sm !px-2 shrink-0" aria-label="Move {it.file.name} down" disabled={i === n - 1} onclick={() => (items = move(items, i, 1))}>↓</button>
@@ -163,7 +170,7 @@
       </ResultCard>
       <div class="card p-3 grid gap-2">
         <div class="grid place-items-center bg-subtle rounded-md min-h-40" role="img" aria-label="Preview, frame {Math.min(shown, n - 1) + 1} of {n}">
-          {#if current}<canvas use:paint={current} class="max-w-full h-auto" aria-hidden="true"></canvas>{/if}
+          {#if current}<canvas bind:this={view} class="max-w-full h-auto" aria-hidden="true"></canvas>{/if}
         </div>
         <div class="flex items-center justify-between gap-2">
           <p class="text-xs text-fg-3">Preview before colour reduction · frame {Math.min(shown, n - 1) + 1} of {n}</p>

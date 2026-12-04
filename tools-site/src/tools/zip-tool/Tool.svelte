@@ -22,6 +22,8 @@
 
   // Logic loads with the first archive, keeping it out of the page's up-front JS.
   let L = $state.raw<typeof import('./logic') | null>(null);
+  // Loaded with the first image preview. (Not {#await}: it adds runtime to the shared core chunk on every page.)
+  let BlobImg = $state.raw<typeof import('../../components/BlobImg.svelte').default | null>(null);
   const rows = $derived(L ? L.treeRows(entries) : []);
   const sum = $derived(L ? L.summarize(entries) : { files: 0, folders: 0, packed: 0, unpacked: 0, unsafe: 0 });
   const fileEntries = $derived(L ? entries.filter((e) => !L!.isDir(e.name)) : []);
@@ -58,8 +60,10 @@
     try {
       const [f] = await unpack([e]);
       if (!f) throw new Error('This entry could not be found in the archive.');
-      if (kind === 'image') preview = { name: e.name, kind, blob: new Blob([f.data as Uint8Array<ArrayBuffer>], { type: L!.imageMime(e.name) }) };
-      else if (kind === 'text') {
+      if (kind === 'image') {
+        BlobImg ??= (await import('../../components/BlobImg.svelte')).default;
+        preview = { name: e.name, kind, blob: new Blob([f.data as Uint8Array<ArrayBuffer>], { type: L!.imageMime(e.name) }) };
+      } else if (kind === 'text') {
         const cut = f.data.length > 200_000;
         preview = { name: e.name, kind, text: new TextDecoder().decode(f.data.subarray(0, 200_000)) + (cut ? '\n…' : ''), note: cut ? 'Showing the first 200 KB.' : '' };
       } else preview = { name: e.name, kind: null, note: `No preview for this type (${fmtBytes(f.data.length)}). Download it to open it.` };
@@ -138,7 +142,7 @@
               <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
               <pre class="p-4 max-h-96 overflow-auto text-xs leading-5 font-mono whitespace-pre-wrap break-words" tabindex="0" role="region" aria-label="Contents of {preview.name}">{preview.text}</pre>
             {:else if preview.blob}
-              <div class="p-4 bg-subtle flex justify-center">{#await import('../../components/BlobImg.svelte') then { default: BlobImg }}<BlobImg blob={preview.blob} alt={preview.name} class="max-h-80 max-w-full object-contain" />{/await}</div>
+              <div class="p-4 bg-subtle flex justify-center">{#if BlobImg}<BlobImg blob={preview.blob} alt={preview.name} class="max-h-80 max-w-full object-contain" />{/if}</div>
             {/if}
             {#if preview.note}<p class="px-4 py-3 text-sm text-fg-2">{preview.note}</p>{/if}
           </div>

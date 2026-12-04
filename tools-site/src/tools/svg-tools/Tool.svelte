@@ -64,10 +64,13 @@
 
   // Previews use data: URLs set through lib/media (an <img> never runs SVG scripts or loads external files).
   // ponytail: data: instead of BlobImg because the privacy test counts blob: loads after upload as new requests.
-  function localSrc(el: HTMLImageElement, url: string) {
-    setLocalSrc(el, url || null);
-    return { update: (u: string) => setLocalSrc(el, u || null) };
-  }
+  // (bind:this + $effect, not a use: action: actions add runtime to the shared core chunk on every page.)
+  let viewImg = $state<HTMLImageElement | null>(null);
+  let optImg = $state<HTMLImageElement | null>(null);
+  let pngImg = $state<HTMLImageElement | null>(null);
+  $effect(() => { if (viewImg) setLocalSrc(viewImg, svgUrl || null); });
+  $effect(() => { if (optImg) setLocalSrc(optImg, optUrl || null); });
+  $effect(() => { if (pngImg) setLocalSrc(pngImg, png?.url || null); });
   function loadImg(url: string): Promise<HTMLImageElement> {
     const img = document.createElement('img');
     return new Promise((resolve, reject) => {
@@ -146,7 +149,7 @@
             </div>
             <div class="rounded-md border border-line overflow-auto max-h-[32rem] p-3" style:background={stage(s.bg)}>
               <div class={zoom ? 'max-w-none' : 'min-h-80'} style:width={zoom ? `${info.size.w * zoom}px` : null}>
-                {#if svgUrl}<img use:localSrc={svgUrl} alt="Preview of {fileName || 'the SVG'}" class={zoom ? 'w-full h-auto' : 'w-full h-80 object-contain'} />{/if}
+                {#if svgUrl}<img bind:this={viewImg} alt="Preview of {fileName || 'the SVG'}" class={zoom ? 'w-full h-auto' : 'w-full h-80 object-contain'} />{/if}
               </div>
             </div>
             <p class="text-sm text-fg-2" aria-live="polite">
@@ -202,7 +205,7 @@
               </div>
             </ResultCard>
             <div class="card p-3 grid place-items-center min-h-32" style:background={checker}>
-              {#if optUrl}<img use:localSrc={optUrl} alt="Preview of the optimised SVG" class="max-w-full max-h-64 h-auto" />{/if}
+              {#if optUrl}<img bind:this={optImg} alt="Preview of the optimised SVG" class="max-w-full max-h-64 h-auto" />{/if}
             </div>
             <div>
               <label class="label" for="{uid}-out">Optimised SVG</label>
@@ -227,7 +230,7 @@
             </ResultCard>
             {#if png}
               <div class="card p-3 grid place-items-center min-h-32" style:background={checker}>
-                <img use:localSrc={png.url} alt="PNG preview" class="max-w-full max-h-[28rem] h-auto" />
+                <img bind:this={pngImg} alt="PNG preview" class="max-w-full max-h-[28rem] h-auto" />
               </div>
             {/if}
           {/if}

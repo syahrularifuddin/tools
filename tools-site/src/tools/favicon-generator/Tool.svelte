@@ -117,7 +117,7 @@
   let failed = $state('');
   let gen = 0;
   $effect(() => {
-    const o = $state.snapshot(s) as Opts;
+    const o: Opts = { ...s, sizes: [...s.sizes] }; // plain copy; tracks every field
     const img = src;
     void mode;
     const id = ++gen;
@@ -129,11 +129,18 @@
   });
 
   // Previews are painted straight onto canvases: no object URLs, so nothing shows up as a request.
-  function paint(node: HTMLCanvasElement, c: HTMLCanvasElement) {
-    const go = (from: HTMLCanvasElement) => { node.width = from.width; node.height = from.height; node.getContext('2d')?.drawImage(from, 0, 0); };
-    go(c);
-    return { update: go };
-  }
+  // (bind:this + $effect, not a use: action: actions add runtime to the shared core chunk on every page.)
+  let views = $state<Record<number, HTMLCanvasElement | null>>({});
+  let tab = $state<HTMLCanvasElement | null>(null);
+  const paint = (node: HTMLCanvasElement | null | undefined, from: HTMLCanvasElement | undefined) => {
+    if (!node || !from) return;
+    node.width = from.width; node.height = from.height; node.getContext('2d')?.drawImage(from, 0, 0);
+  };
+  $effect(() => {
+    if (!out) return;
+    for (const z of out.sizes) paint(views[z], out.previews.get(z));
+    paint(tab, out.previews.get(16));
+  });
 
   const size = (d: OutFile['data']) => (d instanceof Blob ? d.size : typeof d === 'string' ? new TextEncoder().encode(d).length : d.length);
   const total = $derived(out ? out.files.reduce((t, f) => t + size(f.data), 0) : 0);
@@ -207,7 +214,7 @@
             {#if b}
               <figure class="grid justify-items-center gap-1.5">
                 <div class="bg-subtle rounded-md p-2 grid place-items-center">
-                  <canvas use:paint={b} aria-hidden="true" class="block max-w-32 h-auto {kind === 'app' ? (z === 180 ? 'rounded-[22%]' : 'rounded-full') : ''}"></canvas>
+                  <canvas bind:this={views[z]} aria-hidden="true" class="block max-w-32 h-auto {kind === 'app' ? (z === 180 ? 'rounded-[22%]' : 'rounded-full') : ''}"></canvas>
                 </div>
                 <figcaption class="text-xs text-fg-3">{kind === 'app' ? (z === 180 ? 'iOS' : 'Android') : z === 180 ? 'Apple touch' : `${z} px`}</figcaption>
               </figure>
@@ -216,7 +223,7 @@
           {#if kind !== 'app' && kind !== 'ico' && out.previews.get(16)}
             <figure class="grid gap-1.5">
               <div class="flex items-center gap-2 rounded-t-lg border border-line border-b-0 bg-subtle px-3 h-9 max-w-52">
-                <canvas use:paint={out.previews.get(16)!} aria-hidden="true" class="block size-4"></canvas>
+                <canvas bind:this={tab} aria-hidden="true" class="block size-4"></canvas>
                 <span class="text-xs truncate">{s.name.trim() || 'My site'}</span>
               </div>
               <figcaption class="text-xs text-fg-3">In a browser tab</figcaption>

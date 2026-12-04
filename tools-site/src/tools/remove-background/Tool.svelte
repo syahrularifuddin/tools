@@ -78,12 +78,16 @@
   const outName = $derived(file ? `${baseName(file.name)}-${m === 'signature' ? 'signature' : 'transparent'}.png` : '');
 
   // Previews are drawn on canvases from the pixels in memory (no object URLs needed).
-  function paint(node: HTMLCanvasElement, img: ImageData) {
-    const draw = (d: ImageData) => { node.width = d.width; node.height = d.height; node.getContext('2d')!.putImageData(d, 0, 0); };
-    draw(img);
-    return { update: draw };
-  }
+  // (bind:this + $effect, not a use: action: actions add runtime to the shared core chunk on every page.)
+  const paint = (node: HTMLCanvasElement | null, d: ImageData | null | undefined) => {
+    if (!node || !d) return;
+    node.width = d.width; node.height = d.height; node.getContext('2d')!.putImageData(d, 0, 0);
+  };
   const srcImg = $derived(src ? new ImageData(src.px as Uint8ClampedArray<ArrayBuffer>, src.w, src.h) : null);
+  let srcView = $state<HTMLCanvasElement | null>(null);
+  let outView = $state<HTMLCanvasElement | null>(null);
+  $effect(() => paint(srcView, srcImg));
+  $effect(() => paint(outView, out?.img));
 
   // Clicking the original picks the background colour under the pointer (keyboard: the corner colour).
   function pick(e: MouseEvent) {
@@ -154,16 +158,16 @@
         <figure class="card p-3 grid gap-2 min-w-0">
           {#if srcImg && picks}
             <button type="button" class="block rounded-md overflow-hidden cursor-crosshair" onclick={pick} aria-label="Pick the background colour from the original (Enter picks the corner)">
-              <canvas use:paint={srcImg} class="block w-full h-auto" aria-hidden="true"></canvas>
+              <canvas bind:this={srcView} class="block w-full h-auto" aria-hidden="true"></canvas>
             </button>
           {:else if srcImg}
-            <div role="img" aria-label="Original image" class="rounded-md overflow-hidden"><canvas use:paint={srcImg} class="block w-full h-auto" aria-hidden="true"></canvas></div>
+            <div role="img" aria-label="Original image" class="rounded-md overflow-hidden"><canvas bind:this={srcView} class="block w-full h-auto" aria-hidden="true"></canvas></div>
           {/if}
           <figcaption class="text-xs text-fg-3">Original{picks ? ' · click to pick a colour' : ''}</figcaption>
         </figure>
         <figure class="card p-3 grid gap-2 min-w-0">
           <div class="rounded-md overflow-hidden bg-[repeating-conic-gradient(var(--color-line)_0_25%,var(--color-surface)_0_50%)] bg-[length:16px_16px] {busy ? 'opacity-60' : ''}">
-            {#if out}<div role="img" aria-label="Result with transparent background"><canvas use:paint={out.img} class="block w-full h-auto" aria-hidden="true"></canvas></div>{:else}<div class="aspect-video"></div>{/if}
+            {#if out}<div role="img" aria-label="Result with transparent background"><canvas bind:this={outView} class="block w-full h-auto" aria-hidden="true"></canvas></div>{:else}<div class="aspect-video"></div>{/if}
           </div>
           <figcaption class="text-xs text-fg-3">Result (checkerboard = transparent)</figcaption>
         </figure>

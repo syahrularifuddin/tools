@@ -33,11 +33,17 @@
   const total = $derived(gif ? gif.frames.reduce((t, f) => t + playedDelay(f.delay), 0) : 0);
   const base = $derived(file ? baseName(file.name) : 'frame');
 
-  function paint(node: HTMLCanvasElement, f: GifFrame) {
-    const g = gif!;
-    node.width = g.width; node.height = g.height;
-    node.getContext('2d')!.putImageData(new ImageData(f.rgba as Uint8ClampedArray<ArrayBuffer>, g.width, g.height), 0, 0);
-  }
+  // Frame previews are painted from the decoded pixels. (bind:this + $effect, not a use: action: actions add runtime to the shared core chunk on every page.)
+  let canvases = $state<(HTMLCanvasElement | null)[]>([]);
+  $effect(() => {
+    const g = gif;
+    g?.frames.slice(0, SHOWN).forEach((f, i) => {
+      const node = canvases[i];
+      if (!node) return;
+      node.width = g.width; node.height = g.height;
+      node.getContext('2d')!.putImageData(new ImageData(f.rgba as Uint8ClampedArray<ArrayBuffer>, g.width, g.height), 0, 0);
+    });
+  });
   function png(f: GifFrame): Promise<Blob> {
     const { canvas, ctx } = makeCanvas(gif!.width, gif!.height);
     ctx.putImageData(new ImageData(f.rgba as Uint8ClampedArray<ArrayBuffer>, gif!.width, gif!.height), 0, 0);
@@ -88,7 +94,7 @@
       {#each gif.frames.slice(0, SHOWN) as f, i (i)}
         <li class="card p-2 grid gap-2 min-w-0">
           <div role="img" aria-label="Frame {i + 1}" class="rounded-md overflow-hidden bg-[repeating-conic-gradient(var(--color-line)_0_25%,var(--color-surface)_0_50%)] bg-[length:12px_12px]">
-            <canvas use:paint={f} class="block w-full h-auto [image-rendering:pixelated]" aria-hidden="true"></canvas>
+            <canvas bind:this={canvases[i]} class="block w-full h-auto [image-rendering:pixelated]" aria-hidden="true"></canvas>
           </div>
           <div class="flex items-center justify-between gap-2 text-[13px]">
             <span class="min-w-0"><span class="font-medium">#{i + 1}</span> <span class="text-fg-2 tabular">{f.delay} ms</span></span>

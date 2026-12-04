@@ -45,6 +45,12 @@
   const groups = $derived(finished ? hashGroups(candidates, hashes) : []);
   const wasted = $derived(wastedBytes(groups, files.map((f) => f.size)));
   const dupCount = $derived(groups.reduce((t, g) => t + g.length - 1, 0));
+
+  // The table loads on first use. (Not {#await}: it adds runtime to the shared core chunk on every page.)
+  let DataTable = $state<typeof import('../../components/DataTable.svelte').default | null>(null);
+  $effect(() => {
+    if (groups.length && !DataTable) import('../../components/DataTable.svelte').then((m) => (DataTable = m.default), () => {});
+  });
 </script>
 
 <div class="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
@@ -86,13 +92,11 @@
           </ul>
         </div>
       {/each}
-      {#if groups.length}
-        {#await import('../../components/DataTable.svelte') then { default: DataTable }}
+      {#if groups.length && DataTable}
           <DataTable caption="All duplicates" filename="duplicates.csv" maxHeight="16rem"
           columns={[{ key: 'group', label: 'Group', align: 'right' }, { key: 'path', label: 'File' }, { key: 'size', label: 'Size', align: 'right' }, { key: 'hash', label: 'SHA-256' }]}
           rows={groups.flatMap((g, k) => g.map((i) => ({ group: k + 1, path: pathOf(files[i]), size: fmtBytes(files[i].size), hash: hashes[i] ?? '' })))}
           csvRows={groups.flatMap((g, k) => g.map((i) => ({ group: k + 1, path: pathOf(files[i]), size: files[i].size, hash: hashes[i] ?? '' })))} />
-        {/await}
       {/if}
     {/if}
   </div>

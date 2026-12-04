@@ -42,6 +42,12 @@
     return () => { live = false; };
   });
 
+  // The batch table loads on first use. (Not {#await}: it adds runtime to the shared core chunk on every page.)
+  let DataTable = $state<typeof import('../../components/DataTable.svelte').default | null>(null);
+  $effect(() => {
+    if (batch && infos.length && !DataTable) import('../../components/DataTable.svelte').then((m) => (DataTable = m.default), () => {});
+  });
+
   const date = (ms: number) => new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium' }).format(ms);
   const matchText = (i: Info) => {
     const ext = extOf(i.file.name);
@@ -70,12 +76,12 @@
         Files are read in this tab and never uploaded.
       </div>
     {:else if batch}
-      {#await import('../../components/DataTable.svelte') then { default: DataTable }}
+      {#if DataTable}
         <DataTable caption="Detected types" filename="file-types.csv"
         columns={[{ key: 'name', label: 'File' }, { key: 'type', label: 'Detected type' }, { key: 'mime', label: 'MIME type' }, { key: 'ext', label: 'Extension' }, { key: 'size', label: 'Size', align: 'right' }]}
         rows={infos.map((i) => ({ name: i.file.name, type: i.type?.label ?? 'Unknown (binary)', mime: i.type?.mime ?? '—', ext: matchText(i), size: fmtBytes(i.file.size) }))}
         csvRows={infos.map((i) => ({ name: i.file.name, type: i.type?.label ?? 'Unknown', mime: i.type?.mime ?? '', ext: matchText(i), size: i.file.size }))} />
-      {/await}
+      {/if}
     {:else if one}
       <ResultCard tone="primary" label="Detected type of {one.file.name}" value={one.type?.label ?? 'Unknown binary data'}
         sub={one.type ? `${one.type.mime}${one.type.exts[0] ? ` · usual extension .${one.type.exts[0]}` : ''}` : 'No known signature matched and the bytes are not text.'} />

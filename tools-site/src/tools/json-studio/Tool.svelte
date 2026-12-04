@@ -29,6 +29,11 @@
   $effect(() => {
     if (s.view === 'yaml' && !YAML) import('yaml').then((m) => (YAML = m)).catch(() => (loadError = 'The YAML library failed to load. Reload the page.'));
   });
+  // The tree view loads on first use. (Not {#await}: it adds runtime to the shared core chunk on every page.)
+  let TreeNode = $state.raw<typeof import('./TreeNode.svelte').default | null>(null);
+  $effect(() => {
+    if (s.view === 'tree' && !TreeNode) import('./TreeNode.svelte').then((m) => (TreeNode = m.default), () => {});
+  });
 
   const out = $derived.by(() => {
     if (!parsed?.ok || !L.m) return '';
@@ -85,11 +90,11 @@
       <div class="min-w-0">
         {#if s.view === 'tree'}
           <div class="card p-4 overflow-x-auto">
-            {#await import('./TreeNode.svelte')}
+            {#if TreeNode}
+              <ul class="font-mono text-[13px] leading-relaxed"><TreeNode name="$" value={value!} /></ul>
+            {:else}
               <p class="text-fg-2" role="status">Loading…</p>
-            {:then T}
-              <ul class="font-mono text-[13px] leading-relaxed"><T.default name="$" value={value!} /></ul>
-            {/await}
+            {/if}
           </div>
         {:else if s.view === 'yaml' && loadError}
           <div class="card p-5 text-fg-2" role="status">{loadError}</div>
