@@ -1,133 +1,133 @@
 # Progress
 
-6 of 90 tools done. A tool is done when it meets docs/TOOL_CONTRACT.md §10 and `pnpm verify` passes with it.
+90 of 90 tools built (Phase 2). Review status below. A tool is done when it meets docs/TOOL_CONTRACT.md §10 and `pnpm verify` passes with it.
 
 Status: `[x]` done · `[ ]` not started · `[~]` in progress / has an open issue (see note).
 
 ## Converters (10)
 
-- [x] `unit-converter` (Phase 1 exemplar)
-- [x] `length-converter` (Phase 1 exemplar)
-- [ ] `weight-converter`
-- [ ] `temperature-converter`
-- [ ] `speed-converter`
-- [ ] `area-converter`
-- [ ] `volume-converter`
-- [ ] `bytes-converter`
-- [ ] `number-base-converter`
-- [ ] `roman-numerals`
+- [x] `unit-converter`
+- [x] `length-converter`
+- [x] `weight-converter`
+- [x] `temperature-converter`
+- [x] `speed-converter`
+- [x] `area-converter`
+- [x] `volume-converter`
+- [x] `bytes-converter`
+- [x] `number-base-converter`
+- [x] `roman-numerals`
 
 ## Money and finance (21)
 
-- [x] `compound-interest` (Phase 1 exemplar)
-- [ ] `simple-interest`
-- [ ] `cagr-calculator`
-- [ ] `roi-calculator`
-- [ ] `rule-of-72`
-- [ ] `sip-calculator`
-- [ ] `savings-goal`
-- [ ] `inflation-calculator`
-- [ ] `loan-calculator`
-- [ ] `emi-calculator`
-- [ ] `mortgage-calculator`
-- [ ] `discount-calculator`
-- [ ] `vat-calculator`
-- [ ] `tip-calculator`
-- [ ] `split-bill`
-- [ ] `unit-price-comparison`
-- [ ] `salary-converter`
-- [ ] `freelance-rate`
-- [ ] `amount-in-words`
-- [ ] `fuel-cost`
-- [ ] `electricity-cost`
+- [x] `compound-interest`
+- [x] `simple-interest`
+- [x] `cagr-calculator`
+- [x] `roi-calculator`
+- [x] `rule-of-72`
+- [x] `sip-calculator`
+- [x] `savings-goal`
+- [x] `inflation-calculator`
+- [x] `loan-calculator`
+- [x] `emi-calculator`
+- [x] `mortgage-calculator`
+- [x] `discount-calculator`
+- [x] `vat-calculator`
+- [x] `tip-calculator`
+- [x] `split-bill`
+- [x] `unit-price-comparison`
+- [x] `salary-converter`
+- [x] `freelance-rate`
+- [x] `amount-in-words`
+- [x] `fuel-cost`
+- [x] `electricity-cost`
 
 ## Math (17)
 
-- [ ] `scientific-calculator`
-- [ ] `percentage-calculator`
-- [ ] `percentage-change`
-- [ ] `ratio-calculator`
-- [ ] `proportion-calculator`
-- [ ] `fraction-calculator`
-- [ ] `average-calculator`
-- [ ] `weighted-average`
-- [ ] `statistics-calculator`
-- [ ] `prime-checker`
-- [ ] `gcd-lcm`
-- [ ] `factorial-calculator`
-- [ ] `exponent-root`
-- [ ] `logarithm-calculator`
-- [ ] `modulo-calculator`
-- [ ] `quadratic-solver`
-- [ ] `number-to-words`
+- [x] `scientific-calculator`
+- [x] `percentage-calculator`
+- [x] `percentage-change`
+- [x] `ratio-calculator`
+- [x] `proportion-calculator`
+- [x] `fraction-calculator`
+- [x] `average-calculator`
+- [x] `weighted-average`
+- [x] `statistics-calculator`
+- [x] `prime-checker`
+- [x] `gcd-lcm`
+- [x] `factorial-calculator`
+- [x] `exponent-root`
+- [x] `logarithm-calculator`
+- [x] `modulo-calculator`
+- [x] `quadratic-solver`
+- [x] `number-to-words`
 
 ## Date and time (14)
 
-- [ ] `timestamp-converter`
-- [ ] `unix-timestamp`
-- [ ] `iso-8601-formatter`
-- [ ] `time-zone-converter`
-- [ ] `world-clock`
-- [ ] `date-difference`
-- [ ] `add-subtract-days`
-- [ ] `working-days`
-- [ ] `week-number`
-- [ ] `age-calculator`
-- [ ] `relative-time`
-- [ ] `countdown`
-- [ ] `duration-calculator`
-- [ ] `time-calculator`
+- [x] `timestamp-converter`
+- [x] `unix-timestamp`
+- [x] `iso-8601-formatter`
+- [x] `time-zone-converter`
+- [x] `world-clock`
+- [x] `date-difference`
+- [x] `add-subtract-days`
+- [x] `working-days`
+- [x] `week-number`
+- [x] `age-calculator`
+- [x] `relative-time`
+- [x] `countdown`
+- [x] `duration-calculator`
+- [x] `time-calculator`
 
 ## Timers (3)
 
-- [ ] `stopwatch`
-- [ ] `countdown-timer`
-- [ ] `pomodoro`
+- [x] `stopwatch`
+- [x] `countdown-timer`
+- [x] `pomodoro`
 
 ## QR and barcodes (7)
 
-- [x] `qr-code-generator` (Phase 1 exemplar)
-- [x] `wifi-qr-code` (Phase 1 exemplar)
-- [x] `vcard-qr-code` (Phase 1 exemplar)
-- [ ] `qr-code-scanner`
-- [ ] `barcode-generator`
-- [ ] `ean-13-barcode`
-- [ ] `upc-a-barcode`
+- [x] `qr-code-generator`
+- [x] `wifi-qr-code`
+- [x] `vcard-qr-code`
+- [x] `qr-code-scanner`
+- [x] `barcode-generator`
+- [x] `ean-13-barcode`
+- [x] `upc-a-barcode`
 
 ## Random (5)
 
-- [ ] `random-number`
-- [ ] `random-color`
-- [ ] `random-name`
-- [ ] `random-picker`
-- [ ] `dice-coin`
+- [x] `random-number`
+- [x] `random-color`
+- [x] `random-name`
+- [x] `random-picker`
+- [x] `dice-coin`
 
 ## Health and fitness (3)
 
-- [ ] `bmi-calculator`
-- [ ] `tdee-calculator`
-- [ ] `running-pace`
+- [x] `bmi-calculator`
+- [x] `tdee-calculator`
+- [x] `running-pace`
 
 ## Design and screen (7)
 
-- [ ] `aspect-ratio`
-- [ ] `resolution-calculator`
-- [ ] `dpi-print-size`
-- [ ] `px-rem-converter`
-- [ ] `viewport-units`
-- [ ] `grid-8px`
-- [ ] `golden-ratio`
+- [x] `aspect-ratio`
+- [x] `resolution-calculator`
+- [x] `dpi-print-size`
+- [x] `px-rem-converter`
+- [x] `viewport-units`
+- [x] `grid-8px`
+- [x] `golden-ratio`
 
 ## Audio (3)
 
-- [ ] `tone-generator`
-- [ ] `noise-generator`
-- [ ] `metronome`
+- [x] `tone-generator`
+- [x] `noise-generator`
+- [x] `metronome`
 
 ## Phases
 
 - [x] Phase 0: recon (docs/DESIGN.md, DECISIONS.md)
 - [x] Phase 1: foundation, harness, exemplars, TOOL_CONTRACT.md
-- [ ] Phase 2: fan-out
+- [x] Phase 2: fan-out (7 builder subagents; all tools pass unit, lint, smoke, axe and privacy tests)
 - [ ] Phase 3: independent review
 - [ ] Phase 4: local run and hand-over

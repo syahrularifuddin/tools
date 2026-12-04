@@ -8,7 +8,7 @@ export default {
   keywords: ['time zone', 'timezone', 'convert', 'utc', 'gmt', 'dst', 'daylight saving', 'meeting', 'offset'],
   aliases: ['zona waktu', 'konversi zona waktu', 'tz converter', 'wib to est'],
   icon: 'globe',
-  featured: false,
+  featured: true,
   related: ['world-clock', 'timestamp-converter', 'iso-8601-formatter'],
 } satisfies ToolMeta;
 

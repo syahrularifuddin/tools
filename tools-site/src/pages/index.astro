@@ -55,7 +55,7 @@ categories.forEach((c) => ordered(c.id).forEach((t, i) => rank.set(t.slug, i)));
       </div>
       <div class="flex gap-2 overflow-x-auto pb-2 mb-4 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap" role="group" aria-label="Filter by category">
         <button type="button" class="chip shrink-0" data-filter="" aria-pressed="true">All</button>
-        {categories.map((c) => <button type="button" class="chip shrink-0" data-filter={c.id} aria-pressed="false">{c.name} <span class="tabular opacity-70">{toolsIn(c.id).length}</span></button>)}
+        {categories.map((c) => <button type="button" class="chip shrink-0" data-filter={c.id} aria-pressed="false">{c.name} <span class="tabular">{toolsIn(c.id).length}</span></button>)}
       </div>
       {categories.map((c) => (
         <section class="cat-group mb-8" data-group={c.id} aria-labelledby={`g-${c.id}`}>

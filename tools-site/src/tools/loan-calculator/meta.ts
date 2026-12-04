@@ -8,7 +8,7 @@ export default {
   keywords: ['loan', 'payment', 'amortization', 'interest', 'installment', 'schedule', 'payoff', 'credit'],
   aliases: ['kredit', 'cicilan', 'simulasi kredit', 'pinjaman', 'amortization calculator'],
   icon: 'landmark',
-  featured: false,
+  featured: true,
   related: ['emi-calculator', 'mortgage-calculator', 'compound-interest'],
 } satisfies ToolMeta;
 

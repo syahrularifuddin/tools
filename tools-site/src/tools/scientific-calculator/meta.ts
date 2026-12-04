@@ -8,6 +8,7 @@ export default {
   keywords: ['calculator', 'scientific', 'sin', 'cos', 'tan', 'log', 'ln', 'square root', 'power', 'factorial', 'pi'],
   aliases: ['kalkulator', 'kalkulator ilmiah', 'calc'],
   icon: 'calculator',
+  featured: true,
   related: ['fraction-calculator', 'percentage-calculator', 'exponent-root', 'logarithm-calculator'],
 } satisfies ToolMeta;
 

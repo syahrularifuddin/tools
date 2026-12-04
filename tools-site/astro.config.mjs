@@ -23,7 +23,23 @@ export default defineConfig({
   devToolbar: { enabled: false },
   markdown: { syntaxHighlight: false },
   integrations: [toolRoutes(), svelte()],
-  vite: { plugins: [tailwindcss()], build: { modulePreload: false } },
+  vite: {
+    plugins: [tailwindcss()],
+    build: {
+      modulePreload: false,
+      rollupOptions: {
+        output: {
+          // One cacheable "core" chunk for what nearly every tool page loads (Svelte runtime,
+          // shared form components and helpers) instead of ~15 tiny chunks gzipped one by one.
+          manualChunks(id) {
+            if (/node_modules\/(\.pnpm\/svelte@[^/]+\/node_modules\/)?svelte\//.test(id) && !id.includes('/server/')) return 'core';
+            if (/\/src\/lib\/(num|storage|tool-state\.svelte|money|clipboard|icons|url)\.ts$/.test(id)) return 'core';
+            if (/\/src\/components\/(Field|NumberInput|ResultCard|CopyButton|TextField|Select|Segmented)\.svelte/.test(id)) return 'core';
+          },
+        },
+      },
+    },
+  },
   security: {
     csp: {
       algorithm: 'SHA-256',
