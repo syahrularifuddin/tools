@@ -14,7 +14,9 @@ const deps = Object.keys(pkg.dependencies ?? {});
 for (const d of deps) {
   if (!listed.has(d)) { console.error(`runtime dependency "${d}" has no entry in DECISIONS.md`); bad++; }
   const lic = pkgJson(d).license;
-  if (!OK.test(String(lic))) { console.error(`"${d}" licence ${lic} is not on the allow-list`); bad++; }
+  // SPDX "A OR B": fine when any alternative is on the allow-list (DOMPurify is MPL-2.0 OR Apache-2.0).
+  const alts = String(lic).replace(/[()]/g, '').split(/\s+OR\s+/);
+  if (!alts.some((a) => OK.test(a.trim()))) { console.error(`"${d}" licence ${lic} is not on the allow-list`); bad++; }
 }
 for (const l of listed) if (!deps.includes(l)) { console.error(`DECISIONS.md lists "${l}" but package.json does not depend on it`); bad++; }
 const lucide = pkgJson('lucide-static').license;

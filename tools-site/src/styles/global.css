@@ -159,6 +159,11 @@
   .tap { display: inline-flex; align-items: center; min-height: 2.75rem; }
 }
 
+/* Home: compact all-tools lists (500+ links, so no per-link classes) */
+.tool-links a { display: inline-flex; align-items: center; min-height: 2rem; color: var(--color-fg-2); }
+.tool-links a:hover { color: var(--color-primary); }
+@media (pointer: coarse) { .tool-links a { min-height: 2.75rem; } }
+
 /* Shell: drawer and collapsible sidebar */
 .sidebar[data-open] { translate: none; }
 @media (min-width: 64rem) {

@@ -1,6 +1,7 @@
 export type CategoryId =
   | 'converters' | 'finance' | 'math' | 'time' | 'timers'
-  | 'qr' | 'random' | 'health' | 'design' | 'audio';
+  | 'qr' | 'random' | 'health' | 'design' | 'audio'
+  | 'developer' | 'data' | 'text' | 'images' | 'pdf' | 'files' | 'security' | 'video' | 'social' | 'business';
 
 /** Lean metadata: this object ships in the search index, so keep it small. */
 export interface ToolMeta {
@@ -26,6 +27,14 @@ export interface ToolMeta {
 export interface ToolExtras {
   /** "How it's calculated": trusted HTML authored in this repo. */
   how?: string;
-  /** End-to-end smoke check: fill inputs by label, expect text in the page. */
-  e2e?: { fill?: Record<string, string>; expect: string | string[] };
+  /**
+   * End-to-end smoke check, in this order: `upload` files (file input label → fixture name in e2e/fixtures/,
+   * or several names), `fill` inputs by label, `click` buttons by accessible name, then expect text in the tool.
+   */
+  e2e?: {
+    upload?: Record<string, string | string[]>;
+    fill?: Record<string, string>;
+    click?: string[];
+    expect: string | string[];
+  };
 }

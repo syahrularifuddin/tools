@@ -30,7 +30,7 @@ export default {
   slug: 'loan-calculator',          // must equal the folder name
   name: 'Loan Calculator',          // page title and h1; Title Case
   description: 'Monthly payment, total interest and a full amortization schedule.', // one line, ≤ 110 chars, ends with a period
-  category: 'finance',              // converters | finance | math | time | timers | qr | random | health | design | audio
+  category: 'finance',              // see src/lib/categories.ts: converters math finance business time timers developer data text images pdf files security design audio video social qr random health
   keywords: ['loan', 'payment', 'amortization'],   // lowercase search terms
   aliases: ['kredit', 'cicilan'],   // other names people search for (incl. Indonesian where natural)
   icon: 'landmark',                 // a Lucide icon name (kebab-case) that exists in node_modules/lucide-static/icons/
@@ -181,3 +181,42 @@ node scripts/agent-check.mjs <slug> [...]   # private build + smoke + axe + priv
 - Use `{#each items as item (key)}` with a key (lint enforces it).
 - Inside `.tool-root`, labels must be unique per page if the e2e block uses them.
 - Don't put a `<form>`; there is nothing to submit (CSP has `form-action 'none'`).
+
+
+## 12. v2: file, image, PDF, audio and video tools
+
+Everything above still applies. Additions for tools that open files or make files:
+
+### Shared pieces (lead-owned; ask for changes)
+
+- `components/FileDrop.svelte`: `label`, `onfiles(files: File[])`, `accept`, `multiple`, `hint`, `compact`. The hidden `<input type=file>` carries the label, so e2e `upload` finds it by that exact label. Files never leave memory.
+- `components/BlobImg.svelte` (`blob`, `alt`, `class`) and `components/BlobMedia.svelte` (`blob`, `kind` video|audio, `label`, `bind:el`): show an in-memory Blob. **Never write `<img src={…}>`, `el.src = …` or `new Image()` yourself**: lint forbids computed resource URLs; these components and `lib/media.ts` are the vetted exceptions.
+- `lib/media.ts`: `blobImage(blob)` (an `<img>` for SVG or anything `createImageBitmap` can't read), `blobMedia(blob, 'video'|'audio')` (element with metadata loaded, for frame grabbing/processing), `release(el)`, `setLocalSrc(el, blobUrl|null)`.
+- `lib/files.ts`: `fmtBytes`, `baseName`, `withExt`, `extOf`, `loadBitmap(blob)` (EXIF orientation applied), `makeCanvas(w, h)`, `canvasToBlob(canvas, type, quality)` (rejects if the browser can't encode the type), `zipFiles`, `downloadFiles(files, zipName)` (one file downloads as itself, several as a ZIP), `readText(file)`.
+- Libraries (all must be loaded with `import()` after the user opens a file or presses a button, never at page load): `fflate` (zip), `@cantoo/pdf-lib` (create/edit/encrypt PDF), `pdfjs-dist` (render PDF pages, read text; pass `{ data, isEvalSupported: false }`, never a URL; worker via `new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url)`), `yaml`, `marked` + `dompurify` (sanitise every HTML string before `{@html}`), `turndown`, `diff`, `sql-formatter`, `gifenc`, `mammoth` (DOCX). Nothing else; ask the lead.
+
+### Rules
+
+- **No network, ever.** Files are read with `file.arrayBuffer()`/`file.text()`/`createImageBitmap`. No URL inputs that fetch ("load from URL" features are left out on purpose).
+- **Inputs vs state.** Files are not tool state (they can't go in a URL); keep them in plain `$state`. Options (quality, size, format…) go in `toolState` as usual so Reset/Copy link/Remember work.
+- **Batch tools** accept `multiple` files, show a per-file row (name, before → after size, status) and offer "Download all" as a ZIP via `downloadFiles`.
+- **Outputs**: preview what will be downloaded; name files sensibly (`photo.webp`, `document-merged.pdf`); show the size. Revoke object URLs (the Blob components do it for you).
+- **Big files**: decode/encode off the main thread where the API allows (`createImageBitmap`, `OffscreenCanvas` in a worker, pdf.js worker). Cap work sensibly (e.g. images to 50 megapixels, PDFs to 500 pages, audio to 30 min) with a clear message. Show progress for anything over ~300 ms.
+- **Camera, microphone, screen**: only after a click; stop every track on stop, error, `pagehide` and component cleanup.
+- **HTML from files or libraries** (Markdown, DOCX, PDF text → HTML) is always passed through DOMPurify (`USE_PROFILES: { html: true }`, and forbid `img` `src` that is not `data:`/`blob:`; forbid `style` URLs) before rendering. Never inject user HTML any other way.
+- **Engines and presets**: one engine folder owns logic + Tool.svelte; presets are `meta.ts` only with `engine` and `props` (e.g. `jpg-to-png` → engine `image-convert`, props `{ from: 'jpg', to: 'png' }`). The engine's Tool.svelte must accept those props.
+
+### e2e for file tools
+
+```ts
+export const e2e: ToolExtras['e2e'] = {
+  upload: { 'Image': 'sample.png' },   // FileDrop label → fixture(s) in e2e/fixtures/
+  fill: { 'Quality': '70' },
+  click: ['Convert'],                  // only if the tool needs a button press
+  expect: ['sample.webp', 'KB'],       // proof the file was processed
+};
+```
+
+Fixtures (`e2e/fixtures/`, made by `scripts/make-fixtures.mjs`): `sample.png` (96×64), `sample.jpg` (96×64 with EXIF: Make HaloCam, Model Fixture One, GPS 6°12′S 106°49′E), `sample.webp`, `sample.gif` (3 frames 48×32), `sample.bmp` (4×2), `large.jpg` (800×600), `white-background.png`, `green-screen.png`, `sample.svg`, `sample.pdf` (3 pages, title "Sample A", author "Halo Tools tests", text "Sample A: page N" and "Invoice number INV-0042…", a filled form field "name"), `sample-2.pdf` (2 pages, "Sample B"), `sample-locked.pdf` (user password `secret`), `sample.txt`, `sample.csv` (5 rows incl. one duplicate and one empty cell), `sample.tsv`, `sample.json`, `sample.yaml`, `sample.xml`, `sample.md`, `sample.html`, `sample.sql`, `sample.css`, `sample.zip` (`hello.txt`, `data/numbers.csv`), `sample.docx` ("Hello Word document"), `sample.wav` (1 s stereo 22.05 kHz, 440/660 Hz tone from 0.2 to 0.8 s), `sample.webm` (2 s 160×120 VP8 + Opus). Need another fixture? Ask the lead.
+
+The privacy test uploads your `upload` fixtures and then clicks your buttons (except ones whose name mentions download/save/record/camera/screen/zip/pdf/png/svg/csv/export), so the processing code path is checked for network use too.

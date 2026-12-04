@@ -1,0 +1,1 @@
+select id, name from users where active = 1 and city in ('Jakarta','Bandung') order by name;

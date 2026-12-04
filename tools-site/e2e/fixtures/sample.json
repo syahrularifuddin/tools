@@ -1,0 +1,22 @@
+{
+  "name": "Halo Tools",
+  "version": 2,
+  "tags": [
+    "private",
+    "local"
+  ],
+  "owner": {
+    "city": "Jakarta",
+    "active": true
+  },
+  "items": [
+    {
+      "id": 1,
+      "price": 9.5
+    },
+    {
+      "id": 2,
+      "price": 12
+    }
+  ]
+}

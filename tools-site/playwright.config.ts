@@ -18,7 +18,7 @@ export default defineConfig({
     serviceWorkers: 'block',
   },
   webServer: external ? undefined : {
-    command: `pnpm exec astro preview --port ${PORT}`,
+    command: `node scripts/serve.mjs dist ${PORT}`, // not astro preview: in Astro 7 that is a single background daemon
     port: PORT,
     reuseExistingServer: !process.env.CI,
     env: { ASTRO_TELEMETRY_DISABLED: '1' },

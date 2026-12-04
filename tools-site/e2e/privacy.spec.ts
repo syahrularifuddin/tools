@@ -6,10 +6,13 @@
 //  3. after a first visit, everything still works offline.
 import { test, expect, type Request, type Page } from '@playwright/test';
 import { slugs, loadTool, pages } from './registry';
+import path from 'node:path';
 import { hydrated, runE2e } from './helpers';
 
+const fixtures = path.resolve(import.meta.dirname, 'fixtures');
+
 const CANARY = 'canary7Zq9xK';
-const STATIC = /\/$|\.(html|js|css|svg|png|webmanifest|json|woff2|txt|ico)$/;
+const STATIC = /\/$|\.(html|js|mjs|css|svg|png|webmanifest|json|woff2|txt|ico)$/;
 
 function record(page: Page) {
   const reqs: Request[] = [];
@@ -30,8 +33,14 @@ function check(reqs: Request[], origin: string) {
   }
 }
 
-async function useEveryInput(page: Page) {
+async function useEveryInput(page: Page, upload: Record<string, string | string[]> = {}) {
   const root = page.locator('.tool-root');
+  // File tools: open the e2e fixture first, so the processing code runs too.
+  for (const [label, names] of Object.entries(upload)) {
+    await root.getByLabel(label, { exact: true }).and(root.locator('input[type=file]')).first()
+      .setInputFiles([names].flat().map((n) => path.join(fixtures, n)));
+  }
+  await page.waitForTimeout(upload && Object.keys(upload).length ? 1_500 : 0);
   const fields = root.locator('input:not([type=file]):not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]):not([type=date]):not([type=time]):not([type=datetime-local]):not([type=hidden]), textarea');
   const n = await fields.count();
   for (let i = 0; i < n; i++) {
@@ -48,7 +57,7 @@ async function useEveryInput(page: Page) {
     // A click may remove later buttons (e.g. "remove row"), so every probe has a short timeout.
     if (!(await b.count())) break;
     const label = ((await b.getAttribute('aria-label', { timeout: 1_000 }).catch(() => '')) ?? '') + (await b.innerText({ timeout: 1_000 }).catch(() => ''));
-    if (/camera|png|svg|csv|download|export/i.test(label) || !(await b.isEnabled({ timeout: 1_000 }).catch(() => false))) continue;
+    if (/camera|webcam|record|screen|microphone|png|svg|csv|zip|pdf|download|export|save/i.test(label) || !(await b.isEnabled({ timeout: 1_000 }).catch(() => false))) continue;
     await b.click({ timeout: 2_000 }).catch(() => {});
   }
   await page.getByRole('button', { name: 'Copy link with values' }).click().catch(() => {});
@@ -66,10 +75,11 @@ for (const slug of slugs) {
     check(reqs, origin);
     const before = reqs.length;
 
-    await useEveryInput(page);
+    const { e2e } = await loadTool(slug);
+    await useEveryInput(page, e2e?.upload);
     await page.waitForTimeout(300);
     const after = reqs.slice(before);
-    for (const r of after) expect(new URL(r.url()).pathname, `new request after typing: ${r.url()}`).toMatch(/^\/(_astro\/[\w.-]+\.js|favicon\.svg|manifest\.webmanifest|icons\/[\w.-]+\.png)$/);
+    for (const r of after) expect(new URL(r.url()).pathname, `new request after typing: ${r.url()}`).toMatch(/^\/(_astro\/[\w.-]+\.m?js|favicon\.svg|manifest\.webmanifest|icons\/[\w.-]+\.png)$/);
     check(reqs, origin);
 
     for (const u of navs) expect(new URL(u).origin, `page navigated away to ${u}`).toBe(origin);

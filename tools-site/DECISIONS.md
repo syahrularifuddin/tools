@@ -72,4 +72,18 @@ Only these ship to the browser. Each one was read for network use; none makes re
 - `jsbarcode` — 1D barcode rendering (MIT), lazy on barcode pages. Draws to SVG/canvas, no requests.
 - `jsqr` — QR decoder (Apache-2.0), lazy fallback on the scanner page where `BarcodeDetector` is missing. Pure computation on pixel data.
 
+v2 catalog (the rest of the JellyKit categories). Every one is loaded with `import()` only on the pages that need it, and only gets bytes the user supplied (never a URL):
+
+- `fflate` — ZIP read/write and gzip (MIT, ~8 KB gzip). Pure computation; used for "download all as ZIP" and the archive tools.
+- `@cantoo/pdf-lib` — create and edit PDFs (MIT). A maintained fork of pdf-lib that adds encryption, needed for protect/unlock/permissions. Pure computation on bytes.
+- `pdfjs-dist` — render PDF pages and read their text (Apache-2.0). Large (~300 KB gzip plus its worker), so only PDF pages load it, after a file is chosen. Its loader contains fetch code for URL sources; we only ever pass `data` (bytes), never a URL, run it with `isEvalSupported: false`, and its worker is a same-origin file. `check-static` allows network identifiers in its chunks only (see Privacy).
+- `yaml` — YAML parse/stringify (ISC). Pure computation.
+- `marked` — Markdown to HTML (MIT). Output always goes through DOMPurify before it touches the DOM.
+- `dompurify` — HTML sanitiser (dual MPL-2.0 OR Apache-2.0; used under Apache-2.0). Strips scripts, handlers and remote-loading attributes from Markdown/HTML previews.
+- `turndown` — HTML to Markdown (MIT). Works on a detached, sanitised DOM.
+- `diff` — text diff (BSD-3-Clause). Pure computation.
+- `sql-formatter` — SQL pretty-printer for many dialects (MIT). Pure computation.
+- `gifenc` — GIF encoder (MIT, ~3 KB). Pure computation on pixel data.
+- `mammoth` — DOCX to HTML (BSD-2-Clause), Word-to-PDF only. Reads the file's bytes; its HTML goes through DOMPurify; images become data: URLs.
+
 Build-time only (not shipped): `tailwindcss`, `@tailwindcss/vite`, `typescript`, `lucide-static` (SVG source files), test and lint tooling.

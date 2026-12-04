@@ -124,6 +124,33 @@ Status: `[x]` done · `[ ]` not started · `[~]` in progress / has an open issue
 - [x] `noise-generator`
 - [x] `metronome`
 
+## v2: the rest of JellyKit (see docs/CATALOG-v2.md)
+
+Foundation done: 10 new categories, scalable home (compact lists, lazy search index), FileDrop/BlobImg/BlobMedia, lib/files.ts + lib/media.ts, 11 lazily loaded libraries (DECISIONS.md), e2e upload/click contract with fixtures (e2e/fixtures, scripts/make-fixtures.mjs), contract §12.
+
+| Batch | Area | Status |
+|---|---|---|
+| B1 | Text: case, lines, counts, extraction | not started |
+| B2 | Text: styles, social, diff, Markdown | not started |
+| B3 | Developer: encoders, regex, URLs | not started |
+| B4 | Developer: JSON, YAML, XML, formatters | not started |
+| B5 | Data: CSV, SQL, mock data, stats | not started |
+| B6 | Developer: references, HTTP code, Git, networks | not started |
+| B7 | Security: randomness, hashes, keys, encryption | not started |
+| B8 | Design: colour and CSS generators | not started |
+| B9 | Images: convert, compress, resize, metadata | not started |
+| B10 | Images: effects, analysis, redaction | not started |
+| B11 | Images: frames, mockups, text | not started |
+| B12 | Images: generators, icons, SVG, GIF | not started |
+| B13 | PDF: organise, stamp, protect | not started |
+| B14 | PDF: render, read, convert | not started |
+| B15 | PDF: editor, annotate, sign | not started |
+| B16 | Files | not started |
+| B17 | Business documents and maths | not started |
+| B18 | Audio files | not started |
+| B19 | Video and recording | not started |
+| B20 | Photo editor | not started |
+
 ## Phases
 
 - [x] Phase 0: recon (docs/DESIGN.md, DECISIONS.md)
