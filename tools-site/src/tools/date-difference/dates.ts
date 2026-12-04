@@ -56,7 +56,9 @@ export function parseHms(str: string): Hms | null {
 
 /** "YYYY-MM-DDTHH:MM[:SS]" (datetime-local) or with a space, or a date alone (midnight). */
 export function parseWall(str: string): Wall | null {
-  const [date, time] = str.trim().split(/[T ]/);
+  const parts = str.trim().split(/[T ]+/);
+  if (parts.length > 2) return null; // "… +07:00" or "… UTC": not a bare wall time
+  const [date, time] = parts;
   const p = parseYmd(date ?? '');
   if (!p) return null;
   const t = time ? parseHms(time) : { h: 0, mi: 0, s: 0, ms: 0 };

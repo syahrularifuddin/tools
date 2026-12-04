@@ -28,4 +28,8 @@ describe('proportion', () => {
   it('zero numerator is fine', () => {
     expect(solve({ a: 0, b: 2, c: N, d: 5 })).toEqual({ kind: 'solved', key: 'c', value: 0 });
   });
+  it('zero partner with zero numerator: any value works', () => {
+    const r = solve({ a: 0, b: 5, c: 0, d: N });
+    expect(r.kind === 'error' && r.error).toMatch(/any non-zero D/);
+  });
 });

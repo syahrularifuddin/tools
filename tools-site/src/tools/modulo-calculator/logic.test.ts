@@ -34,7 +34,8 @@ describe('modulo', () => {
   it('decimals without noise', () => {
     expect(rs(5.5, 2)).toEqual([[2, 1.5], [2, 1.5], [2, 1.5]]);
     expect(rs(-5.5, 2)).toEqual([[-2, -1.5], [-3, 0.5], [-3, 0.5]]);
-    expect(rs(0.3, 0.1)).toEqual([[2, 0.1], [2, 0.1], [2, 0.1]]); // 0.3/0.1 = 2.9999999999999996 in floating point
+    expect(rs(0.3, 0.1)).toEqual([[3, 0], [3, 0], [3, 0]]); // exact decimals, not 2.9999999999999996
+    expect(rs(0.7, 0.1)).toEqual([[7, 0], [7, 0], [7, 0]]);
   });
   it('errors', () => {
     expect(rs(5n, 0n)).toMatch(/zero/);

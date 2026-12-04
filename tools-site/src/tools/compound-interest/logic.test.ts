@@ -56,4 +56,11 @@ describe('compound interest', () => {
     const r = compound({ ...base, principal: 1e12, rate: 0.5, years: 100, compounding: 'daily' });
     expect(Number.isFinite(r.balance)).toBe(true);
   });
+  it('part periods grow without an extra contribution', () => {
+    const base = { principal: 1000, rate: 0.1, compounding: 'yearly' as const, contribution: 0, contribFreq: 'yearly' as const, atStart: false };
+    expect(compound({ ...base, years: 0.5 }).balance).toBeCloseTo(1048.81, 2);
+    expect(compound({ ...base, years: 1.5 }).balance).toBeCloseTo(1153.69, 2);
+    expect(compound({ ...base, years: 2.4, compounding: 'monthly', contribFreq: 'monthly' }).balance).toBeCloseTo(1000 * (1 + 0.1 / 12) ** 28.8, 6);
+    expect(compound({ ...base, years: 1.5 }).rows.map((r) => r.year)).toEqual([1, 2]);
+  });
 });

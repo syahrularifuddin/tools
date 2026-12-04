@@ -1,5 +1,5 @@
 import {
-  MONTHS, WEEKDAYS, MAX_MS, dayOfYear, hmsStr, isoWeek, offsetMs, offsetStr, pad, parseWall, rfc2822, toDays, wallAt, weekday, ymdStr, zonedToUtc,
+  MONTHS, WEEKDAYS, MAX_MS, dayOfYear, hmsStr, isoWeek, offsetMs, offsetStr, pad, parseHms, parseWall, parseYmd, wallMs, rfc2822, toDays, wallAt, weekday, ymdStr, zonedToUtc,
 } from '../date-difference/dates';
 import { parseTimestamp } from '../timestamp-converter/logic';
 
@@ -14,6 +14,12 @@ export function parseAny(input: string, tz: string, now: number): Parsed {
   const s = input.trim();
   if (!s) return { error: 'Enter a date and time, or "now"' };
   if (/^now$/i.test(s)) return { ms: now, note: 'The current time' };
+  const basic = /^(\d{4})(\d{2})(\d{2})$/.exec(s); // ISO basic date, 20240310
+  const basicYmd = basic && parseYmd(`${basic[1]}-${basic[2]}-${basic[3]}`);
+  if (basicYmd) {
+    const z = zonedToUtc(tz, { ...basicYmd, h: 0, mi: 0, s: 0, ms: 0 });
+    return { ms: z.ms, note: `Read as a basic ISO date, midnight in ${tz}` };
+  }
   if (/^[+-]?\d{5,}(\.\d+)?$/.test(s)) {
     const t = parseTimestamp(s);
     return 'error' in t ? t : { ms: t.ms, note: `Read as a Unix timestamp in ${{ s: 'seconds', ms: 'milliseconds', us: 'microseconds', ns: 'nanoseconds' }[t.unit]}` };
@@ -25,10 +31,18 @@ export function parseAny(input: string, tz: string, now: number): Parsed {
       : z.status === 'overlap' ? 'That clock time happens twice (clocks go back); using the first.' : `Read as a clock time in ${tz}`;
     return { ms: z.ms, note };
   }
+  // Date and time with an explicit zone, space or T separated: "2024-03-10 14:30 +07:00", "… 14:30:00 -0500", "… UTC".
+  const z = /^(\S+?)[T ]+(\S+?)\s*(Z|UTC|GMT|[+-]\d{2}:?\d{2})$/i.exec(s);
+  const zd = z && parseYmd(z[1]), zt = z && parseHms(z[2]);
+  if (z && zd && zt) {
+    const o = /^[+-]/.test(z[3]) ? (z[3][0] === '-' ? -1 : 1) * (Number(z[3].slice(1, 3)) * 60 + Number(z[3].slice(-2))) : 0;
+    return { ms: wallMs({ ...zd, ...zt }) - o * 60000, note: 'Read with the zone written in the text' };
+  }
   const ms = Date.parse(s);
   if (!Number.isFinite(ms) || Math.abs(ms) > MAX_MS) return { error: 'Could not read that date. Try 2024-03-10 14:30 or 2024-03-10T14:30:00Z.' };
   const hasZone = /(z|gmt|utc|[+-]\d{2}:?\d{2})\s*$/i.test(s) || /\b(gmt|utc|[ecmp][sd]t)\b/i.test(s);
-  return { ms, note: hasZone ? 'Read with the zone written in the text' : 'Parsed by your browser in its own local time zone' };
+  const dateOnly = /^[+-]?\d{4,6}(-\d{2})?$/.test(s); // the spec reads date-only ISO forms as UTC
+  return { ms, note: hasZone ? 'Read with the zone written in the text' : dateOnly ? 'A date-only ISO form: midnight UTC' : 'Parsed by your browser in its own local time zone' };
 }
 
 const fracMs = (ms: number) => ((ms % 1000) + 1000) % 1000;

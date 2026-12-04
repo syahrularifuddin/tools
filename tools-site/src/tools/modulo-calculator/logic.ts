@@ -1,6 +1,7 @@
-// a mod n under the three common conventions. Whole numbers use BigInt (any size); decimals use doubles.
+// a mod n under the three common conventions. Whole numbers use BigInt (any size); decimals are made exact fractions first.
 import { clean, parseNum } from '../../lib/num';
 import { decimalSep } from '../statistics-calculator/logic';
+import { numToFrac } from '../fraction-calculator/logic';
 
 export type Operand = bigint | number;
 export type Kind = 'truncated' | 'floored' | 'euclidean';
@@ -31,14 +32,11 @@ export function mods(a: Operand, n: Operand): Row[] | { error: string } {
   const x = Number(a), m = Number(n);
   if (m === 0) return { error: 'The divisor cannot be zero.' };
   if (!Number.isFinite(x) || !Number.isFinite(m) || Math.abs(x / m) > 1e15) return { error: 'The quotient is too large for decimal values; use whole numbers.' };
-  const qt = Math.trunc(x / m), qf = Math.floor(x / m);
-  const rt = clean(x - qt * m), rf = clean(x - qf * m);
-  const re = rt < 0 ? clean(rt + Math.abs(m)) : rt;
-  return [
-    { kind: 'truncated', q: qt, r: rt },
-    { kind: 'floored', q: qf, r: rf },
-    { kind: 'euclidean', q: Math.round((x - re) / m), r: re },
-  ];
+  // Decimals go exact: 0.3 and 0.1 become 3/10 and 1/10, so 0.3 mod 0.1 is 0, not 0.1 from float noise.
+  const fa = numToFrac(x), fm = numToFrac(m);
+  const rows = mods(fa.n * fm.d, fm.n * fa.d) as Row[];
+  const den = Number(fa.d * fm.d);
+  return rows.map(({ kind, q, r }) => ({ kind, q: Number(q), r: clean(Number(r) / den) }));
 }
 
 /** a^b mod n by square-and-multiply. Result in [0, |n|). */

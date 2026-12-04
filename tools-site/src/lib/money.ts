@@ -61,20 +61,26 @@ function moneyFormat(code: string, digits: number, compact: boolean): Intl.Numbe
   return nf;
 }
 
+/** x × 10^k done on the decimal string, so there is no binary drift. Handles "1.2e+21" too. */
+function shift(x: string, k: number): number {
+  const [m, e = '0'] = x.split('e');
+  return Number(`${m}e${Number(e) + k}`);
+}
+
 /** Round half away from zero to `digits` decimals without binary drift (1.005 -> 1.01). */
 export function roundTo(n: number, digits = 2): number {
-  if (!Number.isFinite(n)) return n;
-  const m = Number(Math.abs(n).toPrecision(15) + 'e' + digits);
-  return Math.sign(n) * Number(Math.round(m) + 'e-' + digits);
+  if (!Number.isFinite(n) || Math.abs(n) >= 1e15) return n; // already past cent precision
+  const m = shift(Math.abs(n).toPrecision(15), digits);
+  return Math.sign(n) * shift(String(Math.round(m)), -digits);
 }
 
 /** Convert to integer minor units (e.g. cents). */
 export function toMinor(n: number, digits = 2): number {
-  return Math.round(Number(clean(n) + 'e' + digits));
+  return Math.round(shift(String(clean(n)), digits));
 }
 
 export function fromMinor(m: number, digits = 2): number {
-  return Number(m + 'e-' + digits);
+  return shift(String(m), -digits);
 }
 
 /**

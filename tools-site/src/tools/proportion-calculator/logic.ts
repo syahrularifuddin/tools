@@ -21,6 +21,7 @@ export function solve(v: Vals): Result {
   const key = missing[0];
   // Divide by the known partner of the missing value: a = b·c/d, b = a·d/c, c = a·d/b, d = b·c/a.
   const [num, den] = { a: [v.b * v.c, v.d], b: [v.a * v.d, v.c], c: [v.a * v.d, v.b], d: [v.b * v.c, v.a] }[key];
+  if (den === 0 && num === 0) return { kind: 'error', error: `Both sides are zero, so any non-zero ${key.toUpperCase()} makes the proportion true.` };
   if (den === 0) return { kind: 'error', error: `${key === 'b' ? 'C' : 'A'} is zero, so no value of ${key.toUpperCase()} makes the proportion true.` };
   const value = clean(num / den);
   return Number.isFinite(value) ? { kind: 'solved', key, value } : { kind: 'error', error: 'The result is too large.' };

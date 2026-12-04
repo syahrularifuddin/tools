@@ -41,27 +41,29 @@ export function tokenize(src: string, dec = '.'): Tok[] | string {
   return out;
 }
 
-/** Tiny results of trig on non-zero input are rounding error: sin(π) is 0, not 1.22e-16. */
-const snap = (v: number, x: number) => (Math.abs(v) < 1e-14 * Math.abs(x) ? 0 : v);
+/** Tiny results of trig on a modest radian input are rounding error: sin(π) is 0, not 1.22e-16.
+ *  Past 1e6 the input itself carries that much error, so the value is shown as computed. */
+const snap = (v: number, x: number) => (Math.abs(x) <= 1e6 && Math.abs(v) < 1e-14 * Math.abs(x) ? 0 : v);
 
 function makeFuncs(angle: Angle): Record<string, (x: number) => number> {
   const deg = angle === 'deg';
-  const toRad = (x: number) => (deg ? (x * Math.PI) / 180 : x);
+  // Degrees are reduced mod 360 first (exact for any double), so sin(1e20°) is sin(280°).
+  const toRad = (x: number) => (deg ? ((x % 360) * Math.PI) / 180 : x);
   const fromRad = (x: number) => (deg ? (x * 180) / Math.PI : x);
   // In degrees, exact multiples of 90° give exact answers.
   const q = (x: number) => { const r = ((x % 360) + 360) % 360; return deg && r % 90 === 0 ? r / 90 : -1; };
   const inUnit = (x: number, name: string) => (x < -1 || x > 1 ? fail(`${name} needs a value from −1 to 1`) : x);
   const positive = (x: number, name: string) => (x <= 0 ? fail(`${name} needs a number above 0`) : x);
   return {
-    sin: (x) => { const k = q(x); return k >= 0 ? [0, 1, 0, -1][k] : snap(Math.sin(toRad(x)), x); },
-    cos: (x) => { const k = q(x); return k >= 0 ? [1, 0, -1, 0][k] : snap(Math.cos(toRad(x)), x); },
+    sin: (x) => { const k = q(x); return k >= 0 ? [0, 1, 0, -1][k] : snap(Math.sin(toRad(x)), toRad(x)); },
+    cos: (x) => { const k = q(x); return k >= 0 ? [1, 0, -1, 0][k] : snap(Math.cos(toRad(x)), toRad(x)); },
     tan: (x) => {
       const k = q(x);
       if (k === 1 || k === 3) fail('tan is undefined at ±90°');
       if (k >= 0) return 0;
       const c = Math.cos(toRad(x));
       if (Math.abs(c) < 1e-15) fail('tan is undefined here');
-      return snap(Math.tan(toRad(x)), x);
+      return snap(Math.tan(toRad(x)), toRad(x));
     },
     asin: (x) => fromRad(Math.asin(inUnit(x, 'asin'))),
     acos: (x) => fromRad(Math.acos(inUnit(x, 'acos'))),

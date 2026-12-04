@@ -60,4 +60,12 @@ describe('formatPattern', () => {
     expect(formatPattern(NOW, 'UTC', 'X x SSS ZZ')).toBe('1710055800 1710055800000 000 +0000');
     expect(formatPattern(Date.parse('2024-01-01T00:05:00Z'), 'UTC', 'hh:mm a')).toBe('12:05 am');
   });
+  it('reads offsets after a space', () => {
+    const at = (x: string) => { const r = parseAny(x, 'Europe/London', 0); return 'ms' in r ? new Date(r.ms).toISOString() : r.error; };
+    expect(at('2024-03-10 14:30 +07:00')).toBe('2024-03-10T07:30:00.000Z');
+    expect(at('2024-03-10 14:30:00 +0700')).toBe('2024-03-10T07:30:00.000Z');
+    expect(at('2024-03-10T14:30:00 -05:00')).toBe('2024-03-10T19:30:00.000Z');
+    expect(at('2024-03-10 14:30 UTC')).toBe('2024-03-10T14:30:00.000Z');
+    expect(at('20240310')).toBe('2024-03-10T00:00:00.000Z');
+  });
 });

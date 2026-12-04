@@ -39,7 +39,7 @@
           copy={String(c.pct)} sub="From {f(parseNum(s.old))} to {f(parseNum(s.new))}" />
         <div class="grid grid-cols-2 gap-3">
           <ResultCard size="sm" label="Absolute change" value="{sign(c.diff)}{f(c.diff)}" copy={String(c.diff)} />
-          <ResultCard size="sm" label="New as % of old" value="{f(100 + c.pct)}%" copy={null} />
+          <ResultCard size="sm" label="New as % of old" value="{f(parseNum(s.new) / parseNum(s.old) * 100)}%" copy={null} />
         </div>
         <div class="card p-5 font-mono text-sm break-words">({f(parseNum(s.new))} − {f(parseNum(s.old))}) ÷ |{f(parseNum(s.old))}| × 100 = {f(c.pct)}%</div>
       {:else}

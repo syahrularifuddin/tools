@@ -121,4 +121,9 @@ describe('scientific calculator', () => {
     expect(ev(String(1e21) + '+0')).toBe(1e21);
     expect(ev('1e-7*10')).toBe(1e-6);
   });
+  it('trig on huge angles', () => {
+    expect(ev('sin(1e20)')).toBeCloseTo(-0.984808, 6);
+    expect(ev('sin(36000030)')).toBeCloseTo(0.5, 12);
+    expect(ev('cos(1e14)', 'rad')).toBeCloseTo(Math.cos(1e14), 12);
+  });
 });

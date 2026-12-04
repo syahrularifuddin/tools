@@ -46,7 +46,10 @@ export function validate(i: Input): string | null {
 export function compound(i: Input): Result {
   const m = contribPerYear[i.contribFreq];
   const g = periodRate(i.rate, i.compounding, m);
-  const periods = Math.round(i.years * m);
+  // Whole contribution periods, then plain growth for any part period left (0.5 years yearly = 1.1^0.5).
+  const exact = i.years * m;
+  const periods = Math.floor(exact + 1e-9);
+  const part = exact - periods > 1e-9 ? exact - periods : 0;
   let balance = i.principal;
   let totalDeposits = i.principal;
   const rows: YearRow[] = [];
@@ -57,14 +60,18 @@ export function compound(i: Input): Result {
     balance += interest;
     yInterest += interest;
     if (!i.atStart) { balance += i.contribution; yDeposits += i.contribution; }
-    if (p % m === 0 || p === periods) {
-      totalDeposits += yDeposits;
-      rows.push({
-        year: Math.ceil(p / m), deposits: yDeposits, interest: yInterest, totalDeposits,
-        totalInterest: balance - totalDeposits, balance,
-      });
-      yDeposits = 0; yInterest = 0;
-    }
+    if (p % m === 0 || (p === periods && !part)) close(Math.ceil(p / m));
+  }
+  if (part) {
+    const interest = balance * Math.expm1(part * Math.log1p(g));
+    balance += interest;
+    yInterest += interest;
+    close(Math.ceil(i.years - 1e-9));
+  }
+  function close(year: number) {
+    totalDeposits += yDeposits;
+    rows.push({ year, deposits: yDeposits, interest: yInterest, totalDeposits, totalInterest: balance - totalDeposits, balance });
+    yDeposits = 0; yInterest = 0;
   }
   return { balance, totalDeposits, totalInterest: balance - totalDeposits, rows, effectiveRate: effectiveAnnual(i.rate, i.compounding) };
 }
