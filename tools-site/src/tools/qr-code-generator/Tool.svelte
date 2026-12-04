@@ -82,8 +82,8 @@
 
 <div class="grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start">
   <div class="grid gap-5 min-w-0">
-    {#if !fixed}<Tabs label="Content type" bind:value={s.mode} options={modes} />{/if}
-    <div class="card p-5 grid gap-4">
+    {#if !fixed}<Tabs id="tabs" label="Content type" bind:value={s.mode} options={modes} />{/if}
+    <div class="card p-5 grid gap-4" role={fixed ? undefined : 'tabpanel'} id={fixed ? undefined : 'tabs-panel'} aria-labelledby={fixed ? undefined : `tabs-${s.mode}`}>
       {#if mode === 'url'}
         <TextField label="Link" bind:value={s.url} type="url" inputmode="url" placeholder="https://example.com" hint="Bare domains get https:// added." />
       {:else if mode === 'text'}

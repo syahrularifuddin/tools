@@ -137,7 +137,7 @@
       <div class="h-full {phase === 'focus' ? 'bg-primary' : 'bg-success'}" style:width="{Math.max(0, Math.min(1, progress)) * 100}%"></div>
     </div>
     <div class="grid grid-cols-3 gap-2 max-w-md w-full mx-auto">
-      <button type="button" class="btn btn-ghost" onclick={reset} disabled={status === 'idle' && fresh && done === 0 && phase === 'focus'}><span class="text-[18px] flex">{@html iRefresh}</span>Reset</button>
+      <button type="button" class="btn btn-ghost" onclick={reset} disabled={status === 'idle' && fresh && done === 0 && phase === 'focus'}><span class="text-[18px] flex">{@html iRefresh}</span>Reset timer</button>
       {#if status === 'running'}
         <button type="button" class="btn btn-primary" onclick={pause}><span class="text-[18px] flex">{@html iPause}</span>Pause</button>
       {:else}

@@ -30,8 +30,8 @@
     <ResultCard label="Small" value="3 days" size="sm" />
   </div>
   <div>
-    <Tabs label="Example tabs" bind:value={tab} options={[{ value: 'one', label: 'First' }, { value: 'two', label: 'Second' }, { value: 'three', label: 'Third' }]} />
-    <p class="pt-3 text-sm text-fg-2">Panel: {tab}</p>
+    <Tabs id="demo-tabs" label="Example tabs" bind:value={tab} options={[{ value: 'one', label: 'First' }, { value: 'two', label: 'Second' }, { value: 'three', label: 'Third' }]} />
+    <p class="pt-3 text-sm text-fg-2" role="tabpanel" id="demo-tabs-panel" aria-labelledby="demo-tabs-{tab}">Panel: {tab}</p>
   </div>
   <Chart label="Example chart" stacked xLabels={['0', '1', '2', '3', '4', '5']}
     series={[{ label: 'Principal', values: [10, 12, 14, 16, 18, 20] }, { label: 'Interest', values: [0, 1, 2.2, 3.6, 5.2, 7] }]} />

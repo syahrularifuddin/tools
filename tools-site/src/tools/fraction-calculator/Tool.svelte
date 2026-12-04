@@ -36,8 +36,8 @@
 {/snippet}
 
 <div class="grid gap-4">
-  <Tabs label="Mode" bind:value={s.view} options={[{ value: 'calc', label: 'Calculate' }, { value: 'convert', label: 'Decimal to fraction' }]} />
-  <div class="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
+  <Tabs id="tabs" label="Mode" bind:value={s.view} options={[{ value: 'calc', label: 'Calculate' }, { value: 'convert', label: 'Decimal to fraction' }]} />
+  <div class="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start" role="tabpanel" id="tabs-panel" aria-labelledby="tabs-{s.view}">
     {#if s.view === 'calc'}
       <div class="card p-5 grid gap-4">
         <TextField label="First fraction" bind:value={s.a} error={errA} />

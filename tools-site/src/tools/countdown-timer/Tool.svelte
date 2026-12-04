@@ -139,7 +139,7 @@
           <span class="text-[18px] flex">{@html iPlay}</span>{status === 'paused' ? 'Resume' : status === 'done' ? 'Restart' : 'Start'}
         </button>
       {/if}
-      <button type="button" class="btn btn-ghost" onclick={reset} disabled={status === 'idle'}><span class="text-[18px] flex">{@html iRefresh}</span>Reset</button>
+      <button type="button" class="btn btn-ghost" onclick={reset} disabled={status === 'idle'}><span class="text-[18px] flex">{@html iRefresh}</span>Reset timer</button>
     </div>
   </div>
 </div>

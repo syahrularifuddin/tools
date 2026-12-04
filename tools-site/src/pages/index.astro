@@ -48,7 +48,7 @@ categories.forEach((c) => ordered(c.id).forEach((t, i) => rank.set(t.slug, i)));
       <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
         <h2 id="all-h" class="section-title">All tools <span class="text-fg-3 font-medium tabular">{tools.length}</span></h2>
         <label class="flex items-center gap-2 text-[13px] text-fg-2">Sort
-          <select id="sort" class="input h-10 w-auto text-sm">
+          <select id="sort" class="input h-10 pointer-coarse:h-11 w-auto text-sm">
             <option value="rec">Recommended</option><option value="az">A–Z</option><option value="recent">Recently used</option>
           </select>
         </label>

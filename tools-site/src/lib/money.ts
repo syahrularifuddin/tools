@@ -50,7 +50,7 @@ function moneyFormat(code: string, digits: number, compact: boolean): Intl.Numbe
     try {
       nf = new Intl.NumberFormat(locale(), {
         style: 'currency', currency: code, currencyDisplay: 'narrowSymbol',
-        minimumFractionDigits: compact ? 0 : digits, maximumFractionDigits: digits,
+        ...(compact ? { maximumSignificantDigits: 3 } : { minimumFractionDigits: digits, maximumFractionDigits: digits }),
         notation: compact ? 'compact' : 'standard',
       });
     } catch {

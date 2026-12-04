@@ -83,7 +83,7 @@
       <legend class="label">Weekend days</legend>
       <div class="flex flex-wrap gap-x-4 gap-y-1">
         {#each order as d (d)}
-          <label class="inline-flex items-center gap-2 min-h-11 text-sm cursor-pointer">
+          <label class="inline-flex items-center gap-2 min-h-11 min-w-11 text-sm cursor-pointer">
             <input type="checkbox" class="size-4 accent-primary" checked={weekend.has(d)} onchange={(e) => toggleDay(d, e.currentTarget.checked)} />
             {WEEKDAYS[d].slice(0, 3)}
           </label>

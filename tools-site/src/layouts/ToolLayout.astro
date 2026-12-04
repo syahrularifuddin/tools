@@ -14,9 +14,9 @@ const related = relatedTo(meta);
 <Base title={meta.name} description={meta.description} bodyData={{ tool: meta.slug }}>
   <nav aria-label="Breadcrumb" class="text-[13px] text-fg-3 mb-3">
     <ol class="flex flex-wrap items-center gap-1.5">
-      <li><a href="/" class="hover:text-fg">Tools</a></li>
+      <li><a href="/" class="tap hover:text-fg">Tools</a></li>
       <li aria-hidden="true">/</li>
-      <li><a href={`/c/${cat.id}/`} class="hover:text-fg">{cat.name}</a></li>
+      <li><a href={`/c/${cat.id}/`} class="tap hover:text-fg">{cat.name}</a></li>
       <li aria-hidden="true">/</li>
       <li aria-current="page" class="text-fg-2">{meta.name}</li>
     </ol>

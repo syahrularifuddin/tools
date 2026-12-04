@@ -169,8 +169,8 @@
         </div>
       {/if}
       <div>
-        <Tabs label="Breakdown" bind:value={view} options={[{ value: 'chart', label: 'Balance chart' }, { value: 'table', label: 'Amortization schedule' }]} />
-        <div class="pt-4 grid gap-3">
+        <Tabs id="tabs" label="Breakdown" bind:value={view} options={[{ value: 'chart', label: 'Balance chart' }, { value: 'table', label: 'Amortization schedule' }]} />
+        <div class="pt-4 grid gap-3" role="tabpanel" id="tabs-panel" aria-labelledby="tabs-{view}">
           {#if view === 'chart'}
             <Chart label="Remaining balance and interest paid by year" yFormat={short}
               xLabels={['0', ...r.years.map((x) => String(x.year))]}

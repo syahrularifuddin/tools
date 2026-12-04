@@ -24,9 +24,9 @@
 </script>
 
 <div class="grid gap-4">
-  <Tabs label="Calculation" bind:value={s.mode} options={[{ value: 'add', label: 'Add or subtract' }, { value: 'between', label: 'Time between' }]} />
+  <Tabs id="tabs" label="Calculation" bind:value={s.mode} options={[{ value: 'add', label: 'Add or subtract' }, { value: 'between', label: 'Time between' }]} />
 
-  <div class="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
+  <div class="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start" role="tabpanel" id="tabs-panel" aria-labelledby="tabs-{s.mode}">
     <div class="card p-5 grid gap-4">
       {#if s.mode === 'add'}
         <TextField label="Start time" type="time" step="1" bind:value={s.time} />

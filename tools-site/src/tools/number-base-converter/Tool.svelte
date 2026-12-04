@@ -21,7 +21,7 @@
     { key: 'oct', label: 'Octal (base 8)', base: 8, g: 3 },
     { key: 'dec', label: 'Decimal (base 10)', base: 10, g: 3 },
     { key: 'hex', label: 'Hexadecimal (base 16)', base: 16, g: 4 },
-    { key: 'custom', label: `Base ${customBase || '?'} value`, base: customBase, g: 0 },
+    { key: 'custom', label: customBase ? `Base ${customBase} value` : 'Custom base value', base: customBase, g: 0 },
   ]);
   const srcBase = $derived(fields.find((f) => f.key === s.src)?.base ?? 10);
   const parsed = $derived(srcBase ? parseBase(s.text, srcBase) : { error: 'Choose a base from 2 to 36' });

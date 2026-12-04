@@ -46,8 +46,8 @@
       </div>
       <p class="hint">Monthly compounding at r/12, each instalment invested at the start of the month (the usual Indian SIP convention). Returns are not guaranteed.</p>
       <div>
-        <Tabs label="Breakdown" bind:value={view} options={[{ value: 'chart', label: 'Growth chart' }, { value: 'table', label: 'Year by year' }]} />
-        <div class="pt-4">
+        <Tabs id="tabs" label="Breakdown" bind:value={view} options={[{ value: 'chart', label: 'Growth chart' }, { value: 'table', label: 'Year by year' }]} />
+        <div class="pt-4" role="tabpanel" id="tabs-panel" aria-labelledby="tabs-{view}">
           {#if view === 'chart'}
             <Chart label="SIP growth: amount invested and returns by year" stacked yFormat={short}
               xLabels={['0', ...r.rows.map((x) => String(x.year))]}

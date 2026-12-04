@@ -105,7 +105,7 @@
       {/if}
       <p class="text-[13px] text-fg-3">
         Service = subtotal × service %; tax = (subtotal{s.taxOnService ? ' + service' : ''}) × tax %; each rounded half up.
-        Shares are rounded down to {unit} and the {fmtInt(r.leftover)} leftover unit{r.leftover === 1 ? '' : 's'} of {unit} go{r.leftover === 1 ? 'es' : ''} one each to {even ? 'the first people' : 'those with the largest remainders'}, so the shares add up to {money(r.total)} exactly.
+        {#if r.leftover}Shares are rounded down to {unit} and the {fmtInt(r.leftover)} leftover unit{r.leftover === 1 ? '' : 's'} of {unit} go{r.leftover === 1 ? 'es' : ''} one each to {even ? 'the first people' : 'those with the largest remainders'}, so the shares add up to {money(r.total)} exactly.{:else}The total divides exactly, so the shares add up to {money(r.total)}.{/if}
       </p>
     {:else}
       <div class="card p-5 text-fg-2" role="status">{error}</div>

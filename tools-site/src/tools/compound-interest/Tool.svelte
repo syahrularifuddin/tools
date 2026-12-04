@@ -61,8 +61,8 @@
         <ResultCard size="sm" label="Total interest" value={money(r.totalInterest)} />
       </div>
       <div>
-        <Tabs label="Breakdown" bind:value={view} options={[{ value: 'chart', label: 'Growth chart' }, { value: 'table', label: 'Year by year' }]} />
-        <div class="pt-4">
+        <Tabs id="tabs" label="Breakdown" bind:value={view} options={[{ value: 'chart', label: 'Growth chart' }, { value: 'table', label: 'Year by year' }]} />
+        <div class="pt-4" role="tabpanel" id="tabs-panel" aria-labelledby="tabs-{view}">
           {#if view === 'chart'}
             <Chart label="Balance growth: deposits and interest by year" stacked yFormat={short}
               xLabels={['0', ...r.rows.map((x) => String(x.year))]}

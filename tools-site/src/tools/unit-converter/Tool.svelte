@@ -103,7 +103,7 @@
             <ul class="card divide-y divide-line">
               {#each sec.rows as { u, val } (u.id)}
                 <li class="flex items-center gap-3 px-4 py-2 min-h-12 {u.id === s.to ? 'bg-tint' : ''}">
-                  <span class="flex-1 min-w-0 text-sm text-fg-2 truncate">{u.name}{#if u.group && !sec.g}<span class="text-fg-3"> · {u.group}</span>{/if}</span>
+                  <span class="flex-1 min-w-0 text-sm text-fg-2 truncate">{u.name}{#if u.group && !sec.g && !u.name.includes(u.group)}<span class="text-fg-3"> · {u.group}</span>{/if}</span>
                   <span class="font-medium tabular text-right break-all">{fmtSig(val, 12)} <span class="text-fg-3 font-normal">{u.symbol}</span></span>
                   <CopyButton text={String(val)} iconOnly label="Copy {u.name}" />
                 </li>

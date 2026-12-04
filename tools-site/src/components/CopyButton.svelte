@@ -11,7 +11,7 @@
   }
 </script>
 
-<button type="button" class="btn btn-ghost {small || iconOnly ? 'btn-sm' : ''} {iconOnly ? 'w-9 px-0' : ''}" onclick={copy} disabled={!text}
+<button type="button" class="btn btn-ghost {small || iconOnly ? 'btn-sm' : ''} {iconOnly ? 'w-9 pointer-coarse:w-11 px-0' : ''}" onclick={copy} disabled={!text}
   aria-label={iconOnly ? label : undefined} title={iconOnly ? label : undefined}>
   <span class="text-[15px] flex">{@html done ? iCheck : iCopy}</span>{#if !iconOnly}<span>{done ? 'Copied' : label}</span>{/if}
 </button>

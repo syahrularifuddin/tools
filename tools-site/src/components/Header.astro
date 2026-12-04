@@ -7,9 +7,9 @@ import site from '../../site.config.mjs';
   <button type="button" id="drawer-open" class="lg:hidden btn btn-icon border-0 -ml-2" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">
     <Icon name="menu" />
   </button>
-  <a href="/" class="lg:hidden flex items-center gap-2 font-bold tracking-tight"><Logo size={26} /><span class="max-[379px]:sr-only">{site.name}</span></a>
+  <a href="/" class="tap lg:hidden flex items-center gap-2 font-bold tracking-tight"><Logo size={26} /><span class="max-[379px]:sr-only">{site.name}</span></a>
   <button type="button" data-palette-open
-    class="ml-auto lg:ml-0 flex items-center gap-2 h-10 rounded-full border border-line bg-subtle text-fg-3 hover:border-line-strong transition-colors
+    class="ml-auto lg:ml-0 flex items-center gap-2 h-10 pointer-coarse:h-11 rounded-full border border-line bg-subtle text-fg-3 hover:border-line-strong transition-colors
            w-11 justify-center sm:w-72 sm:justify-start sm:px-4" aria-label="Search tools" aria-keyshortcuts="Control+K Meta+K /">
     <Icon name="search" size={18} />
     <span class="hidden sm:inline text-sm">Search tools…</span>
