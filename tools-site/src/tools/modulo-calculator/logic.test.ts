@@ -61,4 +61,7 @@ describe('modulo', () => {
     expect(modPow(2n, -1n, 5n)).toHaveProperty('error');
     expect(modPow(2n, 1n, 0n)).toHaveProperty('error');
   });
+  it('extremely small decimals', () => {
+    expect(rs(1e-160, 3e-161)).toEqual([[3, 1e-161], [3, 1e-161], [3, 1e-161]]);
+  });
 });

@@ -24,5 +24,9 @@ export function solve(v: Vals): Result {
   if (den === 0 && num === 0) return { kind: 'error', error: `Both sides are zero, so any non-zero ${key.toUpperCase()} makes the proportion true.` };
   if (den === 0) return { kind: 'error', error: `${key === 'b' ? 'C' : 'A'} is zero, so no value of ${key.toUpperCase()} makes the proportion true.` };
   const value = clean(num / den);
+  if ((key === 'b' || key === 'd') && value === 0) {
+    const [zero, other] = key === 'b' ? ['A', 'C'] : ['C', 'A'];
+    return { kind: 'error', error: `${zero} is zero but ${other} is not, so no value of ${key.toUpperCase()} makes the proportion true.` };
+  }
   return Number.isFinite(value) ? { kind: 'solved', key, value } : { kind: 'error', error: 'The result is too large.' };
 }

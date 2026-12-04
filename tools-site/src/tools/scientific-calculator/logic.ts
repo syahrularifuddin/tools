@@ -51,7 +51,7 @@ function makeFuncs(angle: Angle): Record<string, (x: number) => number> {
   const toRad = (x: number) => (deg ? ((x % 360) * Math.PI) / 180 : x);
   const fromRad = (x: number) => (deg ? (x * 180) / Math.PI : x);
   // In degrees, exact multiples of 90° give exact answers.
-  const q = (x: number) => { const r = ((x % 360) + 360) % 360; return deg && r % 90 === 0 ? r / 90 : -1; };
+  const q = (x: number) => { const r = x % 360; return deg && r % 90 === 0 ? (((r / 90) % 4) + 4) % 4 : -1; };
   const inUnit = (x: number, name: string) => (x < -1 || x > 1 ? fail(`${name} needs a value from −1 to 1`) : x);
   const positive = (x: number, name: string) => (x <= 0 ? fail(`${name} needs a number above 0`) : x);
   return {
@@ -62,7 +62,7 @@ function makeFuncs(angle: Angle): Record<string, (x: number) => number> {
       if (k === 1 || k === 3) fail('tan is undefined at ±90°');
       if (k >= 0) return 0;
       const c = Math.cos(toRad(x));
-      if (Math.abs(c) < 1e-15) fail('tan is undefined here');
+      if (!deg && Math.abs(c) < 1e-15) fail('tan is undefined here'); // degrees: exact 90° is caught above
       return snap(Math.tan(toRad(x)), toRad(x));
     },
     asin: (x) => fromRad(Math.asin(inUnit(x, 'asin'))),

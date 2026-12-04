@@ -32,4 +32,8 @@ describe('proportion', () => {
     const r = solve({ a: 0, b: 5, c: 0, d: N });
     expect(r.kind === 'error' && r.error).toMatch(/any non-zero D/);
   });
+  it('a zero denominator answer means no solution', () => {
+    expect(solve({ a: 2, b: 5, c: 0, d: N }).kind).toBe('error');
+    expect(solve({ a: 0, b: N, c: 3, d: 10 }).kind).toBe('error');
+  });
 });

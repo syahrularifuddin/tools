@@ -126,4 +126,10 @@ describe('scientific calculator', () => {
     expect(ev('sin(36000030)')).toBeCloseTo(0.5, 12);
     expect(ev('cos(1e14)', 'rad')).toBeCloseTo(Math.cos(1e14), 12);
   });
+  it('tiny offsets from multiples of 90° are not snapped', () => {
+    expect(ev('sin(1e-14)')).toBeCloseTo(1.745329e-16, 20);
+    expect(typeof ev('tan(90.00000000000001)')).toBe('number');
+    expect(ev('sin(-90)')).toBe(-1);
+    expect(ev('cos(-180)')).toBe(-1);
+  });
 });
