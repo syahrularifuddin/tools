@@ -68,6 +68,7 @@ describe('search', () => {
   it('finds case-insensitive matches on every page, without overlaps', () => {
     expect(findMatches(['aaa', 'xAa'], 'aa')).toEqual([{ page: 1, start: 0, end: 2 }, { page: 2, start: 1, end: 3 }]);
     expect(findMatches(['abc'], '  ')).toEqual([]);
+    expect(findMatches(['İstanbul Ankara'], 'ankara')).toEqual([{ page: 1, start: 9, end: 15 }]);
     expect(findMatches(['a a a'], 'a', 2)).toHaveLength(2);
   });
   it('maps a match onto the items it covers', () => {

@@ -29,6 +29,11 @@ describe('runRegex', () => {
     expect(r.matches[0].groups.map((g) => [g.name, g.value])).toEqual([['1', 'a'], ['x', 'c'], ['3', null]]);
     expect(r.groupLabels).toEqual(['1', 'x', '3']);
   });
+  it('handles duplicate named groups across alternatives', () => {
+    const r = runRegex(req({ pattern: '(?<y>\\d{4})-\\d\\d|\\d\\d-(?<y>\\d{4})', text: '2024-03 03-2025', group: 'y' }));
+    expect(r.groupLabels).toEqual(['y', 'y']);
+    expect(r.extracted).toEqual(['2024', '2025']);
+  });
   it('without g finds only the first match', () => {
     expect(runRegex(req({ pattern: '\\d', flags: '', text: 'a1b2' })).total).toBe(1);
   });

@@ -42,20 +42,39 @@ export interface OutFile { name: string; data: Blob | Uint8Array | string }
 const toBytes = async (d: OutFile['data']) =>
   typeof d === 'string' ? new TextEncoder().encode(d) : d instanceof Uint8Array ? d : new Uint8Array(await d.arrayBuffer());
 
-/** Zip files in the browser (fflate, loaded on first use). Duplicate names get " (2)", " (3)"… */
+/** Unique entry names: a repeated name gets " (2)", " (3)"… skipping any name already used (case-insensitive). */
+export function zipNames(names: string[]): string[] {
+  const used = new Set<string>();
+  return names.map((name) => {
+    const base = baseName(name), ext = name.slice(base.length);
+    let out = name;
+    for (let n = 2; used.has(out.toLowerCase()); n++) out = `${base} (${n})${ext}`;
+    used.add(out.toLowerCase());
+    return out;
+  });
+}
+
+/** Zip files in the browser (fflate, loaded on first use), one file at a time and stored without
+ *  compression (contents are usually compressed already), so memory stays near the output size. */
 export async function zipFiles(files: OutFile[]): Promise<Blob> {
-  const { zipSync } = await import('fflate');
-  const seen = new Map<string, number>();
-  const entries: Record<string, Uint8Array> = {};
-  for (const f of files) {
-    let name = f.name;
-    const n = (seen.get(name) ?? 0) + 1;
-    seen.set(name, n);
-    if (n > 1) name = `${baseName(f.name)} (${n})${f.name.slice(baseName(f.name).length)}`;
-    entries[name] = await toBytes(f.data);
+  const { Zip, ZipPassThrough } = await import('fflate');
+  const parts: Uint8Array<ArrayBuffer>[] = [];
+  let failed: Error | null = null;
+  const zip = new Zip((err, chunk) => { if (err) failed = err; else parts.push(chunk as Uint8Array<ArrayBuffer>); });
+  const names = zipNames(files.map((f) => f.name));
+  for (const [i, f] of files.entries()) {
+    const entry = new ZipPassThrough(names[i]);
+    zip.add(entry);
+    if (f.data instanceof Blob) {
+      const reader = f.data.stream().getReader();
+      for (let r = await reader.read(); !r.done; r = await reader.read()) entry.push(r.value);
+      entry.push(new Uint8Array(0), true);
+    } else entry.push(await toBytes(f.data), true);
+    if (failed) throw failed;
   }
-  const out = zipSync(entries, { level: 0 }); // contents are usually compressed already
-  return new Blob([out as Uint8Array<ArrayBuffer>], { type: 'application/zip' });
+  zip.end();
+  if (failed) throw failed;
+  return new Blob(parts, { type: 'application/zip' });
 }
 
 /** One file downloads as itself; several download as one ZIP. */

@@ -94,7 +94,8 @@ export function runRegex(req: RegexReq): RegexRes {
 
   const pickGroup = (m: Match) => {
     if (!req.group || req.group === '0') return m.text;
-    return m.groups.find((g, k) => g.name === req.group || String(k + 1) === req.group)?.value ?? null;
+    // Duplicate named groups (one per alternative): take the one that matched.
+    return m.groups.find((g, k) => (g.name === req.group && g.value !== null) || String(k + 1) === req.group)?.value ?? null;
   };
   let extracted = matches.map(pickGroup).filter((v): v is string => v !== null);
   if (req.unique) extracted = [...new Set(extracted)];

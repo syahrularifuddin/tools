@@ -20,6 +20,9 @@
   const total = $derived(doc?.numPages ?? 0);
   const scale = $derived(fitScale(dims.width, dims.height, boxW, boxH, 'page'));
 
+  function onclear() {
+    const old = doc; doc = null; error = ''; destroy(old);
+  }
   function onopen(o: Opened) {
     const old = doc;
     doc = o.doc; page = 1; error = '';
@@ -79,7 +82,7 @@
 
 <div class="grid gap-4">
   <div class="card p-5 grid gap-4">
-    <PdfOpen {initial} {onopen} label="Slides (PDF)" />
+    <PdfOpen {initial} {onopen} {onclear} label="Slides (PDF)" />
     {#if !doc}
       <p class="text-sm text-fg-2">Open a PDF exported from your slides. Each page becomes a slide fitted to the screen. Click the right or left half, or use <span class="kbd">→</span> <span class="kbd">Space</span> and <span class="kbd">←</span>; <span class="kbd">F</span> toggles full screen. Nothing is uploaded.</p>
     {/if}

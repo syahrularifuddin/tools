@@ -2,7 +2,7 @@
   import NumberInput from '../../components/NumberInput.svelte';
   import Segmented from '../../components/Segmented.svelte';
   import Toggle from '../../components/Toggle.svelte';
-  import Field from '../../components/Field.svelte';
+  import ColorInput from '../../components/ColorInput.svelte';
   import { toolState } from '../../lib/tool-state.svelte';
   import { parseNum, fmtInt } from '../../lib/num';
   import { baseName, canvasToBlob, fmtBytes, makeCanvas } from '../../lib/files';
@@ -59,13 +59,9 @@
       {/if}
     </div>
     <div class="grid grid-cols-2 gap-3">
-      <Field label="Wave colour">
-        {#snippet children({ id })}<input {id} type="color" bind:value={s.color} class="h-11 w-20 rounded-sm border border-line-strong bg-surface p-1" />{/snippet}
-      </Field>
+      <ColorInput label="Wave colour" bind:value={s.color} />
       {#if !s.transparent}
-        <Field label="Background">
-          {#snippet children({ id })}<input {id} type="color" bind:value={s.background} class="h-11 w-20 rounded-sm border border-line-strong bg-surface p-1" />{/snippet}
-        </Field>
+        <ColorInput label="Background" bind:value={s.background} />
       {/if}
     </div>
     <Toggle label="Transparent background" bind:checked={s.transparent} />
@@ -77,6 +73,7 @@
       <p class="text-fg-2" role="status">{error}</p>
     {:else if svg && svgBlob}
       <div class="rounded-md border border-line bg-subtle p-2 overflow-hidden [&>svg]:block [&>svg]:max-w-full [&>svg]:h-auto [&>svg]:mx-auto" role="img" aria-label="Waveform preview">
+        <!-- eslint-disable-next-line no-restricted-syntax -- SVG built by waveformSvg from numbers and safeColor-checked colours -->
         {@html svg}
       </div>
       <p class="text-[13px] text-fg-2 tabular" aria-live="polite">{base}.svg · {fmtInt(o.width)} × {fmtInt(o.height)} px · {fmtBytes(svgBlob.size)}</p>

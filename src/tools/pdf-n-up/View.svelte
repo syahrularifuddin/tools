@@ -45,6 +45,9 @@
   );
   const key = $derived(JSON.stringify(s));
 
+  function onclear() {
+    stop = true; destroy(doc); doc = null; src = null; out = null; error = ''; info = '';
+  }
   async function onopen(o: Opened) {
     stop = true;
     await destroy(doc);
@@ -112,7 +115,7 @@
 
 <div class="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
   <div class="card p-5 grid gap-4">
-    <PdfOpen {initial} {onopen} />
+    <PdfOpen {initial} {onopen} {onclear} />
     {#if mode === 'nup'}
       <Segmented label="Pages per sheet" bind:value={s.n} options={NUP_COUNTS.map(String)} />
     {/if}

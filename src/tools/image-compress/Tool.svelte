@@ -7,7 +7,7 @@
   import { parseNum } from '../../lib/num';
   import { onMount } from 'svelte';
   import Batch from '../image-convert/Lazy.svelte';
-  import Range from '../image-convert/Range.svelte';
+  import Range from '../../components/Range.svelte';
   import type { OutFormat } from '../image-convert/formats';
   import { targetBytes } from './logic';
 

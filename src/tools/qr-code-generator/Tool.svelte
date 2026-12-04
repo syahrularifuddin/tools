@@ -16,11 +16,13 @@
   const s = toolState(slug, {
     mode: fixed || 'url',
     text: 'Hello from Halo Tools', url: 'https://example.com',
-    ssid: 'My Wi-Fi', wifiPass: '', security: 'WPA', hidden: false,
+    ssid: 'My Wi-Fi', security: 'WPA', hidden: false,
     first: 'Ana', last: 'Putri', org: '', title: '', phone: '', email: '', web: '', address: '', note: '',
     mailTo: '', subject: '', body: '', tel: '', sms: '',
     ecc: 'M', fg: '#000000', bg: '#ffffff', size: '1024', margin: '4',
-  });
+  }, () => { wifiPass = ''; });
+  // The Wi-Fi password lives only in this tab: never in links or storage.
+  let wifiPass = $state('');
   const mode = $derived((fixed || s.mode) as Mode);
 
   type Encode = typeof import('uqr').encode;
@@ -34,7 +36,7 @@
     switch (mode) {
       case 'text': return s.text;
       case 'url': return normalizeUrl(s.url);
-      case 'wifi': return s.ssid.trim() ? wifiPayload({ ssid: s.ssid, password: s.wifiPass, security: s.security as 'WPA', hidden: s.hidden }) : '';
+      case 'wifi': return s.ssid.trim() ? wifiPayload({ ssid: s.ssid, password: wifiPass, security: s.security as 'WPA', hidden: s.hidden }) : '';
       case 'vcard': return [s.first, s.last, s.org].some((x) => x.trim()) ? vcardPayload({ first: s.first, last: s.last, org: s.org, title: s.title, phone: s.phone, email: s.email, url: s.web, address: s.address, note: s.note }) : '';
       case 'email': return s.mailTo.trim() ? emailPayload(s.mailTo, s.subject, s.body) : '';
       case 'phone': return s.tel.trim() ? phonePayload(s.tel) : '';
@@ -57,7 +59,9 @@
 
   // Download code loads on click.
   const dl = () => import('../../lib/download');
-  function svgFile() { return qr.data ? toSvg(qr.data, { margin, fg: s.fg, bg: s.bg }) : ''; }
+  // Colours can come from a shared link: only #rrggbb reaches the SVG file.
+  const hex = (v: string, d: string) => (/^#[0-9a-f]{6}$/i.test(v) ? v : d);
+  function svgFile() { return qr.data ? toSvg(qr.data, { margin, fg: hex(s.fg, '#000000'), bg: hex(s.bg, '#ffffff') }) : ''; }
   function downloadSvg() { if (qr.data) { const svg = svgFile(); void dl().then((m) => m.downloadText(svg, 'qr-code.svg', 'image/svg+xml')); } }
   function downloadPng() {
     if (!qr.data) return;
@@ -93,7 +97,7 @@
         <TextField label="Network name (SSID)" bind:value={s.ssid} />
         <div class="grid gap-4 sm:grid-cols-2">
           <Select label="Security" bind:value={s.security} options={[{ value: 'WPA', label: 'WPA / WPA2 / WPA3' }, { value: 'WEP', label: 'WEP' }, { value: 'nopass', label: 'None (open)' }]} />
-          {#if s.security !== 'nopass'}<TextField label="Password" bind:value={s.wifiPass} />{/if}
+          {#if s.security !== 'nopass'}<TextField label="Password" bind:value={wifiPass} />{/if}
         </div>
         <Toggle label="Hidden network" bind:checked={s.hidden} />
       {:else if mode === 'vcard'}

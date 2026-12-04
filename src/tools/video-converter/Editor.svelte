@@ -45,7 +45,8 @@
       v = el;
       if (my !== gen) return;
       src = { w: v.videoWidth, h: v.videoHeight, duration: v.duration, audio: !c?.tracks.length || c.tracks.some((t) => t.kind === 'audio') };
-      if (!s.cw) { s.cw = String(v.videoWidth); s.ch = String(v.videoHeight); }
+      // A custom crop belongs to one video: start each new one from the full frame.
+      s.cx = '0'; s.cy = '0'; s.cw = String(v.videoWidth); s.ch = String(v.videoHeight);
     } catch (e) {
       if (my === gen) openError = e instanceof Error ? e.message : 'This video could not be opened.';
     } finally { if (v) release(v); }
@@ -75,7 +76,7 @@
   async function run() {
     if (!file || !p || 'error' in p) return;
     const mime = pickMime(s.format as Format, (t) => MediaRecorder.isTypeSupported(t));
-    if (!mime) { runError = 'This browser can’t record that format. Choose another one.'; return; }
+    if (!mime) { runError = "This browser can't record that format. Choose another one."; return; }
     ctrl?.abort();
     const c = (ctrl = new AbortController());
     runError = ''; out = null; progress = 0;
@@ -131,7 +132,7 @@
 
   <div class="card p-5 grid gap-4 min-w-0">
     {#if !canRecord}
-      <p class="text-sm text-danger" role="status">This browser can’t record video from a canvas (MediaRecorder or captureStream is missing). Try a current Chrome, Edge or Firefox.</p>
+      <p class="text-sm text-danger" role="status">This browser can't record video from a canvas (MediaRecorder or captureStream is missing). Try a current Chrome, Edge or Firefox.</p>
     {/if}
     {#if show('trim')}
       <div class="grid grid-cols-2 gap-3">
@@ -193,6 +194,6 @@
     {:else}
       <button type="button" class="btn btn-primary" disabled={!p || 'error' in p || !canRecord} onclick={run}>{action}</button>
     {/if}
-    <p class="text-[13px] text-fg-3">Processed in this tab with your browser’s own encoder. Nothing is uploaded.</p>
+    <p class="text-[13px] text-fg-3">Processed in this tab with your browser's own encoder. Nothing is uploaded.</p>
   </div>
 </div>

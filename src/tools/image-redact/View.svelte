@@ -1,14 +1,13 @@
 <script lang="ts">
   import FileDrop from '../../components/FileDrop.svelte';
   import Segmented from '../../components/Segmented.svelte';
-  import Field from '../../components/Field.svelte';
   import Toggle from '../../components/Toggle.svelte';
-  import Range from '../image-convert/Range.svelte';
-  import { fmtBytes } from '../../lib/files';
+  import Range from '../../components/Range.svelte';
+  import ColorInput from '../../components/ColorInput.svelte';
   import { downloadBlob } from '../../lib/download';
   import { iDownload, iPlus, iTrash, iX } from '../../lib/icons';
   import { openImage, resolveOutput, type Source } from '../image-convert/image';
-  import { ACCEPT, outName } from '../image-convert/formats';
+  import { ACCEPT, outName, type OutFormat } from '../image-convert/formats';
   import Pixels from '../image-effects/Pixels.svelte';
   import { readPixels, previewSize, encodeImg, pixelWorker, errText } from '../image-effects/canvas';
   import { hexRgb } from '../image-effects/logic';
@@ -25,9 +24,7 @@
   let k = $state(1);
   let boxes = $state<Rect[]>([]);
   let sel = $state(-1);
-  let out = $state.raw<{ blob: Blob; name: string; w: number; h: number } | null>(null);
   let error = $state('');
-  let rendering = $state(false);
   let stage = $state<HTMLDivElement>();
 
   const W = $derived(src?.width ?? 1), H = $derived(src?.height ?? 1);
@@ -37,7 +34,7 @@
 
   async function open(files: File[]) {
     const f = files[0];
-    file = f; src = null; base = null; out = null; error = ''; boxes = []; sel = -1;
+    file = f; src = null; base = null; error = ''; boxes = []; sel = -1;
     try {
       const next = await openImage(f);
       if (file !== f) { next.close(); return; }
@@ -51,25 +48,28 @@
   // svelte-ignore state_referenced_locally
   if (initial.length) open(initial);
 
-  // Full-size result (re-encoded, so metadata is dropped) shortly after the boxes stop changing.
+  // The full-size image (re-encoded, so metadata is dropped) is made only when Download is pressed.
+  let fmt = $state<OutFormat | null>(null);
+  let saving = $state(false);
   $effect(() => {
-    const sr = src, f = file, list = areas.map((b) => ({ ...b })), o = { ...opts, color: [...opts.color] as Opts['color'] };
-    if (!sr || !f || !list.length) { rendering = false; return; }
-    rendering = true;
-    let live = true;
-    const t = setTimeout(async () => {
-      try {
-        const { fmt } = await resolveOutput(sr, { format: 'same', quality: 0.92 });
-        const r = await runFull({ kind: 'redact', img: readPixels(sr, sr.width, sr.height), boxes: list, opts: o, k: 1 });
-        const blob = await encodeImg(r, fmt);
-        if (live) out = { blob, name: outName(f.name, fmt, suffix), w: r.width, h: r.height };
-      } catch (e) {
-        if (live && !(e instanceof Error && e.message === 'superseded')) error = errText(e, 'Saving the image failed.');
-      }
-      if (live) rendering = false;
-    }, 300);
-    return () => { live = false; clearTimeout(t); };
+    const sr = src;
+    fmt = null;
+    if (sr) resolveOutput(sr, { format: 'same', quality: 0.92 }).then((r) => { if (src === sr) fmt = r.fmt; }, () => {});
   });
+  const name = $derived(file && fmt ? outName(file.name, fmt, suffix) : '');
+  async function save() {
+    const sr = src, f = fmt, n = name, list = areas.map((b) => ({ ...b })), o = { ...opts, color: [...opts.color] as Opts['color'] };
+    if (!sr || !f || !list.length || saving) return;
+    saving = true; error = '';
+    try {
+      const img = readPixels(sr, sr.width, sr.height);
+      const r = await runFull({ kind: 'redact', img, boxes: list, opts: o, k: 1 }, [img.data.buffer]);
+      downloadBlob(await encodeImg(r, f), n);
+    } catch (e) {
+      if (src === sr) error = errText(e, 'Saving the image failed.');
+    }
+    saving = false;
+  }
 
   function add() { boxes.push(newBox(W, H, boxes.length)); sel = boxes.length - 1; }
   function remove(i: number) { boxes.splice(i, 1); sel = -1; }
@@ -155,11 +155,7 @@
     <div class="card p-5 grid gap-4">
       <Segmented label="Cover with" bind:value={s.mode} options={[{ value: 'solid', label: 'Solid' }, { value: 'pixelate', label: 'Pixelate' }, { value: 'blur', label: 'Blur' }]} />
       {#if s.mode === 'solid'}
-        <Field label="Fill colour">
-          {#snippet children({ id, describedby })}
-            <input {id} type="color" bind:value={s.color} aria-describedby={describedby} class="h-11 w-20 rounded-sm border border-line-strong bg-surface p-1 cursor-pointer" />
-          {/snippet}
-        </Field>
+        <ColorInput label="Fill colour" bind:value={s.color} />
       {:else}
         <Range label="Blocks across" bind:value={s.blocks} min={1} max={12} hint="Cells across each box's shorter side (never smaller than 8 px). Fewer hides more. For text, Solid is safest." />
       {/if}
@@ -184,16 +180,15 @@
       {/if}
     </div>
 
-    {#if out && file && ready}
-      {@const o = out}
+    {#if src && name && ready}
       <div class="rounded-lg border border-primary/20 bg-tint p-4 grid gap-1" aria-live="polite">
-        <p class="text-[13px] font-medium text-fg-2 break-all">{o.name}</p>
-        <p class="text-2xl font-bold text-primary tabular">{s.whole ? 'Whole image' : `${boxes.length} ${boxes.length === 1 ? 'area' : 'areas'}`}<span class="ml-2 text-base font-semibold text-fg-2">· {fmtBytes(o.blob.size)}</span></p>
-        <p class="text-[13px] text-fg-2">{o.w} × {o.h} · metadata removed{rendering ? ' · updating…' : ''}</p>
-        <div class="mt-2"><button type="button" class="btn btn-primary btn-sm" disabled={rendering} onclick={() => downloadBlob(o.blob, o.name)}><span class="text-[16px] flex" aria-hidden="true">{@html iDownload}</span>Download</button></div>
+        <p class="text-[13px] font-medium text-fg-2 break-all">{name}</p>
+        <p class="text-2xl font-bold text-primary tabular">{s.whole ? 'Whole image' : `${boxes.length} ${boxes.length === 1 ? 'area' : 'areas'}`}</p>
+        <p class="text-[13px] text-fg-2">{src.width} × {src.height} · metadata removed{saving ? ' · saving…' : ''}</p>
+        <div class="mt-2"><button type="button" class="btn btn-primary btn-sm" disabled={saving} onclick={save}><span class="text-[16px] flex" aria-hidden="true">{@html iDownload}</span>Download</button></div>
       </div>
     {:else if src}
-      <div class="card p-5 text-fg-2" role="status">{ready ? 'Making the redacted image…' : 'Draw a box over what you want to hide, or press Add box.'}</div>
+      <div class="card p-5 text-fg-2" role="status">{ready ? 'Opening…' : 'Draw a box over what you want to hide, or press Add box.'}</div>
     {/if}
   </div>
 </div>

@@ -29,10 +29,19 @@ export function keyFamily(a: Alg): string {
 /** A random HMAC secret as long as the hash output (RFC 7518 §3.2 minimum), Base64url. */
 export const randomSecret = (a: Alg) => toBase64(randomBytes(Number(a.slice(2)) / 8), true);
 
+export const NO_ED25519 = "This browser can't make Ed25519 keys. Use a recent Chrome, Firefox or Safari, or pick another algorithm.";
+
 export async function generateKeyPair(a: Alg): Promise<{ privatePem: string; publicPem: string }> {
   const { importAlg } = cryptoParams(a);
   const params = keyFamily(a) === 'rsa' ? { ...importAlg, modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]) } : importAlg;
-  const k = (await crypto.subtle.generateKey(params as RsaHashedKeyGenParams, true, ['sign', 'verify'])) as CryptoKeyPair;
+  let k: CryptoKeyPair;
+  try {
+    k = (await crypto.subtle.generateKey(params as RsaHashedKeyGenParams, true, ['sign', 'verify'])) as CryptoKeyPair;
+  } catch (e) {
+    // Older browsers have no Ed25519 in Web Crypto (NotSupportedError or similar).
+    if (keyFamily(a) === 'ed25519') throw new Error(NO_ED25519);
+    throw e;
+  }
   return {
     privatePem: derToPem(new Uint8Array(await crypto.subtle.exportKey('pkcs8', k.privateKey)), 'PRIVATE KEY'),
     publicPem: derToPem(new Uint8Array(await crypto.subtle.exportKey('spki', k.publicKey)), 'PUBLIC KEY'),

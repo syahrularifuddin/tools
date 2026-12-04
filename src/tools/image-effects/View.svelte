@@ -1,13 +1,12 @@
 <script lang="ts">
   import FileDrop from '../../components/FileDrop.svelte';
   import Select from '../../components/Select.svelte';
-  import Field from '../../components/Field.svelte';
-  import Range from '../image-convert/Range.svelte';
-  import { fmtBytes } from '../../lib/files';
+  import Range from '../../components/Range.svelte';
+  import ColorInput from '../../components/ColorInput.svelte';
   import { downloadBlob } from '../../lib/download';
   import { iDownload } from '../../lib/icons';
   import { openImage, resolveOutput, type Source } from '../image-convert/image';
-  import { ACCEPT, outName } from '../image-convert/formats';
+  import { ACCEPT, outName, type OutFormat } from '../image-convert/formats';
   import { EFFECTS, specOf, paramsOf, suffixOf, type EffectState } from './effects';
   import Pixels from './Pixels.svelte';
   import { readPixels, previewSize, encodeImg, pixelWorker, errText } from './canvas';
@@ -21,9 +20,7 @@
   let base = $state.raw<Img | null>(null);
   let k = $state(1);
   let shown = $state.raw<Img | null>(null);
-  let out = $state.raw<{ blob: Blob; name: string; w: number; h: number } | null>(null);
   let error = $state('');
-  let rendering = $state(false);
   let original = $state(false);
 
   // svelte-ignore state_referenced_locally
@@ -35,7 +32,7 @@
 
   async function open(files: File[]) {
     const f = files[0];
-    file = f; src = null; base = null; shown = null; out = null; error = '';
+    file = f; src = null; base = null; shown = null; error = '';
     try {
       const next = await openImage(f);
       if (file !== f) { next.close(); return; }
@@ -58,25 +55,28 @@
     });
   });
 
-  // Full-size result shortly after the options stop changing.
+  // The full-size image is made only when Download is pressed: edits stay light on big photos.
+  let fmt = $state<OutFormat | null>(null);
+  let saving = $state(false);
   $effect(() => {
-    const sr = src, f = file, req = { id, params, strength }, suffix = suffixOf(s, id);
-    if (!sr || !f) return;
-    rendering = true;
-    let live = true;
-    const t = setTimeout(async () => {
-      try {
-        const { fmt } = await resolveOutput(sr, { format: 'same', quality: 0.92 });
-        const r = await runFull({ kind: 'effect', img: readPixels(sr, sr.width, sr.height), ...req, k: 1 });
-        const blob = await encodeImg(r, fmt);
-        if (live) out = { blob, name: outName(f.name, fmt, suffix), w: r.width, h: r.height };
-      } catch (e) {
-        if (live && !(e instanceof Error && e.message === 'superseded')) error = errText(e, 'Saving the full-size image failed.');
-      }
-      if (live) rendering = false;
-    }, 400);
-    return () => { live = false; clearTimeout(t); };
+    const sr = src;
+    fmt = null;
+    if (sr) resolveOutput(sr, { format: 'same', quality: 0.92 }).then((r) => { if (src === sr) fmt = r.fmt; }, () => {});
   });
+  const name = $derived(file && fmt ? outName(file.name, fmt, suffixOf(s, id)) : '');
+  async function save() {
+    const sr = src, f = fmt, n = name;
+    if (!sr || !f || saving) return;
+    saving = true; error = '';
+    try {
+      const img = readPixels(sr, sr.width, sr.height);
+      const r = await runFull({ kind: 'effect', img, id, params, strength, k: 1 }, [img.data.buffer]);
+      downloadBlob(await encodeImg(r, f), n);
+    } catch (e) {
+      if (src === sr) error = errText(e, 'Saving the full-size image failed.');
+    }
+    saving = false;
+  }
 
   const key = (p: string) => `${id}_${p}`;
   const num = (p: string) => Number(s[key(p)]);
@@ -114,15 +114,7 @@
         {#if p.kind === 'select'}
           <Select label={p.label} hint={p.hint} options={p.options} bind:value={() => str(p.key), (v) => (s[key(p.key)] = v)} />
         {:else if p.kind === 'color'}
-          <Field label={p.label} hint={p.hint}>
-            {#snippet children({ id: fid, describedby })}
-              <div class="flex items-center gap-3">
-                <input id={fid} type="color" aria-describedby={describedby} bind:value={() => str(p.key), (v) => (s[key(p.key)] = v)}
-                  class="h-11 w-20 rounded-sm border border-line-strong bg-surface p-1 cursor-pointer" />
-                <span class="tabular text-sm text-fg-2">{str(p.key)}</span>
-              </div>
-            {/snippet}
-          </Field>
+          <ColorInput label={p.label} hint={p.hint} bind:value={() => str(p.key), (v) => (s[key(p.key)] = v)} />
         {:else}
           <Range label={p.label} hint={p.hint} min={p.min} max={p.max} step={p.step ?? 1} suffix={p.suffix ?? ''}
             bind:value={() => num(p.key), (v) => (s[key(p.key)] = v)} />
@@ -131,16 +123,13 @@
       <Range label="Strength" bind:value={s.strength} min={0} max={100} suffix=" %" hint="Blend with the original: 100 % is the full effect." />
     </div>
 
-    {#if out && file}
-      {@const o = out}
+    {#if src && name}
       <div class="rounded-lg border border-primary/20 bg-tint p-4 grid gap-1" aria-live="polite">
-        <p class="text-[13px] font-medium text-fg-2 break-all">{o.name}</p>
-        <p class="text-2xl font-bold text-primary tabular">{o.w} × {o.h}<span class="ml-2 text-base font-semibold text-fg-2">· {fmtBytes(o.blob.size)}</span></p>
-        <p class="text-[13px] text-fg-2">Full size{rendering ? ' · updating…' : ''}</p>
-        <div class="mt-2"><button type="button" class="btn btn-primary btn-sm" onclick={() => downloadBlob(o.blob, o.name)}><span class="text-[16px] flex" aria-hidden="true">{@html iDownload}</span>Download</button></div>
+        <p class="text-[13px] font-medium text-fg-2 break-all">{name}</p>
+        <p class="text-2xl font-bold text-primary tabular">{src.width} × {src.height}</p>
+        <p class="text-[13px] text-fg-2">Full size{saving ? ' · saving…' : ''}</p>
+        <div class="mt-2"><button type="button" class="btn btn-primary btn-sm" disabled={saving} onclick={save}><span class="text-[16px] flex" aria-hidden="true">{@html iDownload}</span>Download</button></div>
       </div>
-    {:else if src}
-      <div class="card p-5 text-fg-2" role="status">Making the full-size image…</div>
     {/if}
   </div>
 </div>

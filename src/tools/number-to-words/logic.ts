@@ -84,7 +84,7 @@ export function ordinal(words: string): string {
 
 export function toWords(p: Parsed, lang: Lang, opts: { ordinal?: boolean } = {}): string {
   let w = intWords(p.int, lang);
-  if (opts.ordinal && lang === 'en' && !p.frac) w = ordinal(w);
+  if (opts.ordinal && lang === 'en' && !/[1-9]/.test(p.frac)) w = ordinal(w); // "1.0" is first
   const frac = p.frac.replace(/0+$/, '');
   if (frac) w += ` ${lang === 'en' ? 'point' : 'koma'} ${digitWords(frac, lang)}`;
   return (p.neg ? 'minus ' : '') + w;

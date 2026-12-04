@@ -1,11 +1,8 @@
 // JSON core shared by the B4 tools: a strict parser with line:column errors, key order kept
 // (objects are Maps), and numbers that a double can't hold kept as their original text.
 
-/** A number whose digits a JavaScript double would change (e.g. 12345678901234567890). */
-export class BigNum {
-  constructor(public raw: string) {}
-  toString() { return this.raw; }
-}
+import { BigNum, toNumber } from './number';
+export { BigNum, toNumber };
 export type JObj = Map<string, Json>;
 export type Json = null | boolean | number | string | BigNum | bigint | Json[] | JObj;
 
@@ -41,15 +38,6 @@ function describe(ch: string | undefined): string {
   return `'${String.fromCodePoint(cp)}'`;
 }
 
-const digitsOf = (s: string) => s.replace(/^-/, '').replace(/[eE].*$/, '').replace('.', '').replace(/^0+/, '').replace(/0+$/, '');
-
-/** Number from JSON text, or BigNum when a double would not keep the digits. */
-export function toNumber(raw: string): number | BigNum {
-  const n = Number(raw);
-  if (!Number.isFinite(n)) return new BigNum(raw);
-  if (raw.length > 15 && digitsOf(raw) !== digitsOf(String(Math.abs(n)).replace(/e.*$/, ''))) return new BigNum(raw);
-  return n;
-}
 
 const NUM = /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/y;
 

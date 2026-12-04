@@ -1,10 +1,20 @@
-import { fromWallMs, wallAt, wallMs, zonedToUtc } from '../date-difference/dates';
+import { fromWallMs, toDays, wallAt, wallMs, zonedToUtc } from '../date-difference/dates';
 import { addMonths, diffCalendar, type Ymdiff } from '../date-difference/calendar';
 
-/** Exact calendar breakdown between now and a target, read as wall clocks in `tz`. */
+/**
+ * Exact calendar breakdown between now and a target, read as wall clocks in `tz`. In the repeated
+ * hour after a DST fall-back the wall clocks can run the other way from real time; then (always
+ * under an hour apart) the real elapsed time is used, so "ago" / "from now" stays right.
+ */
 export function breakdown(nowMs: number, targetMs: number, tz: string): Ymdiff {
-  return diffCalendar(wallAt(tz, nowMs), wallAt(tz, targetMs));
+  const a = wallAt(tz, nowMs), b = wallAt(tz, targetMs);
+  if (Math.sign(wallMs(b) - wallMs(a)) !== Math.sign(targetMs - nowMs)) return diffCalendar(wallAt('UTC', nowMs), wallAt('UTC', targetMs));
+  return diffCalendar(a, b);
 }
+
+/** Calendar days from now's date to the target's date in `tz` (1 = tomorrow). */
+export const calendarDays = (nowMs: number, targetMs: number, tz: string): number =>
+  toDays(wallAt(tz, targetMs)) - toDays(wallAt(tz, nowMs));
 
 export type AddUnit = 'seconds' | 'minutes' | 'hours' | 'days' | 'weeks' | 'months' | 'years';
 export const ADD_UNITS: AddUnit[] = ['seconds', 'minutes', 'hours', 'days', 'weeks', 'months', 'years'];

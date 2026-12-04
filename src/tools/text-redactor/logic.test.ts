@@ -23,6 +23,11 @@ describe('detectors', () => {
   it('email with the default style', () => {
     expect(run('Mail ana@example.com now', all, [], 'redacted')).toBe('Mail [REDACTED] now');
   });
+  it('a long run with no @ stays linear', () => {
+    const t = performance.now();
+    findMatches('a.'.repeat(20000), ['email']);
+    expect(performance.now() - t).toBeLessThan(200);
+  });
   it('unicode email and surrounding text', () => {
     expect(run('Kirim ke budi.s@contoh.co.id ya')).toBe('Kirim ke [EMAIL] ya');
   });

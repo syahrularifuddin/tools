@@ -40,10 +40,12 @@
     const n = parseNum(v);
     return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d;
   };
+  // Colours can come from a shared link: only #rrggbb reaches the SVG markup.
+  const hex = (v: string, d: string) => (/^#[0-9a-f]{6}$/i.test(v) ? v : d);
   const r = $derived(valid ? prepare(format, s.text) : { data: '', error: 'Choose a format.' });
   const opts = $derived({
     format, width: clampNum(s.width, 1, 6, 2), height: clampNum(s.height, 10, 300, 100), margin: clampNum(s.margin, 0, 60, 10),
-    displayValue: s.showText, lineColor: s.fg, background: s.bg, fontSize: 18, textMargin: 2,
+    displayValue: s.showText, lineColor: hex(s.fg, '#000000'), background: hex(s.bg, '#ffffff'), fontSize: 18, textMargin: 2,
   });
   const sizeError = $derived({
     width: !(parseNum(s.width) >= 1 && parseNum(s.width) <= 6) ? 'Between 1 and 6' : '',
@@ -94,6 +96,7 @@
     <div class="card p-5 grid gap-4">
       <div class="min-h-40 rounded-md bg-subtle grid place-items-center p-4 overflow-x-auto" aria-live="polite">
         {#if svg}
+          <!-- eslint-disable-next-line no-restricted-syntax -- JsBarcode SVG: value escaped as text, colours checked by hex() -->
           <div role="img" aria-label="{formats.find((f) => f.value === format)?.label} barcode for {r.data}" class="max-w-full [&>svg]:max-w-full [&>svg]:h-auto">{@html svg}</div>
         {:else}
           <p class="text-center text-sm text-fg-2">{loadError || r.error || 'Preparing…'}</p>

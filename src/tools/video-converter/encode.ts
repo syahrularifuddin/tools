@@ -26,17 +26,21 @@ export async function reencode(file: Blob, job: Job, onProgress: (fraction: numb
   let ac: AudioContext | null = null;
   let timer = 0;
   try {
+    // Cancelling (or opening another file) during setup must stop here, before anything records.
+    signal.throwIfAborted();
     if (job.withAudio && !p.mute) {
       ac = new AudioContext();
       const dest = ac.createMediaStreamDestination();
       ac.createMediaElementSource(v).connect(dest); // the graph never reaches the speakers
       v.muted = false;
       await ac.resume();
+      signal.throwIfAborted();
       dest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
     }
     v.playbackRate = p.speed;
     v.preservesPitch = true;
     await seek(v, p.start);
+    signal.throwIfAborted();
     draw();
 
     const rec = new MediaRecorder(stream, { mimeType: job.mime, videoBitsPerSecond: p.video, ...(p.audio ? { audioBitsPerSecond: p.audio } : {}) });

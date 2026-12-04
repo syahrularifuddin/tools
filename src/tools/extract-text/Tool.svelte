@@ -19,6 +19,7 @@
   const kind = $derived(kinds.find((k) => k.id === (fixed || s.kind)) ?? kinds[0]);
   const r = $derived(extract(s.text, kind.id, { unique: s.unique, sort: s.sort }));
   const joined = $derived(r.items.join('\n'));
+  const SHOW = 1000; // a CopyButton per row: rendering 100k+ rows freezes the page
   const noun = (n: number) => (n === 1 ? kind.one : kind.label.toLowerCase().replace(/^url/, 'URL'));
 </script>
 
@@ -47,7 +48,7 @@
         </div>
         <div class="max-h-[28rem] overflow-auto" tabindex="0" role="region" aria-label="{kind.label} found">
         <ol class="divide-y divide-line text-sm">
-          {#each r.items as item, i (i)}
+          {#each r.items.slice(0, SHOW) as item, i (i)}
             <li class="flex items-center gap-3 px-4 py-1.5">
               <span class="w-8 shrink-0 text-fg-3 tabular text-right">{i + 1}</span>
               <span class="flex-1 min-w-0 font-mono [overflow-wrap:anywhere]">{item}</span>
@@ -55,6 +56,7 @@
             </li>
           {/each}
         </ol>
+        {#if r.items.length > SHOW}<p class="px-4 py-2.5 border-t border-line text-sm text-fg-2">{fmt(r.items.length - SHOW)} more not shown. Use Copy all or Download to get every one.</p>{/if}
         </div>
       </section>
     {:else}

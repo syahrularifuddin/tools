@@ -4,7 +4,7 @@
   import Segmented from '../../components/Segmented.svelte';
   import ResultCard from '../../components/ResultCard.svelte';
   import DataTable from '../../components/DataTable.svelte';
-  import Range from '../image-convert/Range.svelte';
+  import Range from '../../components/Range.svelte';
   import { toolState } from '../../lib/tool-state.svelte';
   import { parseNum, fmtPercent } from '../../lib/num';
   import { makeCanvas } from '../../lib/files';
@@ -34,6 +34,13 @@
     const side = { doc: o.doc, name: o.file.name };
     if (which === 'A') A = side; else B = side;
     s.page = '1'; error = '';
+    destroy(old?.doc);
+  }
+
+  function drop(which: 'A' | 'B') {
+    const old = which === 'A' ? A : B;
+    if (which === 'A') A = null; else B = null;
+    runSeq++; error = '';
     destroy(old?.doc);
   }
 
@@ -126,8 +133,8 @@
 
 <div class="grid gap-6">
   <div class="card p-5 grid gap-4 md:grid-cols-2">
-    <PdfOpen {initial} label="First PDF" onopen={(o) => take('A', o)} compact />
-    <PdfOpen label="Second PDF" onopen={(o) => take('B', o)} compact />
+    <PdfOpen {initial} label="First PDF" onopen={(o) => take('A', o)} onclear={() => drop('A')} compact />
+    <PdfOpen label="Second PDF" onopen={(o) => take('B', o)} onclear={() => drop('B')} compact />
     {#if !A || !B}
       <p class="text-sm text-fg-2 md:col-span-2">Open two versions of a document. Every page is drawn in this tab and compared pixel by pixel; you get a difference score per page, and can view them side by side, overlaid, or with the changes in red. Nothing is uploaded.</p>
     {/if}

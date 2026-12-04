@@ -1,10 +1,10 @@
 <script lang="ts">
   import Segmented from '../../components/Segmented.svelte';
-  import Field from '../../components/Field.svelte';
   import { toolState } from '../../lib/tool-state.svelte';
   import { onMount } from 'svelte';
   import Batch from './Lazy.svelte';
-  import Range from './Range.svelte';
+  import Range from '../../components/Range.svelte';
+  import ColorInput from '../../components/ColorInput.svelte';
     import { LOSSY, FORMAT_NAMES, type InFormat, type OutFormat } from './formats';
 
   let { slug, from = '', to = 'webp', batch = false }: { slug: string; from?: string; to?: string; batch?: boolean } = $props();
@@ -39,11 +39,7 @@
       <p class="hint">PNG is lossless: every pixel is kept, transparency too.</p>
     {/if}
     {#if fmt === 'jpeg'}
-      <Field label="Background" hint="JPEG has no transparency; see-through areas get this colour.">
-        {#snippet children({ id, describedby })}
-          <input {id} type="color" bind:value={s.background} aria-describedby={describedby} class="h-11 w-20 rounded-sm border border-line-strong bg-surface p-1" />
-        {/snippet}
-      </Field>
+      <ColorInput label="Background" hint="JPEG has no transparency; see-through areas get this colour." bind:value={s.background} />
     {/if}
     {#if fmt === 'avif' || (s.format === 'avif' && !avif)}
       <p class="hint">AVIF saving depends on your browser.</p>

@@ -17,6 +17,17 @@ export function algoForLength(hexLength: number): Algo | null {
   return ALGOS.find((a) => HEX_LENGTH[a] === hexLength) ?? null;
 }
 
+/**
+ * Compare a normalised expected checksum with the file's hex digest. Returns the other algorithm
+ * when the expected value has that algorithm's length, so the page asks to switch instead of saying "no match".
+ */
+export function compareChecksum(expected: string, hex: string, algo: Algo): 'match' | 'differs' | Algo | null {
+  if (!expected) return null;
+  if (expected === hex) return 'match';
+  const other = algoForLength(expected.length);
+  return other && other !== algo ? other : 'differs';
+}
+
 /** "273 B", "4.20 MB": decimal units like lib/files fmtBytes, without pulling that shared chunk into the page. */
 export function fmtSize(n: number): string {
   if (!Number.isFinite(n) || n < 0) return '—';

@@ -58,7 +58,7 @@
       <ul class="flex flex-wrap gap-2" aria-label="Redacted items by type">
         {#each KINDS as k (k)}
           {#if c[k] || (k !== 'custom' && s[k]) || (k === 'custom' && custom.length)}
-            <li class="chip">{NAMES[k][1]} {c[k]}</li>
+            <li class="badge">{NAMES[k][1]} {c[k]}</li>
           {/if}
         {/each}
       </ul>

@@ -9,9 +9,10 @@ describe('alphabet', () => {
     expect(alphabet('hex').join('')).toBe('0123456789abcdef');
     expect(alphabet('digits').length).toBe(10);
   });
-  it('dedupes a custom alphabet by code point', () => {
+  it('dedupes a custom alphabet by visible character', () => {
     expect(alphabet('custom', 'aabbc')).toEqual(['a', 'b', 'c']);
     expect(alphabet('custom', '😀😀x')).toEqual(['😀', 'x']);
+    expect(alphabet('custom', '👍🏽👍x👍🏽🇮🇩')).toEqual(['👍🏽', '👍', 'x', '🇮🇩']);
   });
 });
 

@@ -1,6 +1,7 @@
 // CSV core: RFC 4180 parsing with delimiter/quote detection, JSON records, column typing,
 // profiling, cleaning/reshaping operations, validation and writers. Pure functions only.
 // Shared by csv-to-sql (and its presets) and the chart in this folder.
+import { BigNum, isObj, parseJson, stringify, toNumber, type JObj, type Json } from '../json-studio/logic';
 
 export interface Issue { line: number; row?: number; col?: number; message: string }
 export interface Parsed { rows: string[][]; lines: number[]; issues: Issue[] }
@@ -22,13 +23,15 @@ export function parseDelimited(text: string, delimiter = ',', quote = '"', onPro
   const rows: string[][] = [], lines: number[] = [], issues: Issue[] = [];
   let i = text.charCodeAt(0) === 0xfeff ? 1 : 0;
   let row: string[] = [];
+  let quoted = false; // last field was quoted: a row holding just "" is a real row
   let line = 1, rowLine = 1, next = 1 << 20;
   const issue = (message: string) => { if (issues.length < 1000) issues.push({ line: rowLine, row: rows.length + 1, col: row.length + 1, message }); };
   const countNl = (a: number, b: number) => { let c = 0; for (let k = text.indexOf('\n', a); k !== -1 && k < b; k = text.indexOf('\n', k + 1)) c++; return c; };
 
   while (i < n) {
     let val: string;
-    if (text.charCodeAt(i) === Q) {
+    quoted = text.charCodeAt(i) === Q;
+    if (quoted) {
       const open = line;
       let start = i + 1, j = start;
       val = '';
@@ -73,14 +76,14 @@ export function parseDelimited(text: string, delimiter = ',', quote = '"', onPro
       continue;
     }
     i += c === 13 && text.charCodeAt(i + 1) === 10 ? 2 : 1;
-    if (row.length > 1 || row[0] !== '') { rows.push(row); lines.push(rowLine); }
+    if (row.length > 1 || row[0] !== '' || quoted) { rows.push(row); lines.push(rowLine); }
     row = [];
     line++;
     rowLine = line;
     if (rows.length >= MAX_ROWS) { issues.push({ line, message: `Stopped after ${MAX_ROWS.toLocaleString('en')} rows` }); return { rows, lines, issues }; }
     if (onProgress && i > next) { onProgress(i / n); next = i + (1 << 20); }
   }
-  if (row.length > 1 || (row.length === 1 && row[0] !== '')) { rows.push(row); lines.push(rowLine); }
+  if (row.length > 1 || (row.length === 1 && (row[0] !== '' || quoted))) { rows.push(row); lines.push(rowLine); }
   return { rows, lines, issues };
 }
 
@@ -134,59 +137,44 @@ export function toTable(p: { rows: string[][] }, header: boolean): Table {
 
 export class InputError extends Error {}
 
-/** "Unexpected token … at position 41" → line/column, for a precise JSON error. */
-export function jsonError(text: string, e: unknown): string {
-  const msg = e instanceof Error ? e.message : String(e);
-  const lc = /line (\d+) column (\d+)/.exec(msg);
-  if (lc) return `Invalid JSON at line ${lc[1]}, column ${lc[2]}`;
-  const pos = /position (\d+)/.exec(msg);
-  if (pos) {
-    const before = text.slice(0, Number(pos[1])).split('\n');
-    return `Invalid JSON at line ${before.length}, column ${before[before.length - 1].length + 1}`;
-  }
-  return 'Invalid JSON: the text ends too early or is not JSON';
-}
-
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
-
 /** The records in a JSON document: the top array, or the first array of objects found inside an object, or the object itself. */
-export function findRecords(data: unknown): { records: unknown[]; path: string } {
+export function findRecords(data: Json): { records: Json[]; path: string } {
   if (Array.isArray(data)) return { records: data, path: '' };
-  if (isRecord(data)) {
-    const queue: [Record<string, unknown>, string][] = [[data, '']];
+  if (isObj(data)) {
+    const queue: [JObj, string][] = [[data, '']];
     for (let q = 0; q < queue.length && q < 200; q++) {
       const [obj, at] = queue[q];
-      for (const [k, v] of Object.entries(obj)) {
+      for (const [k, v] of obj) {
         const p = at ? `${at}.${k}` : k;
-        if (Array.isArray(v) && v.length && v.every(isRecord)) return { records: v, path: p };
-        if (isRecord(v)) queue.push([v, p]);
+        if (Array.isArray(v) && v.length && v.every(isObj)) return { records: v, path: p };
+        if (isObj(v)) queue.push([v, p]);
       }
     }
-    return { records: [data], path: '' };
   }
   return { records: [data], path: '' };
 }
 
-const cellOf = (v: unknown): string =>
-  v === null || v === undefined ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v);
+// Numbers a double would round (20-digit IDs) are BigNum and keep their digits.
+const cellOf = (v: Json): string =>
+  v === null ? '' : typeof v === 'string' ? v : Array.isArray(v) || isObj(v) ? stringify(v, '') : String(v);
 
 /** Flatten nested objects into dot keys; arrays stay as JSON text. */
-function flatten(obj: Record<string, unknown>, prefix: string, out: Map<string, string>) {
-  for (const [k, v] of Object.entries(obj)) {
+function flatten(obj: JObj, prefix: string, out: Map<string, string>) {
+  for (const [k, v] of obj) {
     const key = prefix ? `${prefix}.${k}` : k;
-    if (isRecord(v) && Object.keys(v).length) flatten(v, key, out);
+    if (isObj(v) && v.size) flatten(v, key, out);
     else out.set(key, cellOf(v));
   }
 }
 
 export function jsonToTable(text: string): Table & { path: string } {
-  let data: unknown;
-  try { data = JSON.parse(text.replace(/^﻿/, '')); } catch (e) { throw new InputError(jsonError(text, e)); }
-  const { records, path } = findRecords(data);
+  const r = parseJson(text);
+  if (!r.ok) throw new InputError(`Invalid JSON at line ${r.error.line}, column ${r.error.col}: ${r.error.message}`);
+  const { records, path } = findRecords(r.value);
   const cols = new Map<string, number>();
-  const flat = records.map((r) => {
+  const flat = records.map((rec) => {
     const m = new Map<string, string>();
-    if (isRecord(r)) flatten(r, '', m); else m.set('value', cellOf(r));
+    if (isObj(rec)) flatten(rec, '', m); else m.set('value', cellOf(rec));
     for (const k of m.keys()) if (!cols.has(k)) cols.set(k, cols.size);
     return m;
   });
@@ -514,7 +502,7 @@ export function writeDelimited(t: Table, o: DelimOpts): string {
 
 export function typedValue(v: string, t: CellType): string | number | boolean | null {
   if (v === '') return null;
-  if (isNumeric(t)) return Number(v);
+  if (isNumeric(t)) { const n = toNumber(v); return n instanceof BigNum ? v : n; } // kept as text when a double would change the digits
   if (t === 'boolean') return /^(true|yes)$/i.test(v);
   return v;
 }

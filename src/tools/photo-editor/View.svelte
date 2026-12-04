@@ -5,9 +5,8 @@
   import Tabs from '../../components/Tabs.svelte';
   import Toggle from '../../components/Toggle.svelte';
   import TextField from '../../components/TextField.svelte';
-  import Field from '../../components/Field.svelte';
-  import Range from '../image-convert/Range.svelte';
-  import { fmtBytes } from '../../lib/files';
+  import Range from '../../components/Range.svelte';
+  import ColorInput from '../../components/ColorInput.svelte';
   import { downloadBlob } from '../../lib/download';
   import { latestWorker } from '../../lib/worker';
   import { iDownload, iTrash, iX } from '../../lib/icons';
@@ -16,7 +15,7 @@
   import { previewSize, toImageData, errText } from '../image-effects/canvas';
   import { EFFECTS, specOf, type Params } from '../image-effects/effects';
   import type { Img, Rect } from '../image-effects/ops';
-  import { parseRatio } from '../image-transform/logic';
+  import { parseRatio, outputSize } from '../image-transform/logic';
   import { HANDLES, dragRect, fitRatio, type Handle } from '../image-crop/logic';
   import {
     ADJUST, blankDoc, oriented, toSource, rotateDoc, flipDoc, bbox, hitTest, moveObj, resizeObj, shapeAt, pixelSteps,
@@ -41,8 +40,6 @@
   let selId = $state<number | null>(null);
   let error = $state('');
   let shown = $state.raw<{ img: Img; view: Rect } | null>(null);
-  let out = $state.raw<{ blob: Blob; name: string; w: number; h: number } | null>(null);
-  let rendering = $state(false);
   let stage = $state<HTMLDivElement>();
   let canvas = $state<HTMLCanvasElement>();
   let nextId = 1;
@@ -60,7 +57,7 @@
 
   async function open(files: File[]) {
     const f = files[0];
-    file = f; src = null; shown = null; out = null; error = ''; draft = null; selId = null;
+    file = f; src = null; shown = null; error = ''; draft = null; selId = null;
     h = history(blankDoc());
     try {
       const next = await openImage(f);
@@ -110,32 +107,35 @@
     drawObjects(ctx, objs, sh.img.width / sh.view.w, sh.view.x, sh.view.y);
   });
 
-  // Full-size export shortly after the document stops changing.
-  $effect(() => {
-    const sr = src, f = file, d = h.present, choice = s.format, q = Number(s.quality);
-    if (!sr || !f) return;
-    rendering = true;
-    let live = true;
-    const t = setTimeout(async () => {
-      let cv: HTMLCanvasElement | null = null;
-      try {
-        const fmt = exportFormat(choice, sr.format);
-        const o = oriented(sr.width, sr.height, d.rot), c = d.crop ?? { x: 0, y: 0, w: o.w, h: o.h };
-        const sc = toSource(c, sr.width, sr.height, d);
-        cv = render(sr, { crop: sc, width: sc.w, height: sc.h, rotate: d.rot, flipH: d.flipH, flipV: d.flipV, background: fmt === 'jpeg' ? '#ffffff' : null });
-        const ctx = cv.getContext('2d')!, steps = pixelSteps(d);
-        if (steps.length) ctx.putImageData(toImageData(await runFull({ img: ctx.getImageData(0, 0, cv.width, cv.height), crop: null, steps, k: 1 })), 0, 0);
-        drawObjects(ctx, d.objects, 1, c.x, c.y);
-        const [w, hh] = [cv.width, cv.height];
-        const blob = await encode(cv, fmt, Math.min(100, Math.max(1, q || 90)) / 100);
-        if (live) { out = { blob, name: outName(f.name, fmt, '-edited'), w, h: hh }; error = ''; }
-      } catch (e) {
-        if (live && !(e instanceof Error && e.message === 'superseded')) error = errText(e, 'Saving the full-size image failed.');
-      } finally { if (cv) cv.width = 0; }
-      if (live) rendering = false;
-    }, 500);
-    return () => { live = false; clearTimeout(t); };
+  // The full-size image is made only when Download is pressed: edits stay light on big photos.
+  let saving = $state(false);
+  const fmt = $derived(src ? exportFormat(s.format, src.format) : 'png');
+  const name = $derived(file ? outName(file.name, fmt, '-edited') : '');
+  /** Export crop (oriented image px), its part of the source, and the saved size (as render() makes it). */
+  const exportBox = $derived.by(() => {
+    const d = h.present, o = oriented(W, H, d.rot), c = d.crop ?? { x: 0, y: 0, w: o.w, h: o.h }, sc = toSource(c, W, H, d);
+    const size = outputSize(sc.w, sc.h, { rotate: d.rot, straighten: false, pad: 0 });
+    return { d, c, sc, w: Math.max(1, Math.round(size.w)), h: Math.max(1, Math.round(size.h)) };
   });
+  async function save() {
+    const sr = src, f = fmt, n = name, { d, c, sc } = exportBox, q = Number(s.quality);
+    if (!sr || !n || saving) return;
+    saving = true; error = '';
+    let cv: HTMLCanvasElement | null = null;
+    try {
+      cv = render(sr, { crop: sc, width: sc.w, height: sc.h, rotate: d.rot, flipH: d.flipH, flipV: d.flipV, background: f === 'jpeg' ? '#ffffff' : null });
+      const ctx = cv.getContext('2d')!, steps = pixelSteps(d);
+      if (steps.length) {
+        const img = ctx.getImageData(0, 0, cv.width, cv.height);
+        ctx.putImageData(toImageData(await runFull({ img, crop: null, steps, k: 1 }, [img.data.buffer])), 0, 0);
+      }
+      drawObjects(ctx, d.objects, 1, c.x, c.y);
+      downloadBlob(await encode(cv, f, Math.min(100, Math.max(1, q || 90)) / 100), n);
+    } catch (e) {
+      if (src === sr) error = errText(e, 'Saving the full-size image failed.');
+    } finally { if (cv) cv.width = 0; }
+    saving = false;
+  }
 
   /* ---------- Adjust and filter ---------- */
   const setAdj = (key: AdjKey, v: number) => commitDoc({ ...h.present, adj: { ...h.present.adj, [key]: v } }, `adj-${key}`);
@@ -370,12 +370,7 @@
               {#if p.kind === 'select'}
                 <Select label={p.label} hint={p.hint} options={p.options} bind:value={() => String(param(p.key, p.def)), (v) => setParam(p.key, v)} />
               {:else if p.kind === 'color'}
-                <Field label={p.label} hint={p.hint}>
-                  {#snippet children({ id: fid, describedby })}
-                    <input id={fid} type="color" aria-describedby={describedby} bind:value={() => String(param(p.key, p.def)), (v) => setParam(p.key, v)}
-                      class="h-11 w-20 rounded-sm border border-line-strong bg-surface p-1 cursor-pointer" />
-                  {/snippet}
-                </Field>
+                <ColorInput label={p.label} hint={p.hint} bind:value={() => String(param(p.key, p.def)), (v) => setParam(p.key, v)} />
               {:else}
                 <Range label={p.label} hint={p.hint} min={p.min} max={p.max} step={p.step ?? 1} suffix={p.suffix ?? ''}
                   bind:value={() => Number(param(p.key, p.def)), (v) => setParam(p.key, Number(v))} />
@@ -396,14 +391,7 @@
           {/if}
           {#if kind !== 'select'}
             <p class="text-[13px] font-medium text-fg-2">{sel ? `Selected: ${label(sel)}` : 'Style for new marks'}</p>
-            <Field label="Colour">
-              {#snippet children({ id, describedby })}
-                <div class="flex items-center gap-3">
-                  <input {id} type="color" aria-describedby={describedby} bind:value={color, setColor} class="h-11 w-20 rounded-sm border border-line-strong bg-surface p-1 cursor-pointer" />
-                  <span class="tabular text-sm text-fg-2">{color()}</span>
-                </div>
-              {/snippet}
-            </Field>
+            <ColorInput label="Colour" bind:value={color, setColor} />
             {#if kind === 'text'}
               <TextField label="Your text" rows={2} bind:value={words, setWords} />
               <Range label="Text size" min={1} max={30} suffix=" %" hint="Share of the photo's longer side." bind:value={textSize, (v) => setSize(Number(v))} />
@@ -441,16 +429,13 @@
       {#if src && exportFormat(s.format, src.format) !== 'png'}
         <Range label="Quality" min={1} max={100} suffix=" %" bind:value={s.quality} />
       {/if}
-      {#if out && file}
-        {@const o = out}
+      {#if src && name}
         <div class="rounded-lg border border-primary/20 bg-tint p-4 grid gap-1" aria-live="polite">
-          <p class="text-[13px] font-medium text-fg-2 break-all">{o.name}</p>
-          <p class="text-2xl font-bold text-primary tabular">{o.w} × {o.h}<span class="ml-2 text-base font-semibold text-fg-2">· {fmtBytes(o.blob.size)}</span></p>
-          <p class="text-[13px] text-fg-2">{edits.length ? edits.join(' · ') : 'No edits yet'}{rendering ? ' · updating…' : ''}</p>
-          <div class="mt-2"><button type="button" class="btn btn-primary btn-sm" disabled={rendering} onclick={() => downloadBlob(o.blob, o.name)}><span class="text-[16px] flex" aria-hidden="true">{@html iDownload}</span>Download</button></div>
+          <p class="text-[13px] font-medium text-fg-2 break-all">{name}</p>
+          <p class="text-2xl font-bold text-primary tabular">{exportBox.w} × {exportBox.h}</p>
+          <p class="text-[13px] text-fg-2">{edits.length ? edits.join(' · ') : 'No edits yet'}{saving ? ' · saving…' : ''}</p>
+          <div class="mt-2"><button type="button" class="btn btn-primary btn-sm" disabled={saving} onclick={save}><span class="text-[16px] flex" aria-hidden="true">{@html iDownload}</span>Download</button></div>
         </div>
-      {:else if src}
-        <div class="text-fg-2" role="status">Making the full-size image…</div>
       {/if}
     </div>
   </div>

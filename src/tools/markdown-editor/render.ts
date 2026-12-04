@@ -5,7 +5,7 @@ import type { Config, DOMPurify } from 'dompurify';
 const CONFIG: Config = {
   USE_PROFILES: { html: true },
   FORBID_TAGS: ['style', 'form', 'button', 'textarea', 'select', 'iframe', 'object', 'embed', 'link', 'meta', 'base', 'audio', 'video', 'source', 'track', 'picture'],
-  FORBID_ATTR: ['style', 'srcset', 'ping', 'background', 'poster', 'formaction', 'action', 'xlink:href'],
+  FORBID_ATTR: ['style', 'class', 'id', 'srcset', 'ping', 'background', 'poster', 'formaction', 'action', 'xlink:href'],
 };
 
 /** Only in-memory images may load: the page must never fetch a remote resource. */
@@ -16,7 +16,8 @@ function addHooks(purify: DOMPurify): void {
     if (node.nodeType !== 1) return;
     const el = node as Element;
     if (el.tagName === 'A') {
-      if (el.hasAttribute('href')) el.setAttribute('rel', 'noreferrer noopener');
+      // nofollow: speculation rules never prefetch these, so a pasted link can't load anything early.
+      if (el.hasAttribute('href')) el.setAttribute('rel', 'noreferrer noopener nofollow');
       return;
     }
     if (el.tagName === 'INPUT') {

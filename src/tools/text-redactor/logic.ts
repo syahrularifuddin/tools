@@ -47,7 +47,8 @@ function ipv6(s: string): boolean {
 const B = '(?<![\\p{L}\\p{N}_])'; // start boundary that also works for non-Latin text
 const E = '(?![\\p{L}\\p{N}_])';
 const RX: Record<Exclude<Kind, 'custom'>, RegExp> = {
-  email: new RegExp(`${B}[\\p{L}\\p{N}._%+-]+@[\\p{L}\\p{N}-]+(?:\\.[\\p{L}\\p{N}-]+)*\\.\\p{L}{2,}${E}`, 'gu'),
+  // Start only where the local part starts: an unanchored start retries every position of a long run (O(n²)).
+  email: new RegExp(`(?<![\\p{L}\\p{N}._%+-])[\\p{L}\\p{N}._%+-]+@[\\p{L}\\p{N}-]+(?:\\.[\\p{L}\\p{N}-]+)*\\.\\p{L}{2,}${E}`, 'gu'),
   url: /\b(?:https?:\/\/|www\.)[^\s<>"']+[^\s<>"'.,;:!?)\]}]/giu,
   card: new RegExp(`(?<![\\p{L}\\p{N}_+])\\d(?:[ -]?\\d){12,18}${E}`, 'gu'),
   iban: new RegExp(`${B}[A-Z]{2}\\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,3})?${E}`, 'gu'),

@@ -108,6 +108,7 @@ describe('HTML entities', () => {
     const r = dec('html', 'a &bogus; b & c');
     expect(r.text).toBe('a &bogus; b & c');
     expect(r.note).toMatch(/&bogus;/);
+    expect(htmlDecode('&constructor; &toString; &__proto__; &amp;').text).toBe('&constructor; &toString; &__proto__; &');
   });
   it('round trip', () => {
     const s = `<p class="x">"Café" & 'crème' 👋</p>`;
@@ -126,6 +127,8 @@ describe('Hex, binary, octal', () => {
   it('tolerant decoding', () => {
     expect(dec('hex', '0x48, 0x69').text).toBe('Hi');
     expect(dec('hex', '48:69').text).toBe('Hi');
+    expect(dec('hex', '0x1 0x2').text).toBe('\x01\x02'); // separate tokens stay separate bytes
+    expect(dec('hex', '0x48 6').text).toBe('H\x06');
     expect(dec('hex', 'F09F918B').text).toBe('👋');
     expect(dec('binary', '0100100001101001').text).toBe('Hi');
     expect(dec('binary', '1001000 1101001').text).toBe('Hi');

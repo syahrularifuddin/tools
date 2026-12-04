@@ -6,6 +6,7 @@
   import Toggle from '../../components/Toggle.svelte';
   import ResultCard from '../../components/ResultCard.svelte';
   import CopyButton from '../../components/CopyButton.svelte';
+  import { onDestroy } from 'svelte';
   import { toolState } from '../../lib/tool-state.svelte';
   import { parseNum } from '../../lib/num';
   import { iDownload, iTrash, iX } from '../../lib/icons';
@@ -31,13 +32,20 @@
         let img: CanvasImageSource, w: number, h: number;
         try { const b = await loadBitmap(f); [img, w, h] = [b, b.width, b.height]; }
         catch { const el = await blobImage(f); [img, w, h] = [el, el.naturalWidth, el.naturalHeight]; }
-        if (!w || !h || w * h > 50e6) throw new Error('size');
+        if (!w || !h || w * h > 50e6) { free(img); throw new Error('size'); }
         added.push({ id: nextId++, file: f.name, img, w, h });
       } catch { bad.push(f.name); }
     }
     items = [...items, ...added];
     if (bad.length) loadErr = `Skipped (not a readable image, or over 50 megapixels): ${bad.join(', ')}`;
   }
+
+  const free = (img: CanvasImageSource) => { if (img instanceof ImageBitmap) img.close(); };
+  function drop(keep: (it: Item) => boolean) {
+    for (const it of items) if (!keep(it)) free(it.img);
+    items = items.filter(keep);
+  }
+  onDestroy(() => items.forEach((it) => free(it.img)));
 
   const names = $derived(uniqueNames(items.map((i) => cssName(i.file))));
   const sheet = $derived(pack(items.map((it, k) => ({ name: names[k], w: it.w, h: it.h })), {
@@ -125,7 +133,7 @@
       <div class="card overflow-hidden">
         <div class="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-line">
           <p class="text-sm font-semibold">Sprites</p>
-          <button type="button" class="btn btn-ghost btn-sm" onclick={() => (items = [])}><span class="text-[15px] flex">{@html iTrash}</span>Clear</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick={() => drop(() => false)}><span class="text-[15px] flex">{@html iTrash}</span>Clear</button>
         </div>
         <div class="max-h-72 overflow-auto" tabindex="0" role="region" aria-label="Sprites in the sheet">
         <ul class="text-sm">
@@ -133,7 +141,7 @@
             <li class="flex items-center gap-3 px-4 min-h-10 border-t border-line first:border-t-0">
               <span class="flex-1 min-w-0 break-all py-2"><code>.sprite-{names[k]}</code> <span class="text-fg-3">{it.file}</span></span>
               <span class="shrink-0 text-fg-3 text-[13px] tabular">{it.w} × {it.h}</span>
-              <button type="button" class="btn btn-ghost btn-sm !px-2 shrink-0" aria-label="Remove {it.file}" onclick={() => (items = items.filter((x) => x.id !== it.id))}>
+              <button type="button" class="btn btn-ghost btn-sm !px-2 shrink-0" aria-label="Remove {it.file}" onclick={() => drop((x) => x.id !== it.id)}>
                 <span class="text-[15px] flex">{@html iX}</span>
               </button>
             </li>

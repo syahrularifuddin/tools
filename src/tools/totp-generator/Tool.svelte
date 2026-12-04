@@ -41,7 +41,7 @@
   $effect(() => {
     const k = key.k, c = counter, d = digits, a = algo;
     if (!k || c < 0) { codes = null; return; }
-    Promise.all([hotp(k, c, d, a), hotp(k, c + 1, d, a)]).then(([now, next]) => { if (c === counter) codes = { now, next }; });
+    Promise.all([hotp(k, c, d, a), hotp(k, c + 1, d, a)]).then(([now, next]) => { if (c === counter) codes = { now, next }; }, () => { codes = null; });
   });
 
   const atSec = $derived(s.at.trim() === '' ? NaN : parseNum(s.at));
@@ -49,7 +49,7 @@
   $effect(() => {
     const k = key.k, t = atSec, d = digits, a = algo, p = period;
     if (!k || !Number.isFinite(t) || t < 0 || validatePeriod(p)) { atCode = ''; return; }
-    hotp(k, counterAt(t, p), d, a).then((c) => (atCode = c));
+    hotp(k, counterAt(t, p), d, a).then((c) => (atCode = c), () => (atCode = ''));
   });
 
   const uri = $derived(key.k ? otpauthUri({ issuer: s.issuer.trim(), account: s.account.trim() || 'account', secret, algo, digits, period }) : '');

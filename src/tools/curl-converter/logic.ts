@@ -1,4 +1,5 @@
 // cURL → code, and a small request builder. Everything here produces text; nothing is ever sent.
+import { BigNum, toNumber } from '../json-studio/number';
 
 export type Target = 'curl' | 'fetch' | 'axios' | 'python' | 'go' | 'php' | 'node' | 'httpie';
 export const targets: { value: Target; label: string }[] = [
@@ -369,10 +370,17 @@ export const sq = (s: string) =>
 export const shq = (s: string) => (/^[\w@%+=:,./-]+$/.test(s) ? s : `'${s.replace(/'/g, `'\\''`)}'`);
 const indent = (text: string, pad: string) => text.split('\n').join('\n' + pad);
 
-/** The body as a JSON value when the request says JSON and the body parses; otherwise undefined. */
+/**
+ * The body as a JSON value when the request says JSON and the body parses; otherwise undefined.
+ * Also undefined when a double would change a number (a 20-digit ID), so callers send the text as written.
+ */
 export function jsonBody(r: Req): unknown {
   if (r.body === null || !r.headers.some((h) => ctName(h) && /json/i.test(h.value))) return undefined;
-  try { return JSON.parse(r.body); } catch { return undefined; }
+  let v: unknown;
+  try { v = JSON.parse(r.body); } catch { return undefined; }
+  // In valid JSON, digits outside strings are numbers.
+  const nums = r.body.match(/"(?:[^"\\]|\\.)*"|-?\d[\d.eE+-]*/g) ?? [];
+  return nums.some((t) => t[0] !== '"' && toNumber(t) instanceof BigNum) ? undefined : v;
 }
 
 function emitCurl(r: Req): string {

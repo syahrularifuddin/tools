@@ -2,9 +2,10 @@
 //  1. every request from navigation start is a same-origin GET for a static file;
 //  2. typing a canary into every input and using the tool makes no new request
 //     (lazy JS chunks of our own are the only exception) and the canary appears in
-//     no URL or request body and is not written to storage;
+//     no URL, request body, page URL or title, and is not written to storage (Web Storage, cookies,
+//     IndexedDB names, CacheStorage keys); no WebSocket is ever opened;
 //  3. after a first visit, everything still works offline.
-import { test, expect, type Request, type Page } from '@playwright/test';
+import { test, expect, type Request, type Page, type BrowserContext } from '@playwright/test';
 import { slugs, loadTool, pages } from './registry';
 import path from 'node:path';
 import { hydrated, runE2e } from './helpers';
@@ -14,9 +15,11 @@ const fixtures = path.resolve(import.meta.dirname, 'fixtures');
 const CANARY = 'canary7Zq9xK';
 const STATIC = /\/$|\.(html|js|mjs|css|svg|png|webmanifest|json|woff2|txt|ico)$/;
 
-function record(page: Page) {
+// On the context, not the page: that also sees service-worker and popup requests.
+function record(context: BrowserContext, page: Page) {
   const reqs: Request[] = [];
-  page.on('request', (r) => reqs.push(r));
+  context.on('request', (r) => reqs.push(r));
+  page.on('websocket', (ws) => expect.soft(ws.url(), 'WebSocket opened').toBe(''));
   return reqs;
 }
 
@@ -66,7 +69,7 @@ async function useEveryInput(page: Page, upload: Record<string, string | string[
 for (const slug of slugs) {
   test(`privacy: ${slug}`, async ({ page, baseURL, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-    const reqs = record(page);
+    const reqs = record(context, page);
     const navs: string[] = [];
     page.on('framenavigated', (f) => { if (f === page.mainFrame()) navs.push(f.url()); });
     await page.goto(`/${slug}/`, { waitUntil: 'networkidle' });
@@ -92,15 +95,18 @@ for (const slug of slugs) {
     check(reqs, origin);
 
     for (const u of navs) expect(new URL(u).origin, `page navigated away to ${u}`).toBe(origin);
-    const stored = await page.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }) + document.cookie);
+    expect(page.url(), 'canary in the page URL').not.toContain(CANARY);
+    expect(await page.title(), 'canary in the page title').not.toContain(CANARY);
+    const stored = await page.evaluate(async () => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }) + document.cookie
+      + JSON.stringify((await indexedDB.databases()).map((d) => d.name)) + JSON.stringify('caches' in self ? await caches.keys() : []));
     expect(stored, 'inputs must not be persisted by default').not.toContain(CANARY);
     expect(await page.evaluate(() => document.cookie)).toBe('');
   });
 }
 
 for (const path of pages) {
-  test(`privacy: page ${path}`, async ({ page, baseURL }) => {
-    const reqs = record(page);
+  test(`privacy: page ${path}`, async ({ page, baseURL, context }) => {
+    const reqs = record(context, page);
     await page.goto(path, { waitUntil: 'networkidle' });
     check(reqs, new URL(baseURL!).origin);
   });
@@ -109,7 +115,7 @@ for (const path of pages) {
 if (!process.env.SLUGS) test.describe('offline after first visit', () => {
   test.use({ serviceWorkers: 'allow' });
   test('every tool works offline', async ({ page, context }) => {
-    test.setTimeout(240_000);
+    test.setTimeout(900_000); // one browser visits every tool page in turn (543 and counting)
     await page.goto('/');
     await page.evaluate(async () => {
       const reg = await navigator.serviceWorker.ready;

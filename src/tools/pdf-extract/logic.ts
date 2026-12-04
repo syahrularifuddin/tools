@@ -35,7 +35,13 @@ export function outputsFor(op: Op, total: number, base: string, i: OpInput): OpR
   if (op === 'split') {
     const g = splitGroups(total, i.mode, i.every, i.ranges);
     if (g.error !== null) return fail(g.error, i.mode === 'every' ? 'every' : 'ranges');
-    return { outputs: g.groups.map((pages, k) => ({ name: partName(base, pages, k, total), plan: pickPlan(pages) })), error: null };
+    const seen = new Map<string, number>();
+    const unique = (name: string) => {
+      const n = (seen.get(name) ?? 0) + 1;
+      seen.set(name, n);
+      return n === 1 ? name : name.replace(/\.pdf$/, `-${n}.pdf`);
+    };
+    return { outputs: g.groups.map((pages, k) => ({ name: unique(partName(base, pages, k, total)), plan: pickPlan(pages) })), error: null };
   }
   if (op === 'odd-even') {
     if (i.which === 'even' && total < 2) return fail('This PDF has no even pages.');

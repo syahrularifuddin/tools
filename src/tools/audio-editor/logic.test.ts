@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { wavBytes } from './audio';
 import {
   encodeWav, decodeWav, wavFormat, sniffRate, peak, rms, toDb, fmtDb, fmtTime, parseTime, peaks, silentRegions, removeSilence,
   mapChannels, fade, curveGain, normalizeGain, resampleChannel, changeSpeed, convertRate, render, NEUTRAL, frames, duration, cut, slice,
@@ -228,5 +229,25 @@ describe('render pipeline', () => {
     expect(r.notes[0]).toBe('Normalized by +6.0 dB.');
     const m = render({ rate: 1000, channels: [Float32Array.from([1, 2, 3]), Float32Array.from([3, 2, 1])] }, { ...NEUTRAL, channels: 'left', reverse: true });
     expect([...m.audio.channels[0]]).toEqual([3, 2, 1]);
+  });
+  it('never changes the source, even when later steps work in place', () => {
+    const src: Audio = { rate: 1000, channels: [Float32Array.from([0.1, 0.2, 0.3, 0.4]), Float32Array.from([0.4, 0.3, 0.2, 0.1]), Float32Array.from([0.5, 0.5, 0.5, 0.5])] };
+    const before = src.channels.map((c) => [...c]);
+    for (const o of [
+      { ...NEUTRAL, gainDb: 6, reverse: true, fadeIn: 0.002, fadeOut: 0.002 },
+      { ...NEUTRAL, channels: 'swap' as const, gainDb: -6, normalize: { mode: 'peak' as const, target: -1 }, reverse: true },
+      { ...NEUTRAL, trim: 'keep' as const, start: 0, end: 0.003, gainDb: 3 },
+    ]) render(src, o);
+    expect(src.channels.map((c) => [...c])).toEqual(before);
+    const r = render(src, { ...NEUTRAL, channels: 'swap', gainDb: 6.0206 }).audio;
+    expect(r.channels[0][0]).toBeCloseTo(0.8, 4);
+    expect(r.channels[2]).not.toBe(src.channels[2]);
+  });
+});
+
+describe('wavBytes', () => {
+  it('matches what encodeWav writes', () => {
+    const a: Audio = { rate: 8000, channels: [new Float32Array(37), new Float32Array(37)] };
+    for (const b of ['16', '24', '32f'] as const) expect(wavBytes(a, b)).toBe(encodeWav(a, b).length);
   });
 });

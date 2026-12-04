@@ -19,6 +19,8 @@ export function fmtTime(sec: number): string {
 }
 
 export type Bits = '16' | '24' | '32f';
+/** Size of the WAV encodeWav writes: 44-byte header + frames × channels × bytes per sample. */
+export const wavBytes = (a: Audio, bits: Bits) => 44 + frames(a) * a.channels.length * (bits === '16' ? 2 : bits === '24' ? 3 : 4);
 export const BITS: { value: Bits; label: string }[] = [
   { value: '16', label: '16-bit' }, { value: '24', label: '24-bit' }, { value: '32f', label: '32-bit float' },
 ];

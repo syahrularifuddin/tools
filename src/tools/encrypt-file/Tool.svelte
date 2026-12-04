@@ -24,7 +24,7 @@
   $effect(() => { void [file, password]; result = null; error = ''; });
 
   async function run() {
-    error = !file ? `Choose a file to ${verb.toLowerCase()}.` : validatePassword(password) ?? checkSize(file.size) ?? '';
+    error = !file ? `Choose a file to ${verb.toLowerCase()}.` : validatePassword(password) ?? checkSize(file.size, decrypting) ?? '';
     if (error || !file) return;
     busy = true;
     const [f, p] = [file, password];

@@ -61,4 +61,12 @@ describe('edge cases', () => {
     expect(extract(big, 'emails').found).toBe(20000);
     expect(extract(big, 'urls').items).toEqual(['https://x.io/p']);
   });
+  it('a long run with no @ stays linear for every kind', () => {
+    const run = 'a.'.repeat(20000);
+    for (const k of ['urls', 'emails', 'hashtags', 'mentions', 'numbers', 'phones'] as const) {
+      const t = performance.now();
+      extract(run, k);
+      expect(performance.now() - t).toBeLessThan(200);
+    }
+  });
 });

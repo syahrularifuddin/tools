@@ -43,6 +43,9 @@ describe('outputsFor', () => {
     expect(r.outputs?.map((o) => o.name)).toEqual(['doc-page-1.pdf', 'doc-page-2.pdf', 'doc-page-3.pdf']);
     expect(run('split', 12, { mode: 'every', every: 5 }).outputs?.map((o) => o.name)).toEqual(['doc-pages-01-05.pdf', 'doc-pages-06-10.pdf', 'doc-pages-11-12.pdf']);
     expect(pages('split', 6, { mode: 'ranges', ranges: '1-2, 5-' })).toEqual([[1, 2], [5, 6]]);
+    const names = run('split', 6, { mode: 'ranges', ranges: '1-2, 1-2, 1-2' }).outputs?.map((o) => o.name) ?? [];
+    expect(new Set(names).size).toBe(3);
+    expect(names[1]).toMatch(/-2\.pdf$/);
     expect(run('split', 6, { mode: 'ranges', ranges: '' }).error).toMatch(/at least one range/);
   });
 

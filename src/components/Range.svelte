@@ -1,6 +1,6 @@
 <script lang="ts">
   // Labelled slider with its value shown, for quality/angle/strength options.
-  import Field from '../../components/Field.svelte';
+  import Field from './Field.svelte';
   let { label, value = $bindable(0), min = 0, max = 100, step = 1, suffix = '', hint = '' }: {
     label: string; value?: number; min?: number; max?: number; step?: number; suffix?: string; hint?: string;
   } = $props();

@@ -1,6 +1,6 @@
 // DOMPurify (loaded on first use) with a private instance and hooks for the playground preview.
 import type { Config, DOMPurify } from 'dompurify';
-import { LOCAL_URL, sanitizeCss, stripHandlers, type Removed } from './logic';
+import { LOCAL_URL, cleanAttr, stripHandlers, type Removed } from './logic';
 
 const CONFIG: Config = {
   USE_PROFILES: { html: true, svg: true, svgFilters: true },
@@ -23,11 +23,11 @@ function load(): Promise<DOMPurify> {
         const v = el.getAttribute(name);
         if (v !== null && !LOCAL_URL.test(v)) { el.removeAttribute(name); current.attributes.push(name); }
       }
-      const style = el.getAttribute('style');
-      if (style !== null) {
-        const r = sanitizeCss(style);
-        cssBlocked += r.blocked;
-        if (r.blocked) el.setAttribute('style', r.css);
+      for (const { name, value } of [...el.attributes]) {
+        const r = cleanAttr(name, value);
+        if (!r.blocked) continue;
+        if (r.value === null) { el.removeAttribute(name); current.attributes.push(name); }
+        else { el.setAttribute('style', r.value); cssBlocked += r.blocked; }
       }
     });
     return p;

@@ -5,7 +5,7 @@
   import Segmented from '../../components/Segmented.svelte';
   import Toggle from '../../components/Toggle.svelte';
   import ResultCard from '../../components/ResultCard.svelte';
-  import ColorField from '../social-image-maker/ColorInput.svelte';
+  import ColorField from '../../components/ColorInput.svelte';
   import { toolState } from '../../lib/tool-state.svelte';
   import { parseNum } from '../../lib/num';
   import { randInt } from '../../lib/random';

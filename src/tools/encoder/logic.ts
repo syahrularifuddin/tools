@@ -126,8 +126,13 @@ function tokens(s: string): string[] { return s.trim().split(/[\s,;]+/).filter(B
 function radixDecode(input: string, radix: 2 | 8 | 16, name: string): Uint8Array {
   const width = radix === 2 ? 8 : radix === 8 ? 3 : 2;
   const digit = radix === 2 ? /^[01]+$/ : radix === 8 ? /^[0-7]+$/ : /^[0-9a-f]+$/i;
+  // Hex: each separated token is its own run of bytes, so "0x1 0x2" is 01 02, not 12.
   let toks = radix === 16
-    ? [input.replace(/0x|\\x/gi, '').replace(/[\s,;:-]+/g, '')]
+    ? input.replace(/0x|\\x/gi, ' ').split(/[\s,;:-]+/).filter(Boolean).flatMap((t) => {
+      if (t.length === 1) return ['0' + t];
+      if (t.length % 2) throw new Error('Odd number of hex digits.');
+      return t.match(/../g) ?? [];
+    })
     : tokens(input.replace(radix === 2 ? /0b/gi : /0o/gi, ''));
   if (toks.length === 1 && toks[0].length > width) {
     const t = toks[0];
@@ -161,7 +166,7 @@ export function htmlDecode(s: string, table = BASIC): { text: string; unknown: s
   const unknown = new Set<string>();
   const text = s.replace(/&(?:#(\d+);?|#[xX]([0-9a-fA-F]+);?|([A-Za-z][A-Za-z0-9]*);)/g, (all, dec: string, hex: string, name: string) => {
     if (name) {
-      const v = table[name];
+      const v = Object.hasOwn(table, name) ? table[name] : undefined;
       if (v === undefined) { unknown.add(all); return all; }
       return String.fromCodePoint(v);
     }

@@ -20,9 +20,13 @@ export const CHARSETS = {
 } as const;
 export type Charset = keyof typeof CHARSETS;
 
-/** The distinct characters (code points) to draw from. */
+/** Characters as a reader sees them (an emoji with a skin tone is one), code points where Intl.Segmenter is missing. */
+const graphemes = (s: string): string[] =>
+  typeof Intl.Segmenter === 'function' ? Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(s), (x) => x.segment) : [...s];
+
+/** The distinct characters to draw from. */
 export function alphabet(charset: Charset, custom = ''): string[] {
-  return [...new Set([...(charset === 'custom' ? custom : CHARSETS[charset].chars)])];
+  return [...new Set(charset === 'custom' ? graphemes(custom) : CHARSETS[charset].chars)];
 }
 
 export interface Opts { chars: string[]; length: number; count: number; avoidEasy?: boolean }

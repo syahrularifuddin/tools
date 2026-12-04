@@ -3,7 +3,7 @@
   import CopyButton from '../../components/CopyButton.svelte';
   import { toolState } from '../../lib/tool-state.svelte';
   import { iCamera, iStop, iUpload, iX } from '../../lib/icons';
-  import { classify, type Parsed } from './logic';
+  import { classify, scanScale, type Parsed } from './logic';
 
   let { slug }: { slug: string } = $props();
 
@@ -39,21 +39,23 @@
     return native;
   }
 
-  let jsqr: Promise<Decode> | null = null;
-  function getJsqr(): Promise<Decode> {
+  type JsqrDecode = (src: Src, still: boolean) => Promise<string | null>;
+  let jsqr: Promise<JsqrDecode> | null = null;
+  function getJsqr(): Promise<JsqrDecode> {
     jsqr ??= import('./jsqr').then(({ default: jsQR }) => {
       const c = document.createElement('canvas');
       const ctx = c.getContext('2d', { willReadFrequently: true })!;
-      return async (src: Src) => {
+      // Camera frames run on the main thread five times a second: smaller and one pass, so the page stays smooth.
+      return async (src: Src, still: boolean) => {
         const w = src instanceof HTMLVideoElement ? src.videoWidth : src.width;
         const h = src instanceof HTMLVideoElement ? src.videoHeight : src.height;
         if (!w || !h) return null;
-        const k = Math.min(1, 1600 / Math.max(w, h)); // big photos: scale down so decoding stays fast
+        const k = scanScale(w, h, still);
         c.width = Math.round(w * k);
         c.height = Math.round(h * k);
         ctx.drawImage(src, 0, 0, c.width, c.height);
         const img = ctx.getImageData(0, 0, c.width, c.height);
-        return jsQR(img.data, img.width, img.height, { inversionAttempts: 'attemptBoth' })?.data ?? null;
+        return jsQR(img.data, img.width, img.height, { inversionAttempts: still ? 'attemptBoth' : 'dontInvert' })?.data ?? null;
       };
     });
     jsqr.catch(() => (jsqr = null));
@@ -71,7 +73,7 @@
         native = Promise.resolve(null); // broken or hanging here: use jsQR from now on
       }
     }
-    return (await getJsqr())(src);
+    return (await getJsqr())(src, still);
   }
 
   function show(text: string, from: string) {

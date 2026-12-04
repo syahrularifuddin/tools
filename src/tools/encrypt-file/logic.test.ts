@@ -28,5 +28,9 @@ describe('processFile', () => {
   it('limits the size', () => {
     expect(checkSize(1000)).toBeNull();
     expect(checkSize(600 * 1024 * 1024)).toMatch(/up to/);
+    const encMax = 512 * 1024 * 1024 + 37 + 16; // a .enc made from the largest allowed file
+    expect(checkSize(encMax, true)).toBeNull();
+    expect(checkSize(encMax)).toMatch(/encrypted/);
+    expect(checkSize(encMax + 1, true)).toMatch(/decrypted/);
   });
 });

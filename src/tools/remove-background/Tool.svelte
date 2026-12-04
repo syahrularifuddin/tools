@@ -1,5 +1,6 @@
 <script lang="ts">
   import FileDrop from '../../components/FileDrop.svelte';
+  import ColorInput from '../../components/ColorInput.svelte';
   import ResultCard from '../../components/ResultCard.svelte';
   import Segmented from '../../components/Segmented.svelte';
   import Toggle from '../../components/Toggle.svelte';
@@ -33,14 +34,19 @@
   // File helpers load with the first image, keeping them off the first page load.
   let F = $state.raw<typeof import('../../lib/files') | null>(null);
 
+  // Bumped by every new file (opening) and every new job (gen); a result whose number is no longer
+  // current is dropped, so a slow image A never shows up under image B's name.
+  let opening = 0, gen = 0;
   async function open(files: File[]) {
-    const f = files[0];
-    error = ''; out = null; src = null;
+    const f = files[0], my = ++opening;
+    gen++; error = ''; out = null; src = null;
     try {
       F ??= await import('../../lib/files');
       const { loadBitmap, makeCanvas } = F;
+      if (my !== opening) return;
       file = f;
       const bmp = await loadBitmap(f);
+      if (my !== opening) { bmp.close(); return; }
       const bad = validateSize(bmp.width, bmp.height);
       if (bad) { bmp.close(); error = bad; return; }
       const { ctx } = makeCanvas(bmp.width, bmp.height);
@@ -48,7 +54,7 @@
       src = { px: ctx.getImageData(0, 0, bmp.width, bmp.height).data, w: bmp.width, h: bmp.height };
       bmp.close();
     } catch {
-      error = 'This file could not be read as an image. Try a PNG, JPEG or WebP.';
+      if (my === opening) error = 'This file could not be read as an image. Try a PNG, JPEG or WebP.';
     }
   }
 
@@ -68,16 +74,20 @@
 
   $effect(() => {
     const files = F;
-    if (!src || !files) return;
+    const my = ++gen;
+    if (!src || !files) { busy = false; return; }
     const req = { ...src, opts };
     busy = true;
     run(req).then(async (r) => {
+      if (my !== gen) return;
       const img = new ImageData(r.data as Uint8ClampedArray<ArrayBuffer>, r.width, r.height);
       const { canvas, ctx } = files.makeCanvas(r.width, r.height);
       ctx.putImageData(img, 0, 0);
-      out = { blob: await files.canvasToBlob(canvas), img, w: r.width, h: r.height, transparent: r.transparent };
+      const blob = await files.canvasToBlob(canvas);
+      if (my !== gen) return;
+      out = { blob, img, w: r.width, h: r.height, transparent: r.transparent };
       busy = false;
-    }).catch((e: Error) => { if (e.message !== 'superseded') { busy = false; error = 'Processing failed. Try a smaller image.'; } });
+    }).catch((e: Error) => { if (my === gen && e.message !== 'superseded') { busy = false; error = 'Processing failed. Try a smaller image.'; } });
   });
 
   const outName = $derived(file && F ? `${F.baseName(file.name)}-${m === 'signature' ? 'signature' : 'transparent'}.png` : '');
@@ -130,11 +140,7 @@
       <Toggle label="Crop to signature" bind:checked={s.crop} hint="Trims empty paper, leaving a small margin." />
     {:else}
       <div class="flex items-end gap-3">
-        <label class="block">
-          <span class="label">{m === 'chroma' ? 'Key colour' : 'Background colour'}</span>
-          <input type="color" value={shown} oninput={(e) => (s.color = e.currentTarget.value)} class="h-11 w-20 rounded-sm border border-line-strong bg-surface p-1 cursor-pointer" />
-        </label>
-        <span class="tabular text-sm text-fg-2 pb-3">{shown}</span>
+        <ColorInput label={m === 'chroma' ? 'Key colour' : 'Background colour'} bind:value={() => shown, (v) => (s.color = v)} />
         {#if m === 'flood' && s.color}<button type="button" class="btn btn-ghost btn-sm mb-1" onclick={() => (s.color = '')}>Use corner colour</button>{/if}
       </div>
       {@render range('Tolerance', 'tolerance', 100, 'How different a pixel may be and still count as background.')}

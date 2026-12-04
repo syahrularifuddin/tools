@@ -42,6 +42,7 @@
     const html = s.html, n = ++seq;
     sanitizeHtml(html).then((r) => {
       if (n !== seq || !root) return;
+      // eslint-disable-next-line no-restricted-syntax -- sanitize.ts output (DOMPurify, local URLs only), into a shadow root
       root.innerHTML = r.html;
       elements = root.querySelectorAll('*').length;
       clean = r;

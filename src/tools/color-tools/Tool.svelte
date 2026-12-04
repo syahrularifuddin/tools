@@ -59,7 +59,7 @@
       <ul class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-80 overflow-auto p-1" aria-label="Named colours">
         {#each names as [n, h] (n)}
           <li>
-            <button type="button" class="w-full flex items-center gap-2 rounded-md border border-line px-2 py-1.5 text-left text-[13px] hover:bg-subtle" onclick={() => (s.color = n)}>
+            <button type="button" class="w-full flex items-center gap-2 rounded-md border border-line px-2 py-1.5 pointer-coarse:min-h-11 text-left text-[13px] hover:bg-subtle" onclick={() => (s.color = n)}>
               <span class="size-5 shrink-0 rounded-sm border border-line" style:background-color={h}></span>
               <span class="truncate">{n}</span>
             </button>

@@ -9,7 +9,7 @@ http.createServer((req, res) => {
   let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   if (p.endsWith('/')) p += 'index.html';
   let f = path.join(root, p);
-  if (!f.startsWith(root)) { res.writeHead(403).end(); return; }
+  if (f !== root && !f.startsWith(root + path.sep)) { res.writeHead(403).end(); return; }
   if ((!fs.existsSync(f) || fs.statSync(f).isDirectory()) && fs.existsSync(path.join(f, 'index.html'))) { res.writeHead(301, { Location: `${p}/` }).end(); return; }
   let status = 200;
   if (!fs.existsSync(f)) { f = path.join(root, '404.html'); status = 404; }
@@ -21,4 +21,4 @@ http.createServer((req, res) => {
   if (enc) { headers['Content-Encoding'] = enc[0]; f += enc[1]; }
   res.writeHead(status, headers);
   fs.createReadStream(f).pipe(res);
-}).listen(Number(port), () => console.log(`serving ${root} on http://localhost:${port}`));
+}).listen(Number(port), '127.0.0.1', () => console.log(`serving ${root} on http://localhost:${port}`)); // loopback only

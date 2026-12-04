@@ -7,6 +7,7 @@
   import { toolState } from '../../lib/tool-state.svelte';
   import { fmtBytes } from '../../lib/files';
   import { iTrash, iSwap } from '../../lib/icons';
+  import { keepMoveFocus } from '../../lib/move-focus';
   import { errorMessage } from '../pdf-viewer/pdfjs';
   import { interleavePlan, mergePlan, move, plural, stem, type OutPdf } from '../pdf-organizer/logic';
   import { buildFromPlan, loadPdf, savePdf, pdfBlob } from '../pdf-organizer/pages';
@@ -25,6 +26,7 @@
   let busy = $state(false);
   let error = $state('');
   let notice = $state('');
+  let moved = $state('');
 
   const ok = $derived(items.filter((i) => i.pages !== null));
   const totalPages = $derived(ok.reduce((a, i) => a + (i.pages ?? 0), 0));
@@ -54,14 +56,21 @@
         patch = { pages: doc.getPageCount() };
       } catch (e) {
         patch = { error: isPasswordError(errorMessage(e)) ? 'Password-protected. Remove the password with PDF Unlock first.' : 'Could not be read as a PDF.' };
+        // Also in the status line, so screen readers hear it (the row text is not announced).
+        notice = [notice, `${it.file.name}: ${patch.error}`].filter(Boolean).join(' ');
       }
       items = items.map((i) => (i.id === it.id ? { ...i, ...patch } : i));
       reading--;
     }
   }
 
-  function remove(id: number) { items = items.filter((i) => i.id !== id); docs.delete(id); out = null; }
+  function remove(id: number) { items = items.filter((i) => i.id !== id); docs.delete(id); out = null; notice = ''; }
   function shift(index: number, by: number) { items = move(items, index, index + by); }
+  function arrow(e: Event, index: number, by: number) {
+    shift(index, by);
+    moved = `Moved ${items[index + by].file.name} to position ${index + by + 1}`;
+    keepMoveFocus(e, by < 0);
+  }
   function sortByName() { items = [...items].sort((a, b) => a.file.name.localeCompare(b.file.name, undefined, { numeric: true })); }
 
   async function run() {
@@ -90,6 +99,7 @@
     <FileDrop label="PDF files" multiple accept="application/pdf,.pdf" onfiles={add} compact={items.length > 0}
       hint={inter ? 'Two PDFs: the front pages, then the back pages.' : 'Two or more PDFs. Add more at any time.'} />
     {#if notice}<p class="hint" role="status">{notice}</p>{/if}
+    <p class="sr-only" aria-live="polite">{moved}</p>
     {#if items.length}
       <ol class="grid gap-2" aria-label={inter ? 'Front and back files' : 'Files in merge order'}>
         {#each items as it, i (it.id)}
@@ -102,10 +112,10 @@
               </p>
             </div>
             {#if !inter}
-              <button type="button" class="btn btn-ghost btn-icon btn-sm" aria-label="Move {it.file.name} up" disabled={i === 0} onclick={() => shift(i, -1)}>
+              <button type="button" class="btn btn-ghost btn-icon btn-sm" aria-label="Move {it.file.name} up" disabled={i === 0} onclick={(e) => arrow(e, i, -1)}>
                 <span class="text-[16px] flex" aria-hidden="true">↑</span>
               </button>
-              <button type="button" class="btn btn-ghost btn-icon btn-sm" aria-label="Move {it.file.name} down" disabled={i === items.length - 1} onclick={() => shift(i, 1)}>
+              <button type="button" class="btn btn-ghost btn-icon btn-sm" aria-label="Move {it.file.name} down" disabled={i === items.length - 1} onclick={(e) => arrow(e, i, 1)}>
                 <span class="text-[16px] flex" aria-hidden="true">↓</span>
               </button>
             {/if}

@@ -16,6 +16,7 @@ export default defineConfig({
     locale: 'en-US',
     timezoneId: 'Asia/Jakarta',
     serviceWorkers: 'block',
+    actionTimeout: 20_000, // a click on a missing button fails fast instead of eating the whole test budget
   },
   webServer: external ? undefined : {
     command: `node scripts/serve.mjs dist ${PORT}`, // not astro preview: in Astro 7 that is a single background daemon

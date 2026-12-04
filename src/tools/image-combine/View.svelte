@@ -4,18 +4,19 @@
   import NumberInput from '../../components/NumberInput.svelte';
   import Toggle from '../../components/Toggle.svelte';
   import { onDestroy } from 'svelte';
+  import { keepMoveFocus } from '../../lib/move-focus';
   import { canvasToBlob, fmtBytes } from '../../lib/files';
   import { downloadBlob } from '../../lib/download';
   import { parseNum, fmtPercent } from '../../lib/num';
   import { iDownload, iX } from '../../lib/icons';
   import Preview from '../image-convert/Preview.svelte';
-  import Range from '../image-convert/Range.svelte';
-  import { ACCEPT } from '../image-convert/formats';
+  import Range from '../../components/Range.svelte';
+  import { ACCEPT, MAX_PIXELS } from '../image-convert/formats';
   import { openImage, type Source } from '../image-convert/image';
-  import ColorInput from '../social-image-maker/ColorInput.svelte';
+  import ColorInput from '../../components/ColorInput.svelte';
   import { FONTS } from '../social-image-maker/logic';
   import { makeCanvas, scaled } from '../image-border/draw';
-  import { combineLayout, ellipsize, limitScale, scaleLayout, textOn, type Align, type Mode, type Options } from './logic';
+  import { combineLayout, ellipsize, limitScale, scaleLayout, textOn, MAX_ITEMS, type Align, type Mode, type Options } from './logic';
 
   type State = {
     layout: string; match: boolean; align: string; cols: string; fit: string; cell: string; labels: boolean;
@@ -23,28 +24,53 @@
   };
   let { s, sheet, base, initial = [] }: { s: State; sheet: boolean; base: string; initial?: File[] } = $props();
 
-  type Item = { id: number; file: File; src: Source | null; error: string };
+  /** src is the decoded image, downscaled to fit the memory budget; w × h is its full size (used for the layout). */
+  type Item = { id: number; file: File; src: Source | null; w: number; h: number; error: string };
   let items = $state.raw<Item[]>([]);
   let nextId = 1;
   let out = $state.raw<{ blob: Blob; name: string; w: number; h: number } | null>(null);
   let error = $state('');
+  let notice = $state('');
   let busy = $state(false);
 
   function patch(id: number, p: Partial<Item>) { items = items.map((it) => (it.id === id ? { ...it, ...p } : it)); }
-  function add(files: File[]) {
-    const fresh = files.map((file) => ({ id: nextId++, file, src: null, error: '' }));
-    items = [...items, ...fresh];
-    for (const it of fresh) {
-      openImage(it.file).then((src) => {
-        if (items.some((x) => x.id === it.id)) patch(it.id, { src }); else src.close();
-      }, (e) => patch(it.id, { error: e instanceof Error ? e.message : 'This image could not be opened.' }));
+  const alive = (id: number) => items.some((x) => x.id === id);
+  // One image is decoded at a time and then shrunk so all of them together stay near the output limit
+  // (the output never has more than MAX_PIXELS, so no tile needs more on average).
+  // ponytail: images added in earlier batches keep their larger share; re-decode on add if memory matters more.
+  let queue = Promise.resolve();
+  async function load(id: number, file: File) {
+    if (!alive(id)) return;
+    let src: Source | null = null;
+    try {
+      src = await openImage(file);
+      const { width: w, height: h } = src, k = Math.min(1, Math.sqrt(MAX_PIXELS / items.length / (w * h)));
+      if (k < 1) {
+        const small = scaled(src, null, w * k, h * k);
+        src.close();
+        src = { img: small, width: small.width, height: small.height, format: src.format, close: () => { small.width = 0; } };
+      }
+      if (alive(id)) patch(id, { src, w, h }); else src.close();
+    } catch (e) {
+      src?.close();
+      patch(id, { error: e instanceof Error ? e.message : 'This image could not be opened.' });
     }
   }
-  function remove(i: number) { items[i].src?.close(); items = items.filter((_, j) => j !== i); }
-  function move(i: number, d: number) {
+  function add(files: File[]) {
+    const room = MAX_ITEMS - items.length;
+    notice = files.length > room ? `Up to ${MAX_ITEMS} images can be combined; ${files.length - Math.max(0, room)} were not added.` : '';
+    const fresh = files.slice(0, Math.max(0, room)).map((file) => ({ id: nextId++, file, src: null, w: 0, h: 0, error: '' }));
+    items = [...items, ...fresh];
+    for (const it of fresh) queue = queue.then(() => load(it.id, it.file));
+  }
+  function remove(i: number) { items[i].src?.close(); items = items.filter((_, j) => j !== i); notice = ''; }
+  let moved = $state('');
+  function move(e: Event, i: number, d: number) {
     const next = [...items];
     [next[i], next[i + d]] = [next[i + d], next[i]];
     items = next;
+    moved = `Moved ${next[i + d].file.name} to position ${i + d + 1}`;
+    keepMoveFocus(e, d < 0);
   }
   onDestroy(() => items.forEach((it) => it.src?.close()));
   add(initial);
@@ -59,7 +85,7 @@
       mode, match: s.match, align: s.align as Align, cols: parseNum(s.cols), fit: s.fit === 'cover' ? 'cover' : 'contain',
       cell: parseNum(s.cell), labels: s.labels, gap: s.gap, pad: s.pad,
     };
-    const l = combineLayout(ready.map((it) => ({ w: it.src!.width, h: it.src!.height })), o);
+    const l = combineLayout(ready.map((it) => ({ w: it.w, h: it.h })), o);
     const k = limitScale(l.W, l.H);
     return { l: scaleLayout(l, k), k };
   });
@@ -75,7 +101,8 @@
         const { canvas, ctx } = makeCanvas(l.W, l.H);
         if (fill) { ctx.fillStyle = fill; ctx.fillRect(0, 0, l.W, l.H); }
         for (const tile of l.tiles) {
-          const part = scaled(list[tile.i].src!, tile.crop ?? null, tile.w, tile.h);
+          const it = list[tile.i], f = it.src!.width / it.w, c = tile.crop;
+          const part = scaled(it.src!, c ? { x: c.x * f, y: c.y * f, w: c.w * f, h: c.h * f } : null, tile.w, tile.h);
           ctx.drawImage(part, tile.x, tile.y);
           part.width = 0;
         }
@@ -100,6 +127,7 @@
 <div class="grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start">
   <div class="grid gap-4 min-w-0">
     <FileDrop label="Images" multiple accept={ACCEPT} onfiles={add} compact hint="Add more; they join the end of the list." />
+    {#if notice}<p class="hint-error" role="status">{notice}</p>{/if}
     {#if !items.length}
       <div class="card p-5 text-fg-2">Add images to combine them.</div>
     {:else if error}
@@ -154,16 +182,17 @@
     {#if items.length}
       <div class="card min-w-0">
         <p class="text-sm font-semibold px-4 py-3 border-b border-line">Order</p>
+        <p class="sr-only" aria-live="polite">{moved}</p>
         <ul class="divide-y divide-line max-h-96 overflow-auto">
           {#each items as it, i (it.id)}
             <li class="flex items-center gap-1 px-4 py-2">
               <span class="w-6 shrink-0 text-sm text-fg-3 tabular">{i + 1}</span>
               <span class="min-w-0 flex-1">
                 <span class="block truncate text-sm font-medium">{it.file.name}</span>
-                <span class="block text-xs tabular {it.error ? 'text-danger' : 'text-fg-2'}">{it.error || (it.src ? `${it.src.width} × ${it.src.height}` : 'Opening…')}</span>
+                <span class="block text-xs tabular {it.error ? 'text-danger' : 'text-fg-2'}">{it.error || (it.src ? `${it.w} × ${it.h}` : 'Opening…')}</span>
               </span>
-              <button type="button" class="btn btn-icon btn-ghost btn-sm" aria-label="Move {it.file.name} up" disabled={i === 0} onclick={() => move(i, -1)}><span aria-hidden="true">↑</span></button>
-              <button type="button" class="btn btn-icon btn-ghost btn-sm" aria-label="Move {it.file.name} down" disabled={i === items.length - 1} onclick={() => move(i, 1)}><span aria-hidden="true">↓</span></button>
+              <button type="button" class="btn btn-icon btn-ghost btn-sm" aria-label="Move {it.file.name} up" disabled={i === 0} onclick={(e) => move(e, i, -1)}><span aria-hidden="true">↑</span></button>
+              <button type="button" class="btn btn-icon btn-ghost btn-sm" aria-label="Move {it.file.name} down" disabled={i === items.length - 1} onclick={(e) => move(e, i, 1)}><span aria-hidden="true">↓</span></button>
               <button type="button" class="btn btn-icon btn-ghost btn-sm" aria-label="Remove {it.file.name}" onclick={() => remove(i)}><span class="text-[18px] flex" aria-hidden="true">{@html iX}</span></button>
             </li>
           {/each}

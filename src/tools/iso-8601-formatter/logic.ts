@@ -1,5 +1,5 @@
 import {
-  MONTHS, WEEKDAYS, MAX_MS, dayOfYear, hmsStr, isoWeek, offsetMs, offsetStr, pad, parseHms, parseWall, parseYmd, wallMs, rfc2822, toDays, wallAt, weekday, ymdStr, zonedToUtc,
+  MONTHS, WEEKDAYS, MAX_MS, dayOfYear, fromWallMs, hmsStr, isoWeek, offsetMs, offsetStr, pad, parseHms, parseWall, parseYmd, wallMs, rfc2822, toDays, wallAt, weekday, ymdStr, zonedToUtc,
 } from '../date-difference/dates';
 import { parseTimestamp, UNIT_NAMES } from '../timestamp-converter/logic';
 
@@ -8,7 +8,8 @@ export type Parsed = { ms: number; note: string } | { error: string };
 /**
  * Read a date-time typed or pasted by the user:
  * "now"; a Unix timestamp (unit guessed by length); "YYYY-MM-DD[THH:MM[:SS]]" without an offset (a clock
- * time in `tz`); anything with Z or an offset; else whatever Date.parse accepts (RFC 2822, "Mar 10 2024 …").
+ * time in `tz`); anything with Z or an offset; else whatever Date.parse accepts (RFC 2822, "Mar 10 2024 …"),
+ * also read in `tz` unless it names a zone.
  */
 export function parseAny(input: string, tz: string, now: number): Parsed {
   const s = input.trim();
@@ -41,8 +42,12 @@ export function parseAny(input: string, tz: string, now: number): Parsed {
   const ms = Date.parse(s);
   if (!Number.isFinite(ms) || Math.abs(ms) > MAX_MS) return { error: 'Could not read that date. Try 2024-03-10 14:30 or 2024-03-10T14:30:00Z.' };
   const hasZone = /(z|gmt|utc|[+-]\d{2}:?\d{2})\s*$/i.test(s) || /\b(gmt|utc|[ecmp][sd]t)\b/i.test(s);
-  const dateOnly = /^[+-]?\d{4,6}(-\d{2})?$/.test(s); // the spec reads date-only ISO forms as UTC
-  return { ms, note: hasZone ? 'Read with the zone written in the text' : dateOnly ? 'A date-only ISO form: midnight UTC' : 'Parsed by your browser in its own local time zone' };
+  if (hasZone) return { ms, note: 'Read with the zone written in the text' };
+  // No zone in the text: Date.parse read it in the browser zone (or UTC for "2024", "2024-03").
+  // Take its clock fields and read them in `tz` instead, like every other zoneless form.
+  const d = new Date(ms), utc = /^[+-]?\d{4,6}(-\d{2})?$/.test(s);
+  const pw = utc ? fromWallMs(ms) : { y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate(), h: d.getHours(), mi: d.getMinutes(), s: d.getSeconds(), ms: d.getMilliseconds() };
+  return { ms: zonedToUtc(tz, pw).ms, note: `Read as a clock time in ${tz}` };
 }
 
 const fracMs = (ms: number) => ((ms % 1000) + 1000) % 1000;

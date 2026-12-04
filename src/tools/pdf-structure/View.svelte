@@ -29,6 +29,9 @@
   let error = $state('');
   let seq = 0;
 
+  function onclear() {
+    seq++; destroy(current); current = null; file = null; report = null; error = ''; busy = '';
+  }
   async function onopen(o: Opened) {
     const id = ++seq;
     await destroy(current);
@@ -118,7 +121,7 @@
 {:else}
   <div class="grid gap-6">
     <div class="card p-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
-      <PdfOpen {initial} {onopen} />
+      <PdfOpen {initial} {onopen} {onclear} />
       {#if focus === 'pages' || all}
         <Segmented label="Show sizes in" bind:value={s.unit} options={[{ value: 'mm', label: 'Millimetres' }, { value: 'in', label: 'Inches' }]} />
       {/if}

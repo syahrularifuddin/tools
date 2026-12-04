@@ -6,6 +6,13 @@ describe('list parsing', () => {
     expect(parseList('1, 2,3\n4\t5;6', 'en-US').values).toEqual([1, 2, 3, 4, 5, 6]);
     expect(parseList('1.5 -2 1e3 abc', 'en-US')).toEqual({ values: [1.5, -2, 1000], bad: ['abc'] });
   });
+  it('en-US: thousands grouping in a space or line separated list', () => {
+    expect(parseList('1,000 2,500', 'en-US').values).toEqual([1000, 2500]);
+    expect(parseList('1,234,567.5\n-12,000, 3', 'en-US').values).toEqual([1234567.5, -12000, 3]);
+    expect(parseList('1,2,3', 'en-US').values).toEqual([1, 2, 3]);
+    expect(parseList('1,000,2,500', 'en-US').values).toEqual([1, 0, 2, 500]); // no spaces: commas separate
+    expect(parseList('1,2 3,45', 'en-US').values).toEqual([1, 2, 3, 45]);
+  });
   it('id-ID: comma is the decimal mark', () => {
     expect(decimalSep('id-ID')).toBe(',');
     expect(parseList('1,5 2,25\n3', 'id-ID').values).toEqual([1.5, 2.25, 3]);

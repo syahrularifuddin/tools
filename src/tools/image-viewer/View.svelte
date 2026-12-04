@@ -126,7 +126,7 @@
       <ul class="flex flex-wrap gap-2" aria-label="Opened images">
         {#each files as f, i (i)}
           <li class="flex items-center rounded-full border {i === index ? 'border-primary bg-tint' : 'border-line'}">
-            <button type="button" class="pl-3 pr-1 py-1.5 text-[13px] max-w-48 truncate" aria-current={i === index ? 'true' : undefined} onclick={() => (index = i)}>{f.name}</button>
+            <button type="button" class="pl-3 pr-1 py-1.5 pointer-coarse:min-h-11 text-[13px] max-w-48 truncate" aria-current={i === index ? 'true' : undefined} onclick={() => (index = i)}>{f.name}</button>
             <button type="button" class="btn btn-icon btn-ghost btn-sm" aria-label="Close {f.name}" onclick={() => remove(i)}><span class="text-[16px] flex" aria-hidden="true">{@html iX}</span></button>
           </li>
         {/each}

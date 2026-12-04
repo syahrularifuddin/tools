@@ -94,7 +94,8 @@
         <ResultCard size="sm" label="Differing bytes" value={fmtInt(result.differing)} sub="In the first {fmtBytes(Math.min(a.size, b.size))} (common length)" copy={null} />
       </div>
       {#if ctx}
-        <div class="card p-4 grid gap-4 overflow-x-auto">
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex (keyboard users must be able to scroll it) -->
+        <div class="card p-4 grid gap-4 overflow-x-auto" tabindex="0" role="region" aria-label="Around the first difference">
           <p class="text-sm font-semibold">Around the first difference</p>
           {@render dump(`First: ${a.name}`, ctx.a, ctx.b, ctx.start)}
           {@render dump(`Second: ${b.name}`, ctx.b, ctx.a, ctx.start)}

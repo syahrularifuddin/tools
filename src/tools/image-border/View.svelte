@@ -3,8 +3,8 @@
   import Select from '../../components/Select.svelte';
   import Toggle from '../../components/Toggle.svelte';
   import Batch from '../image-convert/Batch.svelte';
-  import Range from '../image-convert/Range.svelte';
-  import ColorInput from '../social-image-maker/ColorInput.svelte';
+  import Range from '../../components/Range.svelte';
+  import ColorInput from '../../components/ColorInput.svelte';
   import { radiusFromPct, type Mode, type State } from './logic';
 
   // border: frame + padding + shadow; rounded: corners only; circle: round crop; avatar: profile picture.

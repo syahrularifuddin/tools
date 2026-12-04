@@ -4,7 +4,7 @@
   import NumberInput from '../../components/NumberInput.svelte';
   import TextField from '../../components/TextField.svelte';
   import BlobImg from '../../components/BlobImg.svelte';
-  import Range from '../image-convert/Range.svelte';
+  import Range from '../../components/Range.svelte';
   import { toolState } from '../../lib/tool-state.svelte';
   import { parseNum } from '../../lib/num';
   import { canvasToBlob, downloadFiles, fmtBytes } from '../../lib/files';
@@ -35,6 +35,9 @@
   const key = $derived(`${s.format}|${s.dpi}|${s.quality}|${s.range}|${name}`);
   const total = $derived(outs.reduce((a, o) => a + o.blob.size, 0));
 
+  function onclear() {
+    stop = true; destroy(doc); doc = null; name = ''; outs = []; error = ''; progress = null; first = null;
+  }
   async function onopen(o: Opened) {
     stop = true;
     await destroy(doc);
@@ -70,7 +73,7 @@
 
 <div class="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
   <div class="card p-5 grid gap-4">
-    <PdfOpen {initial} {onopen} />
+    <PdfOpen {initial} {onopen} {onclear} />
     <Segmented label="Image format" bind:value={s.format}
       options={Object.entries(FORMATS).map(([value, f]) => ({ value, label: f.label }))} />
     <NumberInput label="Resolution (DPI)" bind:value={s.dpi} min={MIN_DPI} max={MAX_DPI} suffix="dpi"

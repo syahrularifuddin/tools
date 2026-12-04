@@ -5,7 +5,8 @@
   import Select from '../../components/Select.svelte';
   import Segmented from '../../components/Segmented.svelte';
   import BlobImg from '../../components/BlobImg.svelte';
-  import Range from '../image-convert/Range.svelte';
+  import Range from '../../components/Range.svelte';
+  import ColorInput from '../../components/ColorInput.svelte';
   import Output from '../pdf-organizer/Output.svelte';
   import { toolState } from '../../lib/tool-state.svelte';
   import { parseNum } from '../../lib/num';
@@ -96,6 +97,9 @@
     };
   }
 
+  function onclear() {
+    destroy(doc); doc = null; src = null; out = null; preview = null; error = '';
+  }
   async function onopen(o: Opened) {
     await destroy(doc);
     doc = o.doc; src = o; out = null; preview = null; error = '';
@@ -128,7 +132,7 @@
 
 <div class="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
   <div class="card p-5 grid gap-4">
-    <PdfOpen {initial} {onopen} />
+    <PdfOpen {initial} {onopen} {onclear} />
 
     {#if kind === 'watermark'}
       <TextField label="Watermark text" bind:value={s.text} hint="Tokens: {'{n}'} page, {'{total}'} pages, {'{name}'} file name." />
@@ -168,10 +172,7 @@
     </div>
     <div class="grid grid-cols-[minmax(0,1fr)_auto] gap-3 items-end">
       <Select label="Font" bind:value={s.font} options={Object.entries(FONTS).map(([value, label]) => ({ value, label }))} />
-      <div class="grid gap-1.5">
-        <label class="label" for="{slug}-colour">Colour</label>
-        <input id="{slug}-colour" type="color" bind:value={s.color} class="h-11 w-16 cursor-pointer rounded-sm border border-line-strong bg-surface p-1" />
-      </div>
+      <ColorInput label="Colour" bind:value={s.color} />
     </div>
     <TextField label="Pages" bind:value={s.range} placeholder="All pages" error={range?.error ?? ''}
       hint="Leave empty for all pages, or e.g. 2-, 1-3, odd, even." />

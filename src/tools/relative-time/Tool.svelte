@@ -10,7 +10,7 @@
   import { parseNum, fmtInt, locale } from '../../lib/num';
   import { localZone, isZone, parseWall, wallAt, zonedToUtc, fmtDateTime, isoInZone, plural } from '../date-difference/dates';
   import type { Ymdiff } from '../date-difference/calendar';
-  import { breakdown, shift, validate, ADD_UNITS, type AddUnit } from './logic';
+  import { breakdown, calendarDays, shift, validate, ADD_UNITS, type AddUnit } from './logic';
   import { relative } from './relative';
 
   let { slug }: { slug: string } = $props();
@@ -53,7 +53,7 @@
     {:else}
       <!-- Before "now" is read (prerendered page) the same cards hold dashes, so nothing moves when it is. -->
       {@const c = now === null ? null : breakdown(now, target, s.tz)}
-      <ResultCard label="Relative to now" value={now === null ? '—' : relative(target - now, loc)} tone="primary"
+      <ResultCard label="Relative to now" value={now === null ? '—' : relative(target - now, loc, calendarDays(now, target, s.tz))} tone="primary"
         sub={fmtDateTime(target, s.tz, loc)} />
       <!-- Ticks every second, so deliberately not a live region. -->
       <dl class="card p-4 grid gap-3 sm:grid-cols-2">

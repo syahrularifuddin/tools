@@ -3,8 +3,8 @@
   import Segmented from '../../components/Segmented.svelte';
   import TextField from '../../components/TextField.svelte';
   import Batch from '../image-convert/Batch.svelte';
-  import Range from '../image-convert/Range.svelte';
-  import ColorInput from '../social-image-maker/ColorInput.svelte';
+  import Range from '../../components/Range.svelte';
+  import ColorInput from '../../components/ColorInput.svelte';
   import { LOOKS } from '../social-image-maker/logic';
   import type { Chrome, State } from './logic';
 

@@ -4,11 +4,11 @@
   import NumberInput from '../../components/NumberInput.svelte';
   import TextField from '../../components/TextField.svelte';
   import Toggle from '../../components/Toggle.svelte';
-  import Field from '../../components/Field.svelte';
   import { toolState } from '../../lib/tool-state.svelte';
   import { parseNum } from '../../lib/num';
   import Batch from '../image-convert/Lazy.svelte';
-  import Range from '../image-convert/Range.svelte';
+  import Range from '../../components/Range.svelte';
+  import ColorInput from '../../components/ColorInput.svelte';
     import { parseRatio, ratioCrop, type Anchor } from './logic';
 
   // mode: which sections show. 'all' = rotate + flip + crop + frame.
@@ -84,9 +84,7 @@
       <NumberInput label="Frame" bind:value={s.pad} suffix="px" integer min={0} max={2000} hint="A plain border around the image. 0 for none." />
     {/if}
     {#if (show('frame') && pad > 0) || (show('rotate') && s.fine !== 0 && !s.straighten)}
-      <Field label="Background colour">
-        {#snippet children({ id })}<input {id} type="color" bind:value={s.color} class="h-11 w-20 rounded-sm border border-line-strong bg-surface p-1" />{/snippet}
-      </Field>
+      <ColorInput label="Background colour" bind:value={s.color} />
     {/if}
     <p class="hint">Files keep their format (GIF and BMP become PNG). JPEG and WebP are saved at 92 % quality.</p>
   </div>

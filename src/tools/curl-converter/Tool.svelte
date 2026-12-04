@@ -17,13 +17,17 @@
   const s = toolState(slug, {
     mode: fixedMode || 'convert', target: startTarget, curl: SAMPLE,
     method: 'POST', url: 'https://example.com/api/items', headers: 'Accept: application/json',
-    bodyType: 'json', body: '{\n  "name": "Widget",\n  "price": 9.5\n}', auth: 'none', user: '', pass: '', token: '',
-  });
+    bodyType: 'json', body: '{\n  "name": "Widget",\n  "price": 9.5\n}', auth: 'none',
+  }, () => { user = pass = token = ''; });
+  // Credentials: plain component state, never in links or storage.
+  let user = $state('');
+  let pass = $state('');
+  let token = $state('');
   const mode = $derived(fixedMode || s.mode);
   const target = $derived((targets.some((t) => t.value === s.target) ? s.target : 'fetch') as Target);
   const parsed = $derived(mode === 'convert' ? parseCurl(s.curl) : buildReq({
     method: s.method, url: s.url, headers: s.headers, bodyType: s.bodyType as BodyType, body: s.body,
-    auth: s.auth as Auth, user: s.user, pass: s.pass, token: s.token,
+    auth: s.auth as Auth, user, pass, token,
   }));
   // Node.js, Python, Go and PHP load when picked (no page starts with them).
   let more = $state.raw<typeof import('./more') | null>(null);
@@ -56,11 +60,11 @@
         <Segmented label="Authentication" bind:value={s.auth} options={[{ value: 'none', label: 'None' }, { value: 'basic', label: 'Basic' }, { value: 'bearer', label: 'Bearer token' }]} />
         {#if s.auth === 'basic'}
           <div class="grid grid-cols-2 gap-3">
-            <TextField label="User name" bind:value={s.user} />
-            <TextField label="Password" bind:value={s.pass} type="password" />
+            <TextField label="User name" bind:value={user} />
+            <TextField label="Password" bind:value={pass} type="password" />
           </div>
         {:else if s.auth === 'bearer'}
-          <TextField label="Token" bind:value={s.token} mono />
+          <TextField label="Token" bind:value={token} mono />
         {/if}
       {/if}
       <Select label="Output" bind:value={s.target} options={targets} />

@@ -16,7 +16,9 @@
   const add = (f: File[]) => { files = [...files, ...f]; };
   const pathOf = (f: File) => f.webkitRelativePath || f.name;
 
-  // Hash only the files that share a size with another file, one at a time.
+  // Hash only the files that share a size with another file, one at a time. Hashes are remembered per
+  // File, so adding more files only reads the new ones.
+  const known = new WeakMap<File, string>();
   let hashes = $state<(string | undefined)[]>([]);
   let done = $state(0);
   let error = $state('');
@@ -33,8 +35,10 @@
       const { sha256 } = await import('./hash');
       for (const i of todo) {
         if (!live) return;
-        h[i] = await sha256(list[i]);
-        done += list[i].size;
+        const f = list[i], base = done;
+        h[i] = known.get(f) ?? await sha256(f, (p) => { if (live) done = base + p * f.size; });
+        known.set(f, h[i]);
+        done = base + f.size;
       }
       if (live) hashes = h;
     })().catch(() => { if (live) error = 'Could not read one of the files. It may have been moved or changed.'; });

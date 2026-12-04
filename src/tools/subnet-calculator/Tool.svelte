@@ -34,7 +34,8 @@
         <ResultCard size="sm" label="Class" value={ipClass(r.ip)} copy={null} />
       </div>
       <ResultCard size="sm" label="Address type" value={ipType(r.ip)} copy={null} />
-      <div class="card p-4 overflow-x-auto">
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex (keyboard users must be able to scroll it) -->
+      <div class="card p-4 overflow-x-auto" tabindex="0" role="region" aria-label="In binary">
         <p class="text-sm font-semibold mb-2">In binary</p>
         <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 font-mono text-[13px] whitespace-nowrap">
           <dt class="text-fg-2">Address</dt><dd>{toBinary(r.ip)}</dd>

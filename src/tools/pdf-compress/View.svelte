@@ -2,12 +2,12 @@
   import PdfOpen from '../pdf-viewer/PdfOpen.svelte';
   import Segmented from '../../components/Segmented.svelte';
   import ResultCard from '../../components/ResultCard.svelte';
-  import Range from '../image-convert/Range.svelte';
+  import Range from '../../components/Range.svelte';
   import { toolState } from '../../lib/tool-state.svelte';
   import { canvasToBlob, fmtBytes } from '../../lib/files';
   import { downloadBlob } from '../../lib/download';
   import { iDownload } from '../../lib/icons';
-  import { renderPage, destroy, errorMessage, type Opened, type PdfDoc } from '../pdf-viewer/pdfjs';
+  import { renderPage, pageSize, destroy, errorMessage, type Opened, type PdfDoc } from '../pdf-viewer/pdfjs';
   import { dpiScale } from '../pdf-viewer/logic';
   import { loadForEdit, dropUnreachable, deflateRawStreams, addImagePage, blobBytes, pdfBlob, pdfLib } from './pdflib';
   import { saving } from './logic';
@@ -27,6 +27,9 @@
   const result = $derived(src && out ? saving(src.file.size, out.blob.size) : null);
   const outName = (n: string) => `${n.replace(/\.pdf$/i, '') || 'document'}-compressed.pdf`;
 
+  function onclear() {
+    stop = true; destroy(doc); doc = null; src = null; out = null; error = '';
+  }
   async function onopen(o: Opened) {
     stop = true;
     await destroy(doc);
@@ -46,8 +49,8 @@
         progress = { done: 0, total: d.numPages };
         for (let n = 1; n <= d.numPages; n++) {
           if (stop) return;
+          const { width: w, height: h } = await pageSize(d, n); // points, rotation applied
           const canvas = await renderPage(d, n, scale);
-          const w = canvas.width / scale, h = canvas.height / scale; // points, rotation applied
           const jpg = await blobBytes(await canvasToBlob(canvas, 'image/jpeg', q));
           canvas.width = canvas.height = 0;
           await addImagePage(pdf, jpg, true, w, h);
@@ -71,7 +74,7 @@
 
 <div class="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
   <div class="card p-5 grid gap-4">
-    <PdfOpen {initial} {onopen} />
+    <PdfOpen {initial} {onopen} {onclear} />
     <Segmented label="Method" bind:value={s.mode}
       options={[{ value: 'resave', label: 'Re-save (keeps text)' }, { value: 'raster', label: 'Rasterise pages' }]} />
     {#if s.mode === 'raster'}

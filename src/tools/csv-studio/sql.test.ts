@@ -43,6 +43,12 @@ describe('types', () => {
     expect(columnSpecs(x, 'mysql').map((s) => s.sqlType)).toEqual(['BIGINT', 'DOUBLE', 'DATE', 'DATETIME', 'BOOLEAN', 'TEXT', 'VARCHAR(50)']);
     expect(columnSpecs(x, 'mssql').map((s) => s.sqlType)).toEqual(['BIGINT', 'FLOAT', 'DATE', 'DATETIME2', 'BIT', 'NVARCHAR(300)', 'NVARCHAR(50)']);
   });
+  it('integers past 18 digits are DECIMAL, not BIGINT', () => {
+    const t = { headers: ['id'], rows: [['99999999999999999999'], ['1']] };
+    expect(columnSpecs(t, 'postgres')[0].sqlType).toBe('DECIMAL(20, 0)');
+    expect(columnSpecs(t, 'mysql')[0].sqlType).toBe('DECIMAL(20, 0)');
+    expect(columnSpecs({ headers: ['id'], rows: [['-999999999999999999']] }, 'mssql')[0].sqlType).toBe('BIGINT');
+  });
   it('values', () => {
     const [spec] = columnSpecs({ headers: ['b'], rows: [['yes'], ['no']] }, 'mssql');
     expect(sqlValue('yes', spec, { dialect: 'mssql', nulls: true })).toBe('1');

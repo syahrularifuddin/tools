@@ -52,12 +52,13 @@ function pickKnown(src: unknown, defaults: State): Partial<State> {
 export function toolState<T extends State>(slug: string, defaults: T, onReset?: () => void): T {
   const s = $state(structuredClone(defaults)) as T;
   const key = `in:${slug}`;
-  let ready = false;
+  // Saving is off until onMount has restored the inputs, and stays off unless the user opted in.
+  let remember = $state(false);
 
   onMount(() => {
     if (remembers(slug)) Object.assign(s, pickKnown(read(key, null), defaults));
     if (currentHash().length > 1) Object.assign(s, decodeState(currentHash(), defaults));
-    ready = true;
+    remember = remembers(slug);
 
     const onResetEv = () => {
       Object.assign(s, structuredClone(defaults));
@@ -70,7 +71,8 @@ export function toolState<T extends State>(slug: string, defaults: T, onReset?: 
       toast((await copyText(url)) ? 'Link with values copied' : 'Could not copy the link');
     };
     const onRemember = (e: Event) => {
-      if ((e as CustomEvent<boolean>).detail) write(key, s);
+      remember = (e as CustomEvent<boolean>).detail;
+      if (remember) write(key, s);
       else remove(key);
     };
     window.addEventListener('ht:reset', onResetEv);
@@ -84,9 +86,10 @@ export function toolState<T extends State>(slug: string, defaults: T, onReset?: 
   });
 
   $effect(() => {
+    if (!remember) return;
     // Reading every field tracks it. (Not $state.snapshot: that adds ~0.3 KB gzip of runtime to every page.)
-    const json = JSON.stringify(s);
-    if (ready && remembers(slug)) write(key, JSON.parse(json));
+    // ponytail: one synchronous write per change; debounce it if huge remembered inputs make typing lag.
+    write(key, JSON.parse(JSON.stringify(s)));
   });
 
   return s;

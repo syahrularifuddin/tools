@@ -14,7 +14,7 @@ export default {
 export const how: ToolExtras['how'] = `
 <p>Paste a column from a spreadsheet (one value per line) or a single comma-separated line. Values are trimmed, blank lines are skipped and one pair of surrounding quotes is removed.</p>
 <ul>
-<li><strong>Auto quoting</strong> leaves the list bare when every value is a plain number (<code>42</code>, <code>-1.5</code>) and otherwise quotes every value as a string, doubling any <code>'</code> inside. Values with leading zeros such as <code>007</code> are treated as text.</li>
+<li><strong>Auto quoting</strong> leaves the list bare when every value is a plain number (<code>42</code>, <code>-1.5</code>) and otherwise quotes every value as a string, doubling any <code>'</code> inside (for MySQL, backslashes are doubled too). SQL Server gets <code>N'…'</code> for non-ASCII text. Values with leading zeros such as <code>007</code> are treated as text.</li>
 <li><strong>Duplicates</strong> are removed keeping the first occurrence, so the order of your list is preserved.</li>
 <li><strong>Long lists</strong>: some databases cap the number of items in one IN list (Oracle allows 1,000). Set a maximum and the list is split into <code>(col IN (…) OR col IN (…))</code>; for NOT IN the parts are joined with AND.</li>
 </ul>`;

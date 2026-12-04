@@ -120,3 +120,6 @@ export function classify(raw: string): Parsed {
   if (m) return make('geo', [{ name: 'Latitude', value: m[1] }, { name: 'Longitude', value: m[2] }]);
   return make('text');
 }
+
+/** Scale for jsQR: still images up to 1600 px on the long side, camera frames up to 800 px. Never upscales. */
+export const scanScale = (w: number, h: number, still: boolean) => Math.min(1, (still ? 1600 : 800) / Math.max(w, h));

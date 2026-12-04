@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { compactPayload, generateKeyPair, headerJson, keyFamily, randomSecret, setClaims } from './logic';
+import { describe, expect, it, vi } from 'vitest';
+import { NO_ED25519, compactPayload, generateKeyPair, headerJson, keyFamily, randomSecret, setClaims } from './logic';
 import { ALGS, decodeJwt, importJwsKey, signJwt, verifyJwt } from '../jwt-decoder/logic';
 import { fromBase64 } from '../secret-generator/logic';
 
@@ -36,6 +36,12 @@ describe('signing', () => {
       expect(await verifyJwt(decodeJwt(t), await importJwsKey(a, publicPem, 'verify'), a)).toBe(true);
     }
   }, 30_000);
+  it('says plainly when the browser has no Ed25519', async () => {
+    const spy = vi.spyOn(crypto.subtle, 'generateKey').mockRejectedValue(new DOMException('Unrecognized name.', 'NotSupportedError'));
+    await expect(generateKeyPair('EdDSA')).rejects.toThrow(NO_ED25519);
+    await expect(generateKeyPair('ES256')).rejects.toThrow('Unrecognized name.');
+    spy.mockRestore();
+  });
   it('groups algorithms by key family', () => {
     expect(keyFamily('RS256')).toBe(keyFamily('PS512'));
     expect(keyFamily('ES256')).not.toBe(keyFamily('ES384'));

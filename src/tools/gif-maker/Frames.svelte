@@ -9,6 +9,7 @@
   import { iDownload, iPause, iPlay, iTrash, iX } from '../../lib/icons';
   import { fitRect, gifDelay, move, outputSize, repeatFor, type Fit, type Item, type Loop } from './logic';
   import type { EncodeReq } from './encode';
+  import { keepMoveFocus } from '../../lib/move-focus';
 
   let { items = $bindable(), s, delayError, playsError, onclear }: {
     items: Item[]; s: { width: string; delay: string; loop: string; plays: string; fit: string; bg: string; colors: string; shared: boolean };
@@ -19,6 +20,12 @@
   let out = $state<Blob | null>(null);
   let busy = $state(false);
   let failed = $state('');
+  let moved = $state('');
+  function arrow(e: Event, i: number, d: -1 | 1) {
+    items = move(items, i, d);
+    moved = `Moved ${items[i + d].file.name} to position ${i + d + 1}`;
+    keepMoveFocus(e, d < 0);
+  }
 
   function remove(id: number) {
     items.find((i) => i.id === id)?.bmp.close();
@@ -42,14 +49,17 @@
     });
   });
 
+  // A result is kept only if no newer job (or cleared list) came after it.
+  let gen = 0;
   $effect(() => {
     out = null; failed = '';
-    if (!size || !rendered.length || delayError || playsError) return;
+    const my = ++gen;
+    if (!size || !rendered.length || delayError || playsError) { busy = false; return; }
     const { w, h } = size;
     busy = true;
     run({ frames: rendered.map((f) => f.data), w, h, delay, repeat: repeatFor(s.loop as Loop, plays), colors: Number(s.colors), shared: s.shared })
-      .then((bytes) => { out = new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'image/gif' }); busy = false; })
-      .catch((e: Error) => { if (e.message !== 'superseded') { busy = false; failed = 'Encoding failed. Try fewer frames or a smaller width.'; } });
+      .then((bytes) => { if (my === gen) { out = new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'image/gif' }); busy = false; } })
+      .catch((e: Error) => { if (my === gen && e.message !== 'superseded') { busy = false; failed = 'Encoding failed. Try fewer frames or a smaller width.'; } });
   });
 
   const n = $derived(items.length);
@@ -114,14 +124,15 @@
       <p class="text-sm font-semibold">Frames ({n})</p>
       <button type="button" class="btn btn-ghost btn-sm" onclick={onclear}><span class="text-[15px] flex">{@html iTrash}</span>Clear</button>
     </div>
+    <p class="sr-only" aria-live="polite">{moved}</p>
     <ol class="max-h-[26rem] overflow-auto text-sm" aria-label="Frames in order">
       {#each items as it, i (it.id)}
         <li class="flex items-center gap-3 px-3 min-h-14 border-t border-line first:border-t-0">
           <span class="w-6 text-fg-3 tabular text-right shrink-0">{i + 1}</span>
           <canvas bind:this={thumbs[it.id]} class="h-10 w-14 object-contain rounded-xs bg-subtle shrink-0" aria-hidden="true"></canvas>
           <span class="flex-1 min-w-0 truncate">{it.file.name}</span>
-          <button type="button" class="btn btn-ghost btn-sm !px-2 shrink-0" aria-label="Move {it.file.name} up" disabled={i === 0} onclick={() => (items = move(items, i, -1))}>↑</button>
-          <button type="button" class="btn btn-ghost btn-sm !px-2 shrink-0" aria-label="Move {it.file.name} down" disabled={i === n - 1} onclick={() => (items = move(items, i, 1))}>↓</button>
+          <button type="button" class="btn btn-ghost btn-sm !px-2 shrink-0" aria-label="Move {it.file.name} up" disabled={i === 0} onclick={(e) => arrow(e, i, -1)}>↑</button>
+          <button type="button" class="btn btn-ghost btn-sm !px-2 shrink-0" aria-label="Move {it.file.name} down" disabled={i === n - 1} onclick={(e) => arrow(e, i, 1)}>↓</button>
           <button type="button" class="btn btn-ghost btn-sm !px-2 shrink-0" aria-label="Remove {it.file.name}" onclick={() => remove(it.id)}><span class="text-[15px] flex">{@html iX}</span></button>
         </li>
       {/each}

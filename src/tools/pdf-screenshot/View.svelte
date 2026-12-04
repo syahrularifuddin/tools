@@ -32,6 +32,9 @@
   const region = $derived<Region>(clampRegion({ x: num(s.x), y: num(s.y), w: num(s.w), h: num(s.h) }, dims.width, dims.height));
   const dispScale = $derived(dims.width ? Math.min(1.5, Math.max(120, boxW) / dims.width) : 1);
 
+  function onclear() {
+    const old = doc; doc = null; out = null; full = null; error = ''; destroy(old);
+  }
   function onopen(o: Opened) {
     const old = doc;
     doc = o.doc; name = o.file.name; error = '';
@@ -121,7 +124,7 @@
 
 <div class="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
   <div class="card p-5 grid gap-4">
-    <PdfOpen {initial} {onopen} />
+    <PdfOpen {initial} {onopen} {onclear} />
     {#if doc}
       <NumberInput label="Page" bind:value={s.page} integer min={1} max={total} error={pageErr} hint="of {total}" />
       <Segmented label="Resolution" bind:value={s.dpi} options={[{ value: '72', label: '72 dpi' }, { value: '150', label: '150 dpi' }, { value: '300', label: '300 dpi' }, { value: '600', label: '600 dpi' }]} />
@@ -140,7 +143,8 @@
 
   <div class="grid gap-4 min-w-0">
     {#if doc && pageN}
-      <div class="card p-3 bg-subtle" bind:clientWidth={boxW}>
+      <!-- Measure an unpadded inner box: the padded card would feed its own padding back into the preview width. -->
+      <div class="card p-3 bg-subtle min-w-0"><div class="min-w-0" bind:clientWidth={boxW}>
         <div class="relative mx-auto touch-none select-none cursor-crosshair overflow-hidden" style:width="{dims.width * dispScale}px" style:height="{dims.height * dispScale}px"
           role="presentation" onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up}>
           <canvas bind:this={preview} class="absolute inset-0 w-full h-full bg-surface" role="img" aria-label="Page {pageN} preview"></canvas>
@@ -148,7 +152,7 @@
             style:left="{(region.x / dims.width) * 100}%" style:top="{(region.y / dims.height) * 100}%"
             style:width="{(region.w / dims.width) * 100}%" style:height="{(region.h / dims.height) * 100}%"></div>
         </div>
-      </div>
+      </div></div>
       <div class="card p-5 grid gap-3" aria-live="polite">
         {#if error}<p class="hint-error" role="alert">{error}</p>{/if}
         {#if out}

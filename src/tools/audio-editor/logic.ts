@@ -7,6 +7,8 @@ export { BITS, MAX_SECONDS, duration, fmtTime, frames, type Audio, type Bits } f
 
 
 const mapCh = (a: Audio, f: (c: Float32Array) => Float32Array): Audio => ({ rate: a.rate, channels: a.channels.map(f) });
+/** The channel itself when the caller owns it (render's own intermediate copies), else a copy. */
+const own = (c: Float32Array, inPlace: boolean) => (inPlace ? c : c.slice());
 
 // ---------------------------------------------------------------- formatting
 
@@ -182,7 +184,7 @@ export function mapChannels(a: Audio, mode: ChannelMode): Audio {
   const [l, r = l] = a.channels;
   if (mode === 'left') return { rate: a.rate, channels: [l.slice()] };
   if (mode === 'right') return { rate: a.rate, channels: [r.slice()] };
-  if (mode === 'swap') return a.channels.length < 2 ? a : { rate: a.rate, channels: [r.slice(), l.slice(), ...a.channels.slice(2)] };
+  if (mode === 'swap') return a.channels.length < 2 ? a : { rate: a.rate, channels: [r.slice(), l.slice(), ...a.channels.slice(2).map((c) => c.slice())] };
   if (mode === 'mix' && a.channels.length > 1) {
     const o = new Float32Array(l.length), k = 1 / a.channels.length;
     for (const c of a.channels) for (let i = 0; i < o.length; i++) o[i] += c[i] * k;
@@ -191,12 +193,12 @@ export function mapChannels(a: Audio, mode: ChannelMode): Audio {
   return a;
 }
 
-export function gain(a: Audio, g: number): Audio {
-  return g === 1 ? a : mapCh(a, (c) => c.map((x) => x * g));
+export function gain(a: Audio, g: number, inPlace = false): Audio {
+  return g === 1 ? a : mapCh(a, (src) => { const c = own(src, inPlace); for (let i = 0; i < c.length; i++) c[i] *= g; return c; });
 }
 
-export function reverse(a: Audio): Audio {
-  return mapCh(a, (c) => c.slice().reverse());
+export function reverse(a: Audio, inPlace = false): Audio {
+  return mapCh(a, (c) => own(c, inPlace).reverse());
 }
 
 export type Curve = 'linear' | 'power' | 'exp';
@@ -206,12 +208,12 @@ export function curveGain(x: number, curve: Curve): number {
   return curve === 'power' ? Math.sin((x * Math.PI) / 2) : curve === 'exp' ? x * x * x : x;
 }
 
-export function fade(a: Audio, inSec: number, outSec: number, curve: Curve): Audio {
+export function fade(a: Audio, inSec: number, outSec: number, curve: Curve, inPlace = false): Audio {
   const n = frames(a);
   const fi = Math.min(n, Math.round(inSec * a.rate)), fo = Math.min(n, Math.round(outSec * a.rate));
   if (!fi && !fo) return a;
   return mapCh(a, (src) => {
-    const c = src.slice();
+    const c = own(src, inPlace);
     for (let i = 0; i < fi; i++) c[i] *= curveGain(i / fi, curve);
     for (let i = 0; i < fo; i++) c[n - 1 - i] *= curveGain(i / fo, curve);
     return c;
@@ -317,7 +319,11 @@ export const NEUTRAL: EditOpts = {
 
 export interface Rendered { audio: Audio; notes: string[]; clipped: boolean }
 
-/** Apply the edits in a fixed order: selection, channels, silence, speed, sample rate, gain, normalize, reverse, fades. */
+/**
+ * Apply the edits in a fixed order: selection, channels, silence, speed, sample rate, gain, normalize, reverse, fades.
+ * Every step returns its input untouched or all-new channels, so once `a !== src` the later steps
+ * (gain, normalize, reverse, fades) work in place instead of copying a long file again.
+ */
 export function render(src: Audio, o: EditOpts): Rendered {
   let a = src;
   const notes: string[] = [];
@@ -334,14 +340,14 @@ export function render(src: Audio, o: EditOpts): Rendered {
   }
   a = changeSpeed(a, o.speed);
   if (o.rate > 0) a = convertRate(a, o.rate);
-  a = gain(a, fromDb(o.gainDb));
+  a = gain(a, fromDb(o.gainDb), a !== src);
   if (o.normalize) {
     const g = normalizeGain(a, o.normalize.mode, o.normalize.target);
-    a = gain(a, g.gain);
+    a = gain(a, g.gain, a !== src);
     notes.push(g.gain === 1 && !peak(a) ? 'The audio is silent; nothing to normalize.'
       : `Normalized by ${toDb(g.gain) >= 0 ? '+' : '−'}${Math.abs(toDb(g.gain)).toFixed(1)} dB${g.limited ? ', held back so the peak stays at 0 dBFS' : ''}.`);
   }
-  if (o.reverse) a = reverse(a);
-  a = fade(a, o.fadeIn, o.fadeOut, o.curve);
+  if (o.reverse) a = reverse(a, a !== src);
+  a = fade(a, o.fadeIn, o.fadeOut, o.curve, a !== src);
   return { audio: a, notes, clipped: peak(a) > 1 };
 }

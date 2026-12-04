@@ -47,15 +47,22 @@
     const { width, height } = img;
     if (!(width > 0 && height > 0) || width * height > 50_000_000) return null;
     const { canvas, ctx } = makeCanvas(width, height);
-    if (img.bitmap) ctx.drawImage(img.bitmap, 0, 0);
-    else if (img.data && typeof img.data !== 'string') {
-      const px = toRGBA(img.data, width, height, mask ? 1 : (img.kind ?? 0), mask);
-      if (!px) return null;
-      ctx.putImageData(new ImageData(px as Uint8ClampedArray<ArrayBuffer>, width, height), 0, 0);
-    } else return null;
-    return canvasToBlob(canvas, 'image/png');
+    try {
+      if (img.bitmap) ctx.drawImage(img.bitmap, 0, 0);
+      else if (img.data && typeof img.data !== 'string') {
+        const px = toRGBA(img.data, width, height, mask ? 1 : (img.kind ?? 0), mask);
+        if (!px) return null;
+        ctx.putImageData(new ImageData(px as Uint8ClampedArray<ArrayBuffer>, width, height), 0, 0);
+      } else return null;
+      return await canvasToBlob(canvas, 'image/png');
+    } finally {
+      canvas.width = canvas.height = 0;
+    }
   }
 
+  function onclear() {
+    seq++; destroy(doc); doc = null; name = ''; total = 0; found = []; scanned = 0; failure = ''; capped = false; busy = false; progress = 0;
+  }
   async function onopen(o: Opened) {
     const id = ++seq;
     await destroy(doc);
@@ -67,39 +74,42 @@
       const out: Found[] = [];
       for (let n = 1; n <= total && !capped; n++) {
         const page = await o.doc.getPage(n);
-        const ops = await page.getOperatorList();
-        let index = 0;
-        for (let i = 0; i < ops.fnArray.length; i++) {
-          const fn = ops.fnArray[i];
-          const args = ops.argsArray[i];
-          let img: ImgObj | null = null, key = '', mask = false;
-          if (fn === OPS.paintImageXObject || fn === OPS.paintImageXObjectRepeat) {
-            key = String(args[0]);
-            if (seen.has(key)) continue;
-            img = await getObj(page, key);
-          } else if (fn === OPS.paintInlineImageXObject) {
-            key = `inline-${n}-${i}`; img = args[0];
-          } else if (fn === OPS.paintImageMaskXObject) {
-            mask = true; img = args[0];
-            key = typeof img?.data === 'string' ? img.data : `mask-${n}-${i}`;
-            if (seen.has(key)) continue;
-            if (img && typeof img.data === 'string') img = await getObj(page, img.data);
-          } else continue;
-          seen.add(key);
-          if (!img) continue;
-          const blob = await toPng(img, mask).catch(() => null);
-          if (id !== seq) return;
-          if (!blob) continue;
-          // pdf.js gives a reused image a new id on each page; identical pixels give identical PNG bytes.
-          const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()))].join(',');
-          if (id !== seq) return;
-          if (seen.has(digest)) continue;
-          seen.add(digest);
-          index++;
-          out.push({ key, page: n, index, width: img.width, height: img.height, blob, mask, name: imageName(name, n, total, index) });
-          if (out.length >= MAX_IMAGES) { capped = true; break; }
+        try {
+          const ops = await page.getOperatorList();
+          let index = 0;
+          for (let i = 0; i < ops.fnArray.length; i++) {
+            const fn = ops.fnArray[i];
+            const args = ops.argsArray[i];
+            let img: ImgObj | null = null, key = '', mask = false;
+            if (fn === OPS.paintImageXObject || fn === OPS.paintImageXObjectRepeat) {
+              key = String(args[0]);
+              if (seen.has(key)) continue;
+              img = await getObj(page, key);
+            } else if (fn === OPS.paintInlineImageXObject) {
+              key = `inline-${n}-${i}`; img = args[0];
+            } else if (fn === OPS.paintImageMaskXObject) {
+              mask = true; img = args[0];
+              key = typeof img?.data === 'string' ? img.data : `mask-${n}-${i}`;
+              if (seen.has(key)) continue;
+              if (img && typeof img.data === 'string') img = await getObj(page, img.data);
+            } else continue;
+            seen.add(key);
+            if (!img) continue;
+            const blob = await toPng(img, mask).catch(() => null);
+            if (id !== seq) return;
+            if (!blob) continue;
+            // pdf.js gives a reused image a new id on each page; identical pixels give identical PNG bytes.
+            const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()))].join(',');
+            if (id !== seq) return;
+            if (seen.has(digest)) continue;
+            seen.add(digest);
+            index++;
+            out.push({ key, page: n, index, width: img.width, height: img.height, blob, mask, name: imageName(name, n, total, index) });
+            if (out.length >= MAX_IMAGES) { capped = true; break; }
+          }
+        } finally {
+          page.cleanup();
         }
-        page.cleanup();
         if (id !== seq) return;
         progress = n; scanned = n;
       }
@@ -126,7 +136,7 @@
 
 <div class="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
   <div class="card p-5 grid gap-4">
-    <PdfOpen {initial} {onopen} />
+    <PdfOpen {initial} {onopen} {onclear} />
     <TextField label="Pages" bind:value={s.pages} placeholder="All pages"
       hint="e.g. 1-3, 5, 8- or odd/even. Leave empty for every page." error={range?.error ?? ''} />
     <Toggle label="Include tiny images" bind:checked={s.tiny} hint="Images under 8 px on a side are usually spacers or pattern tiles." />

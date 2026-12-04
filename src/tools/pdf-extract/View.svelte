@@ -51,6 +51,9 @@
   // Errors show on the input they are about; an empty required field just keeps the button disabled.
   const errOn = (f: string) => (src && res?.field === f && !(f === 'pages' && !s.pages.trim()) ? res.error ?? '' : '');
 
+  function onclear() {
+    stop = true; destroy(src?.doc); src = null; out = null; error = ''; scan = '';
+  }
   async function onopen(o: Opened) {
     stop = true;
     await destroy(src?.doc);
@@ -103,7 +106,7 @@
 
 <div class="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
   <div class="card p-5 grid gap-4">
-    <PdfOpen {initial} {onopen} />
+    <PdfOpen {initial} {onopen} {onclear} />
     {#if op === 'split'}
       <Segmented label="Split into" bind:value={s.mode}
         options={[{ value: 'each', label: 'Single pages' }, { value: 'every', label: 'Every N pages' }, { value: 'ranges', label: 'Ranges' }]} />

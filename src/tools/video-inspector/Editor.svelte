@@ -83,7 +83,7 @@
             <div class="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)] gap-3"><dt class="text-fg-2">{t.kind === 'video' ? 'Video track' : t.kind === 'audio' ? 'Audio track' : 'Other track'}</dt><dd>{trackLine(t)} <span class="text-fg-3 font-mono text-xs">{t.id}</span></dd></div>
           {/each}
           {#if !info.tracks.length}
-            <div class="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)] gap-3"><dt class="text-fg-2">Tracks</dt><dd>Codec details aren’t readable for this container; the browser plays the picture.</dd></div>
+            <div class="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)] gap-3"><dt class="text-fg-2">Tracks</dt><dd>Codec details aren't readable for this container; the browser plays the picture.</dd></div>
           {:else if !hasAudio}
             <div class="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)] gap-3"><dt class="text-fg-2">Audio</dt><dd>No audio track</dd></div>
           {/if}

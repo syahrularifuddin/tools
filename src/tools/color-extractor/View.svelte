@@ -3,7 +3,7 @@
   import Segmented from '../../components/Segmented.svelte';
   import TextField from '../../components/TextField.svelte';
   import CopyButton from '../../components/CopyButton.svelte';
-  import Range from '../image-convert/Range.svelte';
+  import Range from '../../components/Range.svelte';
   import Preview from '../image-convert/Preview.svelte';
   import { baseName } from '../../lib/files';
   import { downloadText } from '../../lib/download';

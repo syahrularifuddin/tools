@@ -88,13 +88,19 @@ export function joinTextItems(items: TextPiece[]): { text: string; starts: numbe
 
 export interface Match { page: number; start: number; end: number }
 
+/** Lower case that keeps every offset: a character whose lower case is longer (İ -> i̇) stays as it is. */
+function fold(s: string): string {
+  const l = s.toLowerCase();
+  return l.length === s.length ? l : Array.from(s, (c) => { const x = c.toLowerCase(); return x.length === c.length ? x : c; }).join('');
+}
+
 /** Case-insensitive plain-text search over page texts (pages are 1-based in the result). Capped at `limit`. */
 export function findMatches(pages: string[], query: string, limit = 5000): Match[] {
-  const q = query.trim().toLowerCase();
+  const q = fold(query.trim());
   const out: Match[] = [];
   if (!q) return out;
   pages.forEach((t, i) => {
-    const hay = t.toLowerCase();
+    const hay = fold(t);
     for (let at = hay.indexOf(q); at !== -1 && out.length < limit; at = hay.indexOf(q, at + q.length)) {
       out.push({ page: i + 1, start: at, end: at + q.length });
     }

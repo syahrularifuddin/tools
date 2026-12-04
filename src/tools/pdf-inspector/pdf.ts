@@ -47,8 +47,14 @@ export interface Stripped { info: string[]; xmp: boolean; pageXmp: number; piece
 
 /** Remove the Info dictionary, document and page XMP and private app data (PieceInfo), then every object left unreferenced. */
 export async function stripMetadata(doc: PDFDocument): Promise<Stripped> {
-  const { PDFName, PDFDict } = await pdfLib();
+  const { PDFName, PDFDict, PDFHexString } = await pdfLib();
   const ctx = doc.context;
+  // The file /ID links copies of the same document: give the cleaned copy a fresh random one.
+  // (An encrypted file's ID is part of its key, so it stays; loadPdf decrypts before we get here.)
+  if (!ctx.trailerInfo.Encrypt) {
+    const id = () => PDFHexString.fromBytes(crypto.getRandomValues(new Uint8Array(16)));
+    ctx.trailerInfo.ID = ctx.obj([id(), id()]);
+  }
   const infoDict = ctx.lookup(ctx.trailerInfo.Info);
   const info = infoDict instanceof PDFDict ? infoDict.keys().map((k) => k.decodeText()) : [];
   ctx.trailerInfo.Info = undefined;

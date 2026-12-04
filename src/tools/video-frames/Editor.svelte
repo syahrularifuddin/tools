@@ -6,7 +6,7 @@
   import TextField from '../../components/TextField.svelte';
   import Segmented from '../../components/Segmented.svelte';
   import Toggle from '../../components/Toggle.svelte';
-  import Range from '../image-convert/Range.svelte';
+  import Range from '../../components/Range.svelte';
   import { toolState } from '../../lib/tool-state.svelte';
   import { canvasToBlob, downloadFiles, fmtBytes, makeCanvas } from '../../lib/files';
   import { downloadBlob } from '../../lib/download';

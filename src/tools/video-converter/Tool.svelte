@@ -16,4 +16,4 @@
 
 <Lazy load={() => import('./Editor.svelte')} {props} title="No video chosen yet"
   empty="Choose a video to {what[props.focus ?? '']}."
-  side="The video is played into a canvas in this tab and recorded again by your browser’s own encoder, so processing takes as long as the result plays. Nothing is uploaded." />
+  side="The video is played into a canvas in this tab and recorded again by your browser's own encoder, so processing takes as long as the result plays. Nothing is uploaded." />

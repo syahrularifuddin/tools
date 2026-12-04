@@ -6,7 +6,7 @@ import type { OutFormat } from '../image-convert/formats';
 import type { Img } from './ops';
 import type { Req } from './worker';
 
-/** Longest side of live previews; the export is always full size. */
+/** Longest side of live previews; the export (made on Download) is always full size. */
 export const PREVIEW = 900;
 
 export const toImageData = (a: Img) => new ImageData(a.data as Uint8ClampedArray<ArrayBuffer>, a.width, a.height);
@@ -32,7 +32,7 @@ export async function encodeImg(a: Img, fmt: OutFormat, quality = 0.92): Promise
 }
 
 /** A "latest wins" runner on the shared pixel worker. Use one per job kind (preview, export). */
-export function pixelWorker<R>(): (req: Req) => Promise<R> {
+export function pixelWorker<R>(): (req: Req, transfer?: Transferable[]) => Promise<R> {
   return latestWorker<Req, R>(() => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }));
 }
 

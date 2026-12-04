@@ -6,11 +6,11 @@
   import Page from '../pdf-organizer/Page.svelte';
   import Output from '../pdf-organizer/Output.svelte';
   import FileDrop from '../../components/FileDrop.svelte';
+  import ColorInput from '../../components/ColorInput.svelte';
   import BlobImg from '../../components/BlobImg.svelte';
   import TextField from '../../components/TextField.svelte';
   import Select from '../../components/Select.svelte';
   import Toggle from '../../components/Toggle.svelte';
-  import Field from '../../components/Field.svelte';
   import Shape from './Shape.svelte';
   import Signature from './Signature.svelte';
   import { toolState } from '../../lib/tool-state.svelte';
@@ -80,6 +80,9 @@
   const { ctx: mctx } = makeCanvas(1, 1);
   const measure: Measure = (t, size, font) => { mctx.font = `${size}px ${FONT_CSS[font]}`; return mctx.measureText(t).width; };
 
+  function onclear() {
+    destroy(src?.doc); src = null; out = null; error = ''; notice = ''; renderError = '';
+  }
   async function onopen(o: Opened) {
     await destroy(src?.doc);
     const sizes = [];
@@ -335,7 +338,7 @@
 <div class="grid gap-6 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:grid-rows-[auto_1fr] lg:items-start">
   <div class="grid gap-4 min-w-0">
     <div class="card p-5 grid gap-4">
-      <PdfOpen {initial} {onopen} />
+      <PdfOpen {initial} {onopen} {onclear} />
     </div>
 
     {#if src}
@@ -382,12 +385,7 @@
             {/if}
             <div class="grid grid-cols-2 gap-3">
               {#if hasColor(target)}
-                <Field label="Colour">
-                  {#snippet children({ id, describedby })}
-                    <input {id} type="color" aria-describedby={describedby} bind:value={color.get, color.set}
-                      class="h-11 w-20 rounded-sm border border-line-strong bg-surface p-1 cursor-pointer" />
-                  {/snippet}
-                </Field>
+                <ColorInput label="Colour" bind:value={color.get, color.set} />
               {/if}
               {#if hasStroke(target)}<Select label="Line width" bind:value={width.get, width.set} options={WIDTHS.map((w) => ({ value: w, label: `${w} pt` }))} />{/if}
               {#if hasText(target)}

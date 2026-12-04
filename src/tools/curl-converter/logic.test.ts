@@ -100,6 +100,14 @@ describe('emit', () => {
 });
 console.log(response.status, await response.text());`);
   });
+  it('JSON bodies with numbers a double would round are sent as written', () => {
+    const r = parseCurl(`curl --json '{"id":12345678901234567890,"s":"9999999999999999999"}' https://example.com`).req!;
+    const body = `'{"id":12345678901234567890,"s":"9999999999999999999"}'`;
+    for (const t of ['fetch', 'axios', 'node'] as const) expect(emit(r, t)).toContain(body);
+    expect(emit(r, 'python')).toContain(`data = ${body}`);
+    const safe = parseCurl(`curl --json '{"s":"12345678901234567890","n":1.5}' https://example.com`).req!;
+    expect(emit(safe, 'python')).toContain('json_data = {');
+  });
   it('python uses json= with Python literals', () => {
     const out = emit(known, 'python');
     expect(out).toContain("json_data = {\n    'a': 1,\n    'ok': True,\n    'n': None,\n}");

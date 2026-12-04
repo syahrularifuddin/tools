@@ -1,7 +1,7 @@
 <script lang="ts">
   import Segmented from '../../components/Segmented.svelte';
   import ResultCard from '../../components/ResultCard.svelte';
-  import Range from '../image-convert/Range.svelte';
+  import Range from '../../components/Range.svelte';
   import { canvasToBlob, makeCanvas, baseName } from '../../lib/files';
   import { downloadBlob } from '../../lib/download';
   import { fmt, fmtInt, fmtPercent } from '../../lib/num';

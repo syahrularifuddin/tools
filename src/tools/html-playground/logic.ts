@@ -27,6 +27,19 @@ export function sanitizeCss(input: string): CssResult {
 }
 
 /**
+ * Any attribute can carry CSS: SVG presentation attributes (fill, mask, filter, clip-path,
+ * marker-*) take url(). Returns the value to keep, the neutered style, or null to drop the attribute.
+ */
+export function cleanAttr(name: string, value: string): { value: string | null; blocked: number } {
+  const style = name.toLowerCase() === 'style';
+  // A same-document SVG reference (gradient, mask, filter by id) loads nothing.
+  if (!style && /^\s*url\(\s*#[\w.-]+\s*\)\s*$/.test(value)) return { value, blocked: 0 };
+  const r = sanitizeCss(value);
+  if (!r.blocked) return { value, blocked: 0 };
+  return { value: style ? r.css : null, blocked: r.blocked };
+}
+
+/**
  * Remove on* event handler attributes from markup before it is parsed at all. Chrome reports a CSP
  * violation for every handler it parses, even in an inert DOMParser document, so they go first;
  * DOMPurify still removes any form this misses.
@@ -62,7 +75,7 @@ export function removedSummary(r: Removed, cssBlocked: number): string | null {
 }
 
 /** Base sheet for the preview: a light "page" independent of the site theme, like a fresh browser tab. */
-export const BASE_CSS = `:host { display: block; background: #ffffff; color: #1f2329; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 16px; overflow: auto; }
+export const BASE_CSS = `:host { display: block; contain: paint; background: #ffffff; color: #1f2329; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 16px; overflow: auto; }
 a { color: #1d4ed8; }
 img, svg, video { max-width: 100%; height: auto; }`;
 

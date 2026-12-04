@@ -27,14 +27,17 @@
   let out = $state<Blob | null>(null);
   let busy = $state(false);
   let error = $state('');
+  // A result is kept only if no newer job (or cleared list) came after it.
+  let gen = 0;
   $effect(() => {
     const req: ZipCreateReq = { items: items.map((i, k) => ({ path: paths[k], file: i.file })), level: Number(s.level) || 0 };
-    out = null; error = '';
+    out = null; error = ''; busy = false;
+    const my = ++gen;
     if (!req.items.length) return;
     if (total > MAX_INPUT) { error = `That's ${fmtBytes(total)} of files; the limit is ${fmtBytes(MAX_INPUT)} at once because everything is held in memory.`; return; }
     busy = true;
-    run(req).then((z) => { out = new Blob([z as Uint8Array<ArrayBuffer>], { type: 'application/zip' }); busy = false; })
-      .catch((e: Error) => { if (e.message !== 'superseded') { busy = false; error = 'Could not read one of the files. It may have been moved or changed.'; } });
+    run(req).then((z) => { if (my === gen) { out = new Blob([z as Uint8Array<ArrayBuffer>], { type: 'application/zip' }); busy = false; } })
+      .catch((e: Error) => { if (my === gen && e.message !== 'superseded') { busy = false; error = 'Could not read one of the files. It may have been moved or changed.'; } });
   });
 </script>
 

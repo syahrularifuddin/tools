@@ -6,7 +6,7 @@
   import { toolState } from '../../lib/tool-state.svelte';
   import { parseNum } from '../../lib/num';
   import Batch from '../image-convert/Lazy.svelte';
-  import Range from '../image-convert/Range.svelte';
+  import Range from '../../components/Range.svelte';
     import type { OutFormat } from '../image-convert/formats';
   import { planResize, validateResize, type ResizeMode } from './logic';
 

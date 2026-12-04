@@ -4,6 +4,9 @@ import type { Rect } from '../image-resize/logic';
 import { coverRect } from '../social-image-maker/logic';
 import { MAX_PIXELS } from '../image-convert/formats';
 
+/** Most images one combine or contact sheet takes (they are shrunk to share the output's pixel budget). */
+export const MAX_ITEMS = 100;
+
 export type Mode = 'vertical' | 'horizontal' | 'grid' | 'sheet';
 export type Align = 'start' | 'center' | 'end';
 export interface Size { w: number; h: number }

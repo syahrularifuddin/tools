@@ -6,4 +6,4 @@ import type { Step } from './logic';
 
 export interface Req { img: Img; crop: Rect | null; steps: Step[]; k: number }
 
-serve((r: Req) => applySteps(r.crop ? crop(r.img, r.crop) : r.img, r.steps, r.k));
+serve((r: Req) => applySteps(r.crop ? crop(r.img, r.crop) : r.img, r.steps, r.k), (img) => [img.data.buffer]); // pixels move back, not copied

@@ -8,7 +8,7 @@
   import { toolState } from '../../lib/tool-state.svelte';
   import { iRefresh } from '../../lib/icons';
   import { importJwsKey, isHmac, signJwt, type Alg } from '../jwt-decoder/logic';
-  import { compactPayload, generateKeyPair, headerJson, keyFamily, randomSecret, setClaims } from './logic';
+  import { NO_ED25519, compactPayload, generateKeyPair, headerJson, keyFamily, randomSecret, setClaims } from './logic';
 
   let { slug }: { slug: string } = $props();
   const s = toolState(slug, {
@@ -24,6 +24,7 @@
   let generated = $state(''); // the private key we made, so switching algorithm may replace it
   let family = '';
   let busy = $state(false);
+  let noEd25519 = $state(false); // generating an Ed25519 key failed: this browser lacks it
 
   onMount(() => { secret = randomSecret('HS256'); });
 
@@ -32,6 +33,9 @@
     try {
       const k = await generateKeyPair(alg);
       privateKey = generated = k.privatePem; publicKey = k.publicPem; family = keyFamily(alg);
+    } catch (e) {
+      if ((e as Error).message !== NO_ED25519) throw e;
+      noEd25519 = true; privateKey = generated = publicKey = ''; family = keyFamily(alg); // family set so the switch effect doesn't retry
     } finally { busy = false; }
   }
   // Switching to an algorithm that needs another kind of key: make one, unless the user pasted their own.
@@ -50,7 +54,7 @@
     importJwsKey(a, keyText, 'sign', b64)
       .then((k) => signJwt(headerJson(a), p.json, k, a))
       .then((token) => { if (n === seq) out = { token, error: '' }; })
-      .catch((e: Error) => { if (n === seq) out = { token: '', error: e.message }; });
+      .catch((e: Error) => { if (n === seq) out = { token: '', error: a === 'EdDSA' && noEd25519 ? NO_ED25519 : e.message }; });
   });
 
   const nowSec = () => Math.floor(Date.now() / 1000);

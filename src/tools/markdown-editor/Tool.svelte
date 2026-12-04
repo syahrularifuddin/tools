@@ -6,6 +6,7 @@
   import Toggle from '../../components/Toggle.svelte';
   import CopyButton from '../../components/CopyButton.svelte';
   import { toolState } from '../../lib/tool-state.svelte';
+  import { debounced } from '../json-studio/debounce.svelte';
   import { iDownload } from '../../lib/icons';
   import iBold from 'lucide-static/icons/bold.svg?raw';
   import iItalic from 'lucide-static/icons/italic.svg?raw';
@@ -62,6 +63,8 @@ Some **bold** text, a [link](https://example.com) and a list:
   };
 
   const s = toolState(slug, { md: DEFAULTS[mode], view: 'html', full: false });
+  // Render and count at once for short documents, after a typing pause for long ones.
+  const mdView = debounced(() => s.md, 20_000, 150);
 
   let ta = $state<HTMLTextAreaElement>();
   let html = $state('');
@@ -72,7 +75,7 @@ Some **bold** text, a [link](https://example.com) and a list:
   let htmlDocument = $state.raw<typeof import('./document').htmlDocument>();
 
   $effect(() => {
-    const md = s.md;
+    const md = mdView.value;
     const n = ++seq;
     if (md.length > MAX_CHARS) { error = 'This document is over 2 million characters. Split it into smaller files.'; html = ''; return; }
     // The renderer (and marked + DOMPurify behind it) and the HTML file wrapper load on first use.
@@ -83,9 +86,9 @@ Some **bold** text, a [link](https://example.com) and a list:
   });
 
   const shown = $derived(demoteHeadings(html));
-  const stats = $derived(textStats(s.md));
-  const title = $derived(firstHeading(s.md));
-  const stem = $derived(fileStem(s.md));
+  const stats = $derived(textStats(mdView.value));
+  const title = $derived(firstHeading(mdView.value));
+  const stem = $derived(fileStem(mdView.value));
   const doc = $derived(htmlDocument ? htmlDocument(html, title) : '');
   const out = $derived(s.full ? doc : html.trim());
   // Download code loads on click.
@@ -141,6 +144,7 @@ Some **bold** text, a [link](https://example.com) and a list:
   {:else if !s.md.trim()}
     <p class="text-sm text-fg-2">Nothing to preview yet.</p>
   {:else}
+    <!-- eslint-disable-next-line no-restricted-syntax -- output of render.ts: DOMPurify, local images only -->
     <div class="md-body overflow-auto {cls}" role="region" aria-label="Rendered preview" tabindex="0">{@html shown}</div>
   {/if}
 {/snippet}
@@ -161,6 +165,7 @@ Some **bold** text, a [link](https://example.com) and a list:
       <div role="group" aria-label="Formatting" class="flex flex-wrap gap-1 -mx-1">
         {#each tools as t (t.a)}
           <button type="button" class="btn btn-ghost btn-sm w-9 pointer-coarse:w-11 px-0" aria-label={t.label} title={t.label} onclick={() => act(t.a)}>
+            <!-- eslint-disable-next-line no-restricted-syntax -- bundled lucide icon string from the tools list -->
             <span class="text-[16px] flex">{@html t.icon}</span>
           </button>
         {/each}
@@ -229,7 +234,7 @@ Some **bold** text, a [link](https://example.com) and a list:
 {/if}
 
 <style>
-  .md-body { line-height: 1.65; overflow-wrap: anywhere; font-size: 15px; }
+  .md-body { contain: paint; line-height: 1.65; overflow-wrap: anywhere; font-size: 15px; }
   .md-body > :global(:first-child) { margin-top: 0; }
   /* Headings are shifted down one level (the page owns the h1): h2 here is a Markdown "#". */
   .md-body :global(:is(h2, h3, h4, h5, h6)) { font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; margin: 1.4em 0 0.5em; }

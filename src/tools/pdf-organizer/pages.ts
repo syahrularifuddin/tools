@@ -1,6 +1,6 @@
 // Applies page plans (./logic.ts) to real PDFs with pdf-lib, which loads on first use. See the API notes at the top of ./logic.ts.
 import type { PDFDocument, PDFPage } from '@cantoo/pdf-lib';
-import { loadForEdit, pdfLib, pdfBlob } from '../pdf-compress/pdflib';
+import { dropOrphanPages, loadForEdit, pdfLib, pdfBlob } from '../pdf-compress/pdflib';
 import { A4, addRotation, type Plan } from './logic';
 
 export { pdfLib, pdfBlob };
@@ -43,6 +43,7 @@ export async function buildFromPlan(sources: PDFDocument[], plan: Plan): Promise
     if (keywords) out.setKeywords(keywords.split(/\s*[,;]\s*|\s+/).filter(Boolean));
     if (creator) out.setCreator(creator);
   }
+  await dropOrphanPages(out);
   return out;
 }
 

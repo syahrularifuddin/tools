@@ -40,7 +40,11 @@ describe('yamlToJson', () => {
 describe('jsonToYaml', () => {
   it('converts and quotes strings that would read as other types', () => {
     expect(text(jsonToYaml(Y, '{"s":"123","t":"true","n":null,"a":[1,{"x":"y"}],"big":12345678901234567890}', 2))).toBe(
-      's: "123"\nt: "true"\nn: null\na:\n  - 1\n  - x: y\nbig: 12345678901234567890\n');
+      's: "123"\nt: "true"\n"n": null\na:\n  - 1\n  - x: "y"\nbig: 12345678901234567890\n');
+  });
+  it('quotes YAML 1.1 booleans so older parsers keep them as text', () => {
+    expect(text(jsonToYaml(Y, '{"country":"no","a":"yes","b":"on","c":"y","d":"Off","e":true}', 2))).toBe(
+      'country: "no"\na: "yes"\nb: "on"\nc: "y"\nd: "Off"\ne: true\n');
   });
   it('round-trips through YAML', () => {
     const json = '{"a":[1,2.5,"x: y","#hash",""],"b":{"c":null,"d":false},"e":"line1\\nline2"}';

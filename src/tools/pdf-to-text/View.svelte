@@ -30,6 +30,9 @@
   let failure = $state('');
   let seq = 0;
 
+  function onclear() {
+    seq++; destroy(doc); doc = null; name = ''; total = 0; read = []; failure = ''; busy = false; progress = 0;
+  }
   async function onopen(o: Opened) {
     const id = ++seq;
     await destroy(doc);
@@ -86,7 +89,7 @@
 
 <div class="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
   <div class="card p-5 grid gap-4">
-    <PdfOpen {initial} {onopen} />
+    <PdfOpen {initial} {onopen} {onclear} />
     <TextField label="Pages" bind:value={s.pages} placeholder="All pages"
       hint="e.g. 1-3, 5, 8- or odd/even. Leave empty for every page." error={range?.error ?? ''} />
     {#if output === 'text'}
@@ -142,6 +145,7 @@
           <span class="text-[15px] flex">{@html iDownload}</span>Download .html
         </button>
       </div>
+      <!-- eslint-disable-next-line no-restricted-syntax -- previewHtml is DOMPurify output -->
       <div class="card p-5 pdf-html overflow-auto max-h-[36rem]" role="region" aria-label="HTML preview" tabindex="0">{@html previewHtml}</div>
     {:else}
       <div class="card p-4 flex flex-wrap items-center gap-2">

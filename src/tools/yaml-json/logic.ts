@@ -65,7 +65,10 @@ export function jsonToYaml(Y: Yaml, text: string, indent: number): Out {
   if (!r.ok) return { problem: problemAt(text, r.error.message, r.error.line, r.error.col) };
   const notes = r.warnings;
   if (!isObj(r.value) && !Array.isArray(r.value)) notes.push('The JSON is a single value, so the YAML is a single scalar.');
-  return { text: Y.stringify(forYaml(r.value), { indent, lineWidth: 0 }), notes };
+  // Version 1.1 quotes strings that YAML 1.1 parsers read as booleans or numbers (no, on, y, 1_000).
+  // Its !!omap tag is dropped so our Map objects stay plain mappings.
+  const customTags = (tags: YamlLib.Tags) => tags.filter((t) => typeof t === 'string' || t.tag !== 'tag:yaml.org,2002:omap');
+  return { text: Y.stringify(forYaml(r.value), { indent, lineWidth: 0, version: '1.1', customTags }), notes };
 }
 
 /** Re-indent YAML; comments, anchors and document markers are kept. */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { splitValues, inClause, literals, type InOpts } from './logic';
 
-const o: InOpts = { column: '', quote: 'auto', dedupe: true, not: false, chunk: 0, multiline: false };
+const o: InOpts = { column: '', quote: 'auto', dedupe: true, not: false, chunk: 0, multiline: false, dialect: 'postgres' };
 
 describe('splitValues', () => {
   it('one per line (CRLF too), trimmed, blanks dropped', () => {
@@ -40,6 +40,10 @@ describe('inClause', () => {
     expect(inClause(v, { ...o, column: 'id', chunk: 2, not: true }).sql).toBe('(id NOT IN (1, 2)\n  AND id NOT IN (3, 4)\n  AND id NOT IN (5))');
     expect(inClause(v, { ...o, chunk: 2 }).sql).toBe('IN (1, 2, 3, 4, 5)'); // no column: one list
     expect(inClause(v, { ...o, column: 'id', chunk: 5 }).sql).toBe('id IN (1, 2, 3, 4, 5)');
+  });
+  it('MySQL doubles backslashes so a trailing \\ cannot end the string', () => {
+    expect(inClause(['a\\', ') OR 1=1 -- '], { ...o, dialect: 'mysql' }).sql).toBe("IN ('a\\\\', ') OR 1=1 -- ')");
+    expect(literals(['a\\'], 'auto', 'postgres')).toEqual(["'a\\'"]);
   });
   it('empty input', () => {
     expect(inClause([], o)).toEqual({ sql: 'IN ()', count: 0, removed: 0 });

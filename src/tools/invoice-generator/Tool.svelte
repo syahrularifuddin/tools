@@ -153,6 +153,10 @@
       {#each s.items as it, i (i)}
         <div class="grid gap-2 items-start {prices ? 'grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_2.75rem] sm:grid-cols-[minmax(0,3fr)_minmax(0,1fr)_minmax(0,1.6fr)_2.75rem]' : 'grid-cols-[minmax(0,1fr)_2.75rem] sm:grid-cols-[minmax(0,3fr)_minmax(0,1fr)_2.75rem]'}">
           <input class="input {prices ? 'col-span-3' : 'col-span-2'} sm:col-span-1" aria-label="Item {i + 1} description" placeholder="Description" bind:value={it.d} autocomplete="off" />
+          <!-- Below sm the column header is hidden, so qty and price get their own small labels. -->
+          <span aria-hidden="true" class="sm:hidden -mb-1 text-right text-[13px] text-fg-3">{k.qty}</span>
+          {#if prices}<span aria-hidden="true" class="sm:hidden -mb-1 text-right text-[13px] text-fg-3">{k.price} ({cur})</span>{/if}
+          <span aria-hidden="true" class="sm:hidden"></span>
           <input class="input tabular text-right" aria-label="Item {i + 1} {k.qty.toLowerCase()}" placeholder={k.qty} inputmode="decimal" bind:value={it.q}
             aria-invalid={!Number.isFinite(lines[i]?.q)} autocomplete="off" />
           {#if prices}
@@ -229,7 +233,8 @@
             </div>
           {/each}
         </div>
-        <div class="overflow-x-auto -mx-1 px-1">
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex (keyboard users must be able to scroll it) -->
+        <div class="overflow-x-auto -mx-1 px-1" tabindex="0" role="region" aria-label="{k.title} items">
           <table class="w-full tabular">
             <thead>
               <tr class="border-b border-line-strong text-fg-3 text-xs">

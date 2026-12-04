@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classify, parseWifi, parseVcard } from './logic';
+import { classify, parseWifi, parseVcard, scanScale } from './logic';
 import { wifiPayload, vcardPayload } from '../qr-code-generator/logic';
 
 const field = (text: string, name: string) => classify(text).fields.find((f) => f.name === name)?.value;
@@ -59,5 +59,13 @@ describe('vcard', () => {
     expect(parseVcard('BEGIN:VCARD\nVERSION:2.1\nN:Doe;John\nTEL;CELL:12\n 34\nEND:VCARD')).toEqual([
       { name: 'Name', value: 'John Doe' }, { name: 'Phone', value: '1234' },
     ]);
+  });
+});
+
+describe('scanScale', () => {
+  it('keeps camera frames at 800 px and still images at 1600 px, never upscaling', () => {
+    expect(1920 * scanScale(1920, 1080, false)).toBe(800);
+    expect(4000 * scanScale(3000, 4000, true)).toBe(1600);
+    expect(scanScale(640, 480, false)).toBe(1);
   });
 });

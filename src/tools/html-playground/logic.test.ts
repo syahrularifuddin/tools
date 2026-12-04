@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { sanitizeCss, countRules, removedSummary, stripHandlers, SAMPLE_CSS, SAMPLE_HTML } from './logic';
+import { sanitizeCss, cleanAttr, countRules, removedSummary, stripHandlers, SAMPLE_CSS, SAMPLE_HTML } from './logic';
 
 describe('sanitizeCss', () => {
   it('keeps safe CSS unchanged', () => {
@@ -49,5 +49,17 @@ describe('stripHandlers', () => {
   });
   it('leaves clean markup alone', () => {
     expect(stripHandlers(SAMPLE_HTML)).toEqual({ html: SAMPLE_HTML, removed: [] });
+  });
+});
+
+describe('cleanAttr', () => {
+  it('drops SVG presentation attributes with remote url() and neuters style', () => {
+    expect(cleanAttr('fill', 'url(https://example.com/x.svg#p)').value).toBeNull();
+    expect(cleanAttr('mask', '\\75 rl(https://example.com/m)').value).toBeNull();
+    expect(cleanAttr('style', 'background:url(https://example.com/a.png)').value).toMatch(/blocked\(/);
+    expect(cleanAttr('fill', 'url(#grad)').value).toBe('url(#grad)');
+    expect(cleanAttr('fill', 'url(#a) url(https://example.com/b)').value).toBeNull();
+    expect(cleanAttr('fill', 'red')).toEqual({ value: 'red', blocked: 0 });
+    expect(cleanAttr('fill', 'url(data:image/svg+xml,x)').value).toBe('url(data:image/svg+xml,x)');
   });
 });

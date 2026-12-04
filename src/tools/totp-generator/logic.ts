@@ -18,6 +18,7 @@ export function base32Decode(s: string): Uint8Array {
   const t = s.toUpperCase().replace(/[\s-]+/g, '').replace(/=+$/, '');
   if (!t) throw new Error('Enter a secret.');
   if (/[^A-Z2-7]/.test(t)) throw new Error('A Base32 secret uses only the letters A–Z and the digits 2–7.');
+  if (t.length < 2) throw new Error('The secret is too short.');
   const out = new Uint8Array(Math.floor((t.length * 5) / 8));
   let acc = 0, bits = 0, j = 0;
   for (const c of t) {

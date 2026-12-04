@@ -51,6 +51,8 @@ describe('English', () => {
     expect(w('21', 'en', true)).toBe('twenty-first');
     expect(w('100', 'en', true)).toBe('one hundredth');
     expect(w('0', 'en', true)).toBe('zeroth');
+    expect(w('1.0', 'en', true)).toBe('first');
+    expect(w('3.00', 'en', true)).toBe('third');
     expect(ordinal('one thousand eight')).toBe('one thousand eighth');
   });
 });

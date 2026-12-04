@@ -10,6 +10,7 @@
   import { iDownload } from '../../lib/icons';
   import { fmtTime } from '../video-inspector/logic';
   import { readContainer } from '../video-inspector/video';
+  import { blobMedia, release } from '../../lib/media';
   import { BITS, audioName, channelLabel, checkSize, decodeRate, encodeWav, mapChannels, type Bits } from './logic';
 
   let { slug, initial = [] }: { slug: string; initial?: File[] } = $props();
@@ -21,14 +22,25 @@
   let out = $state.raw<{ blob: Blob; name: string; seconds: number; rate: number; channels: number } | null>(null);
   let error = $state('');
   let busy = $state(false);
-  let gen = 0;
+  let gen = 0, opening = 0;
+  // The decoded sound of the current file at one rate: changing channels or bit depth only re-encodes.
+  let cache: { f: File; rate: number; buf: AudioBuffer } | null = null;
+
+  /** Length from the file's metadata (no decoding); NaN when the browser can't tell. */
+  async function metaSeconds(f: File): Promise<number> {
+    try { const el = await blobMedia(f, 'audio'); const d = el.duration; release(el); return d; } catch { return NaN; }
+  }
 
   async function open(files: File[]) {
-    const f = files[0];
-    out = null; error = ''; fileRate = undefined; noAudio = false;
+    const f = files[0], my = ++opening;
+    out = null; error = ''; fileRate = undefined; noAudio = false; cache = null;
     const big = checkSize(f.size);
     if (big) { file = null; error = big; return; }
-    const c = await readContainer(f);
+    const [c, secs] = await Promise.all([readContainer(f), metaSeconds(f)]);
+    if (my !== opening) return;
+    // Refuse long files before decoding them (the decoded check below catches files without a length).
+    const long = Number.isFinite(secs) ? checkSize(f.size, secs) : null;
+    if (long) { file = null; error = long; return; }
     const a = c?.tracks.find((t) => t.kind === 'audio');
     fileRate = a?.rate;
     noAudio = !!c?.tracks.length && !a;
@@ -44,7 +56,12 @@
     (async () => {
       try {
         const rate = decodeRate(choice, fr);
-        const buf = await new OfflineAudioContext(1, 1, rate).decodeAudioData(await f.arrayBuffer());
+        let buf = cache?.f === f && cache.rate === rate ? cache.buf : null;
+        if (!buf) {
+          cache = null;
+          buf = await new OfflineAudioContext(1, 1, rate).decodeAudioData(await f.arrayBuffer());
+          if (file === f) cache = { f, rate, buf };
+        }
         if (my !== gen) return;
         const tooBig = checkSize(f.size, buf.duration, rate, mix ? 1 : buf.numberOfChannels, bits);
         if (tooBig) throw new Error(tooBig);
@@ -52,7 +69,7 @@
         const bytes = encodeWav(a, bits);
         if (my === gen) out = { blob: new Blob([bytes], { type: 'audio/wav' }), name: audioName(f.name), seconds: buf.duration, rate, channels: a.channels.length };
       } catch (e) {
-        if (my === gen) { out = null; error = e instanceof Error && !(e instanceof DOMException) ? e.message : 'No audio could be decoded: the video has no sound track, or your browser can’t decode its audio codec.'; }
+        if (my === gen) { out = null; error = e instanceof Error && !(e instanceof DOMException) ? e.message : "No audio could be decoded: the video has no sound track, or your browser can't decode its audio codec."; }
       } finally {
         if (my === gen) busy = false;
       }

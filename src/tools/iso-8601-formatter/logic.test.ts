@@ -19,6 +19,14 @@ describe('parseAny', () => {
     expect(ms('Sun, 10 Mar 2024 14:30:00 +0700')).toBe(NOW);
     expect(ms('2024-03-10')).toBe(Date.parse('2024-03-09T17:00:00Z')); // midnight in Jakarta
   });
+  it('reads browser-parsed forms without a zone in the chosen zone, whatever the machine zone', () => {
+    const tokyo = Date.parse('2024-03-10T01:00:00Z');
+    expect(ms('2024-03-10 10:00', 'Asia/Tokyo')).toBe(tokyo);
+    expect(ms('Mar 10 2024 10:00', 'Asia/Tokyo')).toBe(tokyo);
+    expect(ms('2024', 'Asia/Tokyo')).toBe(Date.parse('2023-12-31T15:00:00Z'));
+    expect(ms('2024-03', 'Asia/Tokyo')).toBe(Date.parse('2024-02-29T15:00:00Z'));
+    expect(ms('Mar 10 2024 10:00 GMT', 'Asia/Tokyo')).toBe(Date.parse('2024-03-10T10:00:00Z'));
+  });
   it('rejects junk', () => {
     expect(parseAny('', 'UTC', NOW)).toHaveProperty('error');
     expect(parseAny('not a date', 'UTC', NOW)).toHaveProperty('error');

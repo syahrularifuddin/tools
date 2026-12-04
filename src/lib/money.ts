@@ -36,8 +36,8 @@ export function fmtMoney(amount: number, opts: MoneyOpts = {}): string {
   const code = opts.code ?? cur.code;
   const digits = opts.digits ?? currencyDigits(code);
   const nf = moneyFormat(code, digits, !!opts.compact);
-  const v = roundTo(amount, digits);
-  if (!cur.symbol || opts.code) return nf.format(Object.is(v, -0) ? 0 : v);
+  const v = roundTo(amount, digits) || 0; // -0 (e.g. -0.001 rounded) would print as "-$0.00"
+  if (!cur.symbol || opts.code) return nf.format(v);
   return nf.formatToParts(v).map((p) => (p.type === 'currency' ? cur.symbol : p.value)).join('');
 }
 

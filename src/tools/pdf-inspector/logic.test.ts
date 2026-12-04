@@ -66,7 +66,10 @@ describe('writing metadata', () => {
     const xmp = d.context.register(d.context.stream('<x:xmpmeta>secret-author</x:xmpmeta>'));
     d.catalog.set(PDFName.of('Metadata'), xmp);
     d.getPage(0).node.set(PDFName.of('Metadata'), d.context.register(d.context.stream('<x:xmpmeta>page</x:xmpmeta>')));
+    const oldId = d.context.trailerInfo.ID?.toString();
     const s = await stripMetadata(d);
+    expect(d.context.trailerInfo.ID?.toString()).toMatch(/^\[ <[0-9A-F]{32}> <[0-9A-F]{32}> \]$/i);
+    expect(d.context.trailerInfo.ID?.toString()).not.toBe(oldId);
     expect(s.info).toEqual(expect.arrayContaining(['Title', 'Author', 'Producer']));
     expect(s.xmp).toBe(true);
     expect(s.pageXmp).toBe(1);

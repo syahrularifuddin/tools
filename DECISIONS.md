@@ -59,11 +59,17 @@ Choices made while building Tools, and why. Add to the relevant section; keep en
 - **import() helper**: Vite's 1.8 KB preload helper is replaced by a 0.3 KB one that only loads CSS deps; JS preload lists are dropped (what they name is already on the page).
 - **Lazy-loading the amortization table**: first judged not worth it (a lazily imported component needs Svelte's dynamic-component block). Since v2 many tools load their UI lazily, so that block is in core anyway, and the schedule table now loads when its tab opens.
 - **v2 size work**: the shared core chunk only holds Svelte features most tools need. Lint forbids `use:` actions, `{#await}` and `$state.snapshot`, because one tool using any of them put that runtime module into core for every page. Heavy tools ship a small first screen and `import()` the rest: file tools show the picker and load the editor with the first file; generators load drawing/export code after mount; downloads, file helpers, colour names and big data tables load on use. DataTable loads its CSV writer on click.
-- Budget exceptions (read by `scripts/budgets.mjs`; an engine's exception covers its presets):
+- Budget exceptions (read by `scripts/budgets.mjs`; an engine's exception covers its presets). The 35.0–35.3 KB ones crossed the line after the final review's fixes added about 0.25 KB to the shared core (remember-inputs guard, scrolling segmented control, money rounding):
   - budget-exception: loan-calculator js=37 (one island for loan, EMI and mortgage with chart and tabs shown on load; 36.1 KB, Svelte runtime is 21 KB of it)
   - budget-exception: working-days js=36 (35.5 KB: date library shared with 12 date tools, holiday import/export with four icons)
   - budget-exception: encoder js=39 (one engine for 18 encode/decode presets; each preset's format is shown on load, so every codec ships up front; 38.1 KB)
   - budget-exception: invoice-generator js=38 (one island for the form and the live document preview of 10 document types; 37.0 KB)
+  - budget-exception: curl-converter js=36 (request parser plus four code generators shown on load; 35.3 KB after the big-number-safe JSON body check)
+  - budget-exception: markdown-editor js=36 (Markdown toolbar, stats and live preview; 35.2 KB after the debounced render and link hardening)
+  - budget-exception: encrypt-file js=36 (encrypt and decrypt in one island; 35.2 KB)
+  - budget-exception: key-pair-generator js=36 (RSA, EC and Ed25519 keys in PEM, JWK and OpenSSH formats; 35.1 KB)
+  - budget-exception: social-image-maker js=36 (one canvas editor for 11 social image sizes; 35.0 KB)
+  - budget-exception: markdown-formatter js=36 (35.0 KB; the Markdown parser loads with the page so formatting is instant)
   - budget-exception: / html=16 (the home page links every tool by name so the catalog works without JS; 543 tools, 15.2 KB with one bare `<li><a>` per tool)
 
 ## Runtime dependencies

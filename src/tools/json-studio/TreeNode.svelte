@@ -22,7 +22,7 @@
 
 {#if kind === 'object' || kind === 'array'}
   <li>
-    <button type="button" class="inline-flex items-baseline gap-1.5 rounded-xs px-1 -mx-1 text-left hover:bg-subtle max-w-full" aria-expanded={open} onclick={() => (open = !open)}>
+    <button type="button" class="inline-flex items-baseline pointer-coarse:items-center pointer-coarse:min-h-10 gap-1.5 rounded-xs px-1 -mx-1 text-left hover:bg-subtle max-w-full" aria-expanded={open} onclick={() => (open = !open)}>
       <span class="inline-block w-2.5 text-fg-3 transition-transform {open ? 'rotate-90' : ''}" aria-hidden="true">›</span>
       <span class="font-medium [overflow-wrap:anywhere]">{name}</span>
       <span class="text-fg-3 whitespace-nowrap">{kind === 'object' ? `{ ${count} ${count === 1 ? 'key' : 'keys'} }` : `[ ${count} ${count === 1 ? 'item' : 'items'} ]`}</span>

@@ -4,8 +4,8 @@
   import NumberInput from '../../components/NumberInput.svelte';
   import { parseNum } from '../../lib/num';
   import Batch from '../image-convert/Batch.svelte';
-  import Range from '../image-convert/Range.svelte';
-  import ColorInput from '../social-image-maker/ColorInput.svelte';
+  import Range from '../../components/Range.svelte';
+  import ColorInput from '../../components/ColorInput.svelte';
   import { SIZES, sizeFor } from '../social-image-maker/logic';
   import type { Anchor } from '../image-transform/logic';
   import type { Fit, State } from './logic';

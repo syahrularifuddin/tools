@@ -44,6 +44,9 @@
   const ready = $derived(!!src && !busy && !pwError && !ownerError && !blocked);
   const rating = $derived(strength(pw));
 
+  function onclear() {
+    destroy(doc); doc = null; src = null; out = null; error = ''; info = null; encrypted = false;
+  }
   async function onopen(o: Opened) {
     await destroy(doc);
     doc = o.doc; src = o; out = null; error = '';
@@ -93,7 +96,7 @@
 
 <div class="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
   <div class="card p-5 grid gap-4">
-    <PdfOpen {initial} {onopen} hint={mode === 'unlock' || mode === 'change-password' ? 'A protected PDF. You will be asked for its password.' : ''} />
+    <PdfOpen {initial} {onopen} {onclear} hint={mode === 'unlock' || mode === 'change-password' ? 'A protected PDF. You will be asked for its password.' : ''} />
     {#if needsPw}
       <TextField label={pwLabel} type="password" bind:value={pw}
         hint={restrict ? 'Needed later to change or lift the restrictions. Anyone can still open the file.' : rating ? `Strength: ${rating}. Longer is stronger.` : ''} />

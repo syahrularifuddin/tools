@@ -4,7 +4,7 @@
   import TextField from '../../components/TextField.svelte';
   import Toggle from '../../components/Toggle.svelte';
   import CopyButton from '../../components/CopyButton.svelte';
-  import Range from '../image-convert/Range.svelte';
+  import Range from '../../components/Range.svelte';
   import { baseName } from '../../lib/files';
   import { downloadText } from '../../lib/download';
   import { openImage, type Source } from '../image-convert/image';

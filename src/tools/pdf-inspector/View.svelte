@@ -43,6 +43,9 @@
     out = null;
   }
 
+  function onclear() {
+    destroy(doc); doc = null; src = null; out = null; error = ''; facts = null;
+  }
   async function onopen(o: Opened) {
     await destroy(doc);
     doc = o.doc; src = o; out = null; error = ''; facts = null;
@@ -88,7 +91,7 @@
 
 <div class="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
   <div class="card p-5 grid gap-4">
-    <PdfOpen {initial} {onopen} />
+    <PdfOpen {initial} {onopen} {onclear} />
     {#if facts && !strip}
       {#each TEXT_FIELDS as k (k)}
         <TextField label={LABELS[k]} bind:value={vals[k]} placeholder="Empty" />

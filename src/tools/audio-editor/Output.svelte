@@ -1,14 +1,15 @@
 <script lang="ts">
   // The result of an audio tool: duration, Play/Stop of the exact samples that will be saved,
-  // the WAV sample format, and the download. Encoding happens here, in memory, with the writer
-  // loaded once there is audio (save.ts), so generator pages don't ship it up front. Playback goes
+  // the WAV sample format, and the download. Encoding happens on Download, in memory (a long file
+  // is hundreds of MB), with the writer loaded once there is audio (save.ts), so generator pages
+  // don't ship it up front. Playback goes
   // through Web Audio (player.ts: started by the click, limiter in front of the speakers).
   import { onMount } from 'svelte';
   import ResultCard from '../../components/ResultCard.svelte';
   import Segmented from '../../components/Segmented.svelte';
   import { fmtInt } from '../../lib/num';
   import { iDownload, iPlay, iStop } from '../../lib/icons';
-  import { BITS, duration, fmtTime, type Audio, type Bits } from './audio';
+  import { BITS, duration, fmtTime, wavBytes, type Audio, type Bits } from './audio';
   import { closeAudio, playAudio } from './player';
 
   let { audio, name, bits = $bindable('16'), busy = false, label = 'Result', notes = [], warn = '', empty = 'Open a file to get a WAV to download.' }: {
@@ -19,7 +20,10 @@
   $effect(() => {
     if (audio && !save) import('./save').then((m) => (save = m)).catch(() => (audioErr = 'Part of this tool failed to load. Reload the page and try again.'));
   });
-  const blob = $derived(audio && save ? new Blob([save.encodeWav(audio, bits as Bits)], { type: 'audio/wav' }) : null);
+  const size = $derived(audio ? wavBytes(audio, bits as Bits) : 0);
+  function download() {
+    if (audio && save) save.downloadBlob(new Blob([save.encodeWav(audio, bits as Bits)], { type: 'audio/wav' }), name);
+  }
   const chans = (n: number) => (n === 1 ? 'mono' : n === 2 ? 'stereo' : `${n} channels`);
   const fmtName = $derived(bits === '32f' ? '32-bit float' : `${bits}-bit PCM`);
 
@@ -48,7 +52,7 @@
 <div class="card p-5 grid gap-4 min-w-0">
   {#if audio}
     <ResultCard {label} tone="primary" value={fmtTime(duration(audio))} copy={null}
-      sub="{name}{blob && save ? ` · ${save.fmtBytes(blob.size)}` : ''} · WAV, {fmtName}, {fmtInt(audio.rate)} Hz, {chans(audio.channels.length)}" />
+      sub="{name}{save ? ` · ${save.fmtBytes(size)}` : ''} · WAV, {fmtName}, {fmtInt(audio.rate)} Hz, {chans(audio.channels.length)}" />
     {#each notes as n (n)}<p class="text-[13px] text-fg-2">{n}</p>{/each}
     {#if warn}<p class="text-[13px] text-danger" role="status">{warn}</p>{/if}
   {/if}
@@ -59,9 +63,9 @@
     {:else}
       <button type="button" class="btn btn-secondary" disabled={!audio || busy} onclick={play}><span class="text-[18px] flex">{@html iPlay}</span>Play result</button>
     {/if}
-    <button type="button" class="btn btn-primary" disabled={!blob || busy} onclick={() => blob && save?.downloadBlob(blob, name)}>
+    <button type="button" class="btn btn-primary" disabled={!audio || !save || busy} onclick={download}>
       <span class="text-[18px] flex">{@html iDownload}</span>Download WAV
     </button>
   </div>
-  <p class="text-[13px] text-fg-3" aria-live="polite">{audioErr || (busy ? 'Working…' : blob ? '16-bit plays everywhere; 24-bit and 32-bit float keep more detail for editing.' : audio ? '' : empty)}</p>
+  <p class="text-[13px] text-fg-3" aria-live="polite">{audioErr || (busy ? 'Working…' : audio && save ? '16-bit plays everywhere; 24-bit and 32-bit float keep more detail for editing.' : audio ? '' : empty)}</p>
 </div>

@@ -9,7 +9,7 @@
 
 {#if node.kids}
   <details ontoggle={(e) => (open = e.currentTarget.open)}>
-    <summary class="cursor-pointer rounded-md px-1.5 py-1 hover:bg-subtle [overflow-wrap:anywhere]">
+    <summary class="cursor-pointer rounded-md px-1.5 py-1 pointer-coarse:py-2.5 hover:bg-subtle [overflow-wrap:anywhere]">
       <span class="font-mono text-[13px] font-medium">{node.key}</span>
       <span class="text-[13px] text-fg-3"> · {node.type}</span>
       {#if node.preview}<span class="text-[13px] text-fg-2"> · {node.preview}</span>{/if}

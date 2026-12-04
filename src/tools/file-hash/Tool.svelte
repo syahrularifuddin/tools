@@ -6,7 +6,7 @@
   import SecretCard from '../secret-generator/SecretCard.svelte';
   import { toolState } from '../../lib/tool-state.svelte';
   import { fmtPercent } from '../../lib/num';
-  import { ALGOS, algoForLength, fmtSize as fmtBytes, normalizeChecksum, type Algo } from './logic';
+  import { ALGOS, compareChecksum, fmtSize as fmtBytes, normalizeChecksum, type Algo } from './logic';
 
   let { slug }: { slug: string } = $props();
   const s = toolState(slug, { algo: 'SHA-256', expected: '' });
@@ -34,8 +34,7 @@
   });
 
   const expected = $derived(normalizeChecksum(s.expected));
-  const guess = $derived(expected ? algoForLength(expected.length) : null);
-  const match = $derived(result && expected ? expected === result.hex : null);
+  const check = $derived(result ? compareChecksum(expected, result.hex, result.algo as Algo) : null);
 </script>
 
 <div class="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
@@ -57,15 +56,15 @@
       </div>
     {:else}
       <SecretCard label="{result.algo} of {result.name}" value={result.hex} sub="{fmtBytes(file.size)}{result.algo === 'MD5' || result.algo === 'SHA-1' ? ` · ${result.algo} is fine for spotting corrupted downloads, not for proving a file wasn't tampered with` : ''}" />
-      {#if match !== null}
-        <div class="rounded-lg border p-4 font-semibold {match ? 'border-success bg-success-soft text-success' : 'border-danger bg-danger-soft text-danger'}" role="status">
-          {match ? 'Match: the file has the expected checksum.' : 'No match: this file is different from the expected one.'}
+      {#if check === 'match' || check === 'differs'}
+        <div class="rounded-lg border p-4 font-semibold {check === 'match' ? 'border-success bg-success-soft text-success' : 'border-danger bg-danger-soft text-danger'}" role="status">
+          {check === 'match' ? 'Match: the file has the expected checksum.' : 'No match: this file is different from the expected one.'}
         </div>
-      {/if}
-      {#if expected && guess && guess !== result.algo}
-        <div class="card p-4 flex flex-wrap items-center gap-3 text-sm text-fg-2">
-          <span>The expected checksum is the length of a {guess} hash.</span>
-          <button type="button" class="btn btn-secondary btn-sm" onclick={() => (s.algo = guess!)}>Use {guess}</button>
+      {:else if check}
+        {@const other = check}
+        <div class="card p-4 flex flex-wrap items-center gap-3 text-sm text-fg-2" role="status">
+          <span>This looks like a {other} checksum. Choose {other} to compare.</span>
+          <button type="button" class="btn btn-secondary btn-sm" onclick={() => (s.algo = other)}>Use {other}</button>
         </div>
       {/if}
       <ResultCard size="sm" label="Base64" value={result.base64} />

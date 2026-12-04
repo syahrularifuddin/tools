@@ -32,6 +32,9 @@
     sel = new Set(); out = null; error = '';
   }
 
+  function onclear() {
+    destroy(src?.doc); src = null; items = []; sel = new Set(); out = null; error = '';
+  }
   async function onopen(o: Opened) {
     await destroy(src?.doc);
     src = o;
@@ -119,7 +122,7 @@
 
 <div class="grid gap-4 min-w-0">
   <div class="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
-    <div class="card p-5"><PdfOpen {initial} {onopen} /></div>
+    <div class="card p-5"><PdfOpen {initial} {onopen} {onclear} /></div>
     <div class="grid gap-4 min-w-0">
       {#if busy}
         <div class="card p-5 text-sm text-fg-2" role="status">Building the new PDF…</div>

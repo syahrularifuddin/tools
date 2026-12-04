@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { PDFDocument } from '@cantoo/pdf-lib';
+import { PDFDocument, PDFName } from '@cantoo/pdf-lib';
 import { buildFromPlan, loadPdf, savePdf } from './pages';
 import { duplicatePlan, interleavePlan, pickPlan, rotatePlan } from './logic';
 
@@ -9,6 +9,16 @@ const fixture = (n: string) => new Uint8Array(fs.readFileSync(path.resolve(impor
 const reopen = async (d: PDFDocument) => PDFDocument.load(await savePdf(d));
 
 describe('buildFromPlan', () => {
+  it('a deleted page does not survive when a kept page links to it', async () => {
+    const src = await PDFDocument.create();
+    const [p1, p2] = [src.addPage([100, 100]), src.addPage([100, 100])];
+    p1.node.set(PDFName.of('Contents'), src.context.register(src.context.stream('BT (DELETED) Tj ET')));
+    p2.node.set(PDFName.of('Annots'), src.context.obj([src.context.obj({ Type: 'Annot', Subtype: 'Link', Rect: [0, 0, 9, 9], Dest: [p1.ref, 'Fit'] })]));
+    const bytes = await (await buildFromPlan([src], pickPlan([2]))).save({ useObjectStreams: false });
+    expect(new TextDecoder('latin1').decode(bytes)).not.toContain('DELETED');
+    expect((await PDFDocument.load(bytes)).getPageCount()).toBe(1);
+  });
+
   it('extracts pages and keeps the metadata', async () => {
     const out = await reopen(await buildFromPlan([await loadPdf(fixture('sample.pdf'))], pickPlan([3, 1])));
     expect(out.getPageCount()).toBe(2);

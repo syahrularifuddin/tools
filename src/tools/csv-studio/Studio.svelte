@@ -13,6 +13,7 @@
   import Panel from './Panel.svelte';
   import { load, delimName, columnTypes, isNumeric, shape, finish, InputError, type Loaded, type Source, type FilterOp } from './logic';
   import { defaults } from './state';
+  import { debounced } from '../json-studio/debounce.svelte';
   import type { LoadReq } from './worker';
 
   // Presets pick a `view` (one panel), fix the input `source`/`delimiter` and the output format `to`.
@@ -81,6 +82,9 @@
     });
   });
 
+  // Typed values re-run finish (filter + sort over every row): wait for a typing pause.
+  const fVal = debounced(() => s.fVal, 0, 250);
+  const fill = debounced(() => s.fill, 0, 250);
   const mergeCols = $derived(s.mergeCols.filter((c) => base.headers.includes(c)));
   const shaped = $derived(shape(base, {
     trim: s.trim,
@@ -88,10 +92,10 @@
     merge: mergeCols.length >= 2 ? { cols: mergeCols, sep: s.mergeSep, name: s.mergeName.trim() || mergeCols.join('_'), keep: s.mergeKeep } : null,
   }));
   const fin = $derived(finish(shaped, {
-    fill: s.fillOn ? s.fill : null,
+    fill: s.fillOn ? fill.value : null,
     dropEmptyRows: s.dropEmptyRows, dropIncomplete: s.dropIncomplete, dropEmptyCols: s.dropEmptyCols,
     dedupe: s.dedupe ? (s.dedupeKey && shaped.headers.includes(s.dedupeKey) ? [s.dedupeKey] : []) : null,
-    filter: s.fVal !== '' || s.fOp === 'empty' || s.fOp === 'not-empty' ? { col: shaped.headers.includes(s.fCol) ? s.fCol : shaped.headers[0], op: s.fOp as FilterOp, value: s.fVal } : null,
+    filter: fVal.value !== '' || s.fOp === 'empty' || s.fOp === 'not-empty' ? { col: shaped.headers.includes(s.fCol) ? s.fCol : shaped.headers[0], op: s.fOp as FilterOp, value: fVal.value } : null,
     sort: s.sCol && shaped.headers.includes(s.sCol) ? { col: s.sCol, dir: s.sDir === 'desc' ? 'desc' : 'asc' } : null,
   }));
   const align = $derived(columnTypes(fin.table, 200).map((t) => (isNumeric(t) ? 'right' : 'left') as 'left' | 'right'));

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  parseDelimited, detectDelimiter, detectQuote, toTable, uniqueHeaders, jsonToTable, findRecords, InputError,
+  parseDelimited, detectDelimiter, detectQuote, toTable, uniqueHeaders, jsonToTable, InputError,
   cellType, columnType, profile, splitColumn, mergeColumns, shape, finish, duplicateGroups, missingStats,
   sortRows, filterRows, validateCsv, writeDelimited, writeJson, load,
 } from './logic';
@@ -26,6 +26,8 @@ describe('parseDelimited (RFC 4180)', () => {
     expect(parseDelimited('a,').rows).toEqual([['a', '']]);
     expect(parseDelimited(',,').rows).toEqual([['', '', '']]);
     expect(parseDelimited('"",x').rows).toEqual([['', 'x']]);
+    expect(parseDelimited('a\n""\nb').rows).toEqual([['a'], [''], ['b']]); // a quoted empty field is a row
+    expect(parseDelimited('a\n""').rows).toEqual([['a'], ['']]);
   });
   it('line numbers count line breaks inside quotes', () => {
     const p = parseDelimited('h\n"a\nb"\nc\n');
@@ -99,8 +101,11 @@ describe('JSON input', () => {
     expect(t.path).toBe('items');
     expect(t.headers).toEqual(['id', 'price']);
     expect(t.rows).toEqual([['1', '9.5'], ['2', '12']]);
-    expect(findRecords({ a: { b: [{ x: 1 }] } }).path).toBe('a.b');
-    expect(findRecords({ a: 1 }).records).toEqual([{ a: 1 }]);
+    expect(jsonToTable('{"a":{"b":[{"x":1}]}}').path).toBe('a.b');
+    expect(jsonToTable('{"a":1}')).toMatchObject({ headers: ['a'], rows: [['1']], path: '' });
+  });
+  it('big numbers keep every digit', () => {
+    expect(jsonToTable('[{"id":12345678901234567890,"n":[1.10000000000000000001]}]').rows).toEqual([['12345678901234567890', '[1.10000000000000000001]']]);
   });
   it('primitives become a value column', () => {
     expect(jsonToTable('[1,"two"]')).toMatchObject({ headers: ['value'], rows: [['1'], ['two']] });
@@ -225,6 +230,10 @@ describe('writers', () => {
     const tt = { headers: ['n', 'ok', 's'], rows: [['1.5', 'yes', '007'], ['', 'no', 'x']] };
     expect(JSON.parse(writeJson(tt, { shape: 'objects', types: true, indent: 2 }))).toEqual([{ n: 1.5, ok: true, s: '007' }, { n: null, ok: false, s: 'x' }]);
     expect(writeJson(tt, { shape: 'arrays', types: false, indent: 0 })).toBe('[["n","ok","s"],["1.5","yes","007"],["","no","x"]]');
+  });
+  it('typed JSON keeps numbers a double would round as text', () => {
+    const big = toTable(parseDelimited('id,n\n12345678901234567890,9007199254740991'), true);
+    expect(writeJson(big, { shape: 'objects', types: true, indent: 0 })).toBe('[{"id":"12345678901234567890","n":9007199254740991}]');
   });
 });
 

@@ -12,6 +12,7 @@
   import { iTrash } from '../../lib/icons';
   import { openImage } from '../image-convert/image';
   import { move } from '../pdf-organizer/logic';
+  import { keepMoveFocus } from '../../lib/move-focus';
   import type { OutPdf } from '../pdf-organizer/logic';
   import { byName, mmToPt, validate, type Fit, type Orientation, type PageChoice } from './logic';
   import { imagesToPdf } from './make';
@@ -50,7 +51,12 @@
   }
   onMount(() => { if (initial.length) add(initial); });
 
-  const shift = (i: number, d: number) => { items = move(items, i, i + d); };
+  let moved = $state('');
+  const shift = (e: Event, i: number, d: number) => {
+    items = move(items, i, i + d);
+    moved = `Moved ${items[i + d].file.name} to position ${i + d + 1}`;
+    keepMoveFocus(e, d < 0);
+  };
   const remove = (id: number) => { items = items.filter((i) => i.id !== id); };
 
   async function create() {
@@ -105,6 +111,7 @@
         <button type="button" class="btn btn-ghost btn-sm" disabled={items.length < 2} onclick={() => (items = byName(items.map((i) => ({ ...i, name: i.file.name }))))}>Sort by name</button>
       </div>
       {#if items.length}
+        <p class="sr-only" aria-live="polite">{moved}</p>
         <ol class="divide-y divide-line">
           {#each items as it, i (it.id)}
             <li class="flex items-center gap-3 px-4 py-2.5">
@@ -118,10 +125,10 @@
                 {:else}<p class="text-xs text-fg-3 tabular">{it.w} × {it.h} px · {fmtBytes(it.file.size)}</p>{/if}
               </div>
               <div class="flex shrink-0">
-                <button type="button" class="btn btn-ghost btn-icon btn-sm" aria-label="Move {it.file.name} up" disabled={i === 0} onclick={() => shift(i, -1)}>
+                <button type="button" class="btn btn-ghost btn-icon btn-sm" aria-label="Move {it.file.name} up" disabled={i === 0} onclick={(e) => shift(e, i, -1)}>
                   <span aria-hidden="true">↑</span>
                 </button>
-                <button type="button" class="btn btn-ghost btn-icon btn-sm" aria-label="Move {it.file.name} down" disabled={i === items.length - 1} onclick={() => shift(i, 1)}>
+                <button type="button" class="btn btn-ghost btn-icon btn-sm" aria-label="Move {it.file.name} down" disabled={i === items.length - 1} onclick={(e) => shift(e, i, 1)}>
                   <span aria-hidden="true">↓</span>
                 </button>
                 <button type="button" class="btn btn-ghost btn-icon btn-sm" aria-label="Remove {it.file.name}" onclick={() => remove(it.id)}>

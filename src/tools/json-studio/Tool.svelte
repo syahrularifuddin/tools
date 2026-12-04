@@ -80,10 +80,10 @@
       <ResultCard label="Validation" value="Valid JSON" copy={null} tone="primary"
         sub="{Array.isArray(parsed.value) ? 'Array' : parsed.value instanceof Map ? 'Object' : 'Single value'} · depth {st!.depth} · {plural(st!.keys, 'key')} · {plural(st!.objects, 'object')} · {plural(st!.arrays, 'array')} · {plural(st!.strings, 'string')} · {plural(st!.numbers, 'number')} · {plural(st!.booleans, 'boolean')} · {plural(st!.nulls, 'null')}" />
       {#if parsed.warnings.length || st!.bigNumbers}
-        <ul class="card p-4 grid gap-1 text-[13px] text-fg-2 list-disc pl-8" role="status">
+        <div class="card p-4" role="status"><ul class="grid gap-1 text-[13px] text-fg-2 list-disc pl-4">
           {#each parsed.warnings as w (w)}<li>{w}</li>{/each}
           {#if st!.bigNumbers}<li>{plural(st!.bigNumbers, 'number')} too long for JavaScript's 64-bit floats {st!.bigNumbers === 1 ? 'is' : 'are'} kept exactly as written.</li>{/if}
-        </ul>
+        </ul></div>
       {/if}
 
       <Segmented label="Output" bind:value={s.view} options={views} />

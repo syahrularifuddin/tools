@@ -18,6 +18,7 @@
   let error = $state('');
   let busy = $state(false);
   let saving = $state('');
+  let saveError = $state('');
 
   async function open(files: File[]) {
     file = files[0]; gif = null; error = ''; busy = true;
@@ -55,13 +56,19 @@
   async function saveAll() {
     const g = gif!;
     const out = [];
-    for (let i = 0; i < g.frames.length; i++) {
-      saving = `Preparing ${i + 1} of ${g.frames.length}…`;
-      out.push({ name: frameName(base, i, g.frames.length), data: await png(g.frames[i]) });
+    saveError = '';
+    try {
+      for (let i = 0; i < g.frames.length; i++) {
+        saving = `Preparing ${i + 1} of ${g.frames.length}…`;
+        out.push({ name: frameName(base, i, g.frames.length), data: await png(g.frames[i]) });
+      }
+      saving = 'Zipping…';
+      await downloadFiles(out, `${base}-frames.zip`);
+    } catch {
+      saveError = 'The frames could not be saved. The GIF may be too large for this tab; try saving frames one at a time.';
+    } finally {
+      saving = '';
     }
-    saving = 'Zipping…';
-    await downloadFiles(out, `${base}-frames.zip`);
-    saving = '';
   }
   const loopText = (l: number | null) => (l === null ? 'plays once' : l === 0 ? 'loops forever' : `loops ${l} more ${l === 1 ? 'time' : 'times'}`);
 </script>
@@ -85,6 +92,7 @@
           <span class="text-[18px] flex">{@html iDownload}</span>{gif.frames.length === 1 ? 'Download PNG' : 'Download all (ZIP)'}
         </button>
         {#if saving}<p class="mt-2 text-[13px] text-fg-2" aria-live="polite">{saving}</p>{/if}
+        {#if saveError}<p class="mt-2 hint-error" role="status">{saveError}</p>{/if}
       </ResultCard>
       <ResultCard size="sm" label="File size" value={fmtBytes(file.size)} copy={null} sub="GIF{gif.version}" />
       <ResultCard size="sm" label="Average frame rate" value="{fmt(gif.frames.length / (total / 1000), { max: 1 })} fps" copy={null} sub="Delays under 20 ms play at 100 ms" />

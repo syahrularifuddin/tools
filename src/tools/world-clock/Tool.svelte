@@ -37,6 +37,7 @@
     add = '';
   }
   const chevron = (up: boolean) => `<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${up ? 'm18 15-6-6-6 6' : 'm6 9 6 6 6-6'}"/></svg>`;
+  const iUp = chevron(true), iDown = chevron(false);
 </script>
 
 <div class="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
@@ -76,9 +77,9 @@
             </div>
             <div class="flex shrink-0">
               <button type="button" class="btn btn-ghost btn-sm w-9 pointer-coarse:w-11 px-0" aria-label="Move {c.city} up" title="Move up" disabled={i === 0}
-                onclick={() => (s.zones = move(s.zones, s.zones.indexOf(c.tz), -1))}><span class="text-[16px] flex">{@html chevron(true)}</span></button>
+                onclick={() => (s.zones = move(s.zones, s.zones.indexOf(c.tz), -1))}><span class="text-[16px] flex">{@html iUp}</span></button>
               <button type="button" class="btn btn-ghost btn-sm w-9 pointer-coarse:w-11 px-0" aria-label="Move {c.city} down" title="Move down" disabled={i === clocks.length - 1}
-                onclick={() => (s.zones = move(s.zones, s.zones.indexOf(c.tz), 1))}><span class="text-[16px] flex">{@html chevron(false)}</span></button>
+                onclick={() => (s.zones = move(s.zones, s.zones.indexOf(c.tz), 1))}><span class="text-[16px] flex">{@html iDown}</span></button>
               <button type="button" class="btn btn-ghost btn-sm w-9 pointer-coarse:w-11 px-0" aria-label="Remove {c.city}" title="Remove"
                 onclick={() => (s.zones = s.zones.filter((z) => z !== c.tz))}><span class="text-[16px] flex">{@html iX}</span></button>
             </div>

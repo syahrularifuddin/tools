@@ -94,7 +94,8 @@
         </div>
       {/each}
       {#if payload}
-        <div class="card overflow-x-auto">
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex (keyboard users must be able to scroll it) -->
+        <div class="card overflow-x-auto" tabindex="0" role="region" aria-label="Claims">
           <table class="w-full text-sm">
             <caption class="text-left px-4 py-3 text-[13px] font-medium text-fg-2">Claims</caption>
             <thead><tr class="bg-subtle text-left"><th scope="col" class="px-4 py-2 font-medium">Claim</th><th scope="col" class="px-4 py-2 font-medium">Value</th></tr></thead>

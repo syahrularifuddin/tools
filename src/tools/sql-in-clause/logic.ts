@@ -1,4 +1,5 @@
 // Build a SQL IN (...) list from pasted values.
+import { quoteString, type Dialect } from '../csv-studio/dialect';
 
 export interface InOpts {
   column: string;
@@ -8,6 +9,8 @@ export interface InOpts {
   /** Max values per IN list (Oracle allows 1,000); 0 = no limit. Needs a column name. */
   chunk: number;
   multiline: boolean;
+  /** String escaping: MySQL also doubles backslashes. */
+  dialect: Dialect;
 }
 
 const NUM = /^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/;
@@ -26,16 +29,15 @@ export function dedupe(values: string[]): string[] {
 }
 
 export const isNumber = (v: string) => NUM.test(v);
-export const sqlString = (v: string) => `'${v.replace(/'/g, "''")}'`;
 
-export function literals(values: string[], quote: InOpts['quote']): string[] {
+export function literals(values: string[], quote: InOpts['quote'], dialect: Dialect = 'postgres'): string[] {
   const bare = quote === 'never' || (quote === 'auto' && values.every(isNumber));
-  return values.map((v) => (bare ? v : sqlString(v)));
+  return values.map((v) => (bare ? v : quoteString(v, dialect)));
 }
 
 export function inClause(raw: string[], o: InOpts): { sql: string; count: number; removed: number } {
   const values = o.dedupe ? dedupe(raw) : raw;
-  const lits = literals(values, o.quote);
+  const lits = literals(values, o.quote, o.dialect);
   const col = o.column.trim();
   const op = o.not ? 'NOT IN' : 'IN';
   const list = (xs: string[]) => (o.multiline ? `(\n  ${xs.join(',\n  ')}\n)` : `(${xs.join(', ')})`);

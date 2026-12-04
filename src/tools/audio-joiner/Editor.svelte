@@ -53,6 +53,7 @@
   const rates = $derived(new Set(clips.map((c) => c.audio.rate)));
   const notes = $derived(rates.size > 1 && result ? [`Clips were converted to ${fmtInt(result.rate)} Hz, the highest rate among them.`] : []);
   const chev = (up: boolean) => `<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${up ? 'm18 15-6-6-6 6' : 'm6 9 6 6 6-6'}"/></svg>`;
+  const iUp = chev(true), iDown = chev(false);
 </script>
 
 <div class="grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start">
@@ -68,8 +69,8 @@
             <span class="text-[13px] text-fg-3 tabular w-5 shrink-0">{i + 1}</span>
             <span class="text-sm truncate min-w-0 flex-1">{c.name}</span>
             <span class="text-[13px] text-fg-2 tabular shrink-0">{fmtTime(duration(c.audio))}</span>
-            <button type="button" class="btn btn-ghost btn-icon btn-sm" aria-label="Move {c.name} up" disabled={i === 0} onclick={() => move(i, -1)}><span class="text-[18px] flex">{@html chev(true)}</span></button>
-            <button type="button" class="btn btn-ghost btn-icon btn-sm" aria-label="Move {c.name} down" disabled={i === clips.length - 1} onclick={() => move(i, 1)}><span class="text-[18px] flex">{@html chev(false)}</span></button>
+            <button type="button" class="btn btn-ghost btn-icon btn-sm" aria-label="Move {c.name} up" disabled={i === 0} onclick={() => move(i, -1)}><span class="text-[18px] flex">{@html iUp}</span></button>
+            <button type="button" class="btn btn-ghost btn-icon btn-sm" aria-label="Move {c.name} down" disabled={i === clips.length - 1} onclick={() => move(i, 1)}><span class="text-[18px] flex">{@html iDown}</span></button>
             <button type="button" class="btn btn-ghost btn-icon btn-sm" aria-label="Remove {c.name}" onclick={() => (clips = clips.filter((x) => x.id !== c.id))}><span class="text-[18px] flex">{@html iX}</span></button>
           </li>
         {/each}

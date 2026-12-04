@@ -40,7 +40,7 @@
 </ResultCard>
 {#if !one}
   <ul class="card divide-y divide-line">
-    {#each files as f (f.name)}
+    {#each files as f, i (i)}
       <li class="flex items-center justify-between gap-3 px-4 py-2.5">
         <div class="min-w-0 text-sm">
           <p class="font-medium break-all">{f.name}</p>

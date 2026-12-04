@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createHash, randomBytes } from 'node:crypto';
-import { ALGOS, algoForLength, fmtSize, normalizeChecksum, type Algo } from './logic';
+import { ALGOS, algoForLength, compareChecksum, fmtSize, normalizeChecksum, type Algo } from './logic';
 import { createHasher } from './hashers';
 import { toHex } from '../secret-generator/logic';
 
@@ -56,6 +56,14 @@ describe('checksum helpers', () => {
     expect(algoForLength(40)).toBe('SHA-1');
     expect(algoForLength(128)).toBe('SHA-512');
     expect(algoForLength(50)).toBeNull();
+  });
+  it('compares, or names the algorithm a pasted checksum belongs to', () => {
+    const sha256 = 'a'.repeat(64);
+    expect(compareChecksum('', sha256, 'SHA-256')).toBeNull();
+    expect(compareChecksum(sha256, sha256, 'SHA-256')).toBe('match');
+    expect(compareChecksum('b'.repeat(64), sha256, 'SHA-256')).toBe('differs');
+    expect(compareChecksum('b'.repeat(40), sha256, 'SHA-256')).toBe('SHA-1');
+    expect(compareChecksum('b'.repeat(50), sha256, 'SHA-256')).toBe('differs');
   });
 });
 

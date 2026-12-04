@@ -6,10 +6,10 @@
   import FileDrop from '../../components/FileDrop.svelte';
   import { iX } from '../../lib/icons';
   import Batch from '../image-convert/Batch.svelte';
-  import Range from '../image-convert/Range.svelte';
+  import Range from '../../components/Range.svelte';
   import { ACCEPT } from '../image-convert/formats';
   import type { Source } from '../image-convert/image';
-  import ColorInput from '../social-image-maker/ColorInput.svelte';
+  import ColorInput from '../../components/ColorInput.svelte';
   import { ANCHORS, type Mode, type State } from './logic';
 
   // text: placed text; caption: a bar above/below; meme: top + bottom text; watermark: text or logo, once or tiled.

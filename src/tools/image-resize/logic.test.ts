@@ -26,6 +26,15 @@ describe('planResize', () => {
   });
 });
 
+describe('planResize limits', () => {
+  it('rejects results over 16384 px per side or 50 megapixels', () => {
+    expect(() => planResize(8000, 6000, r({ mode: 'percent', percent: 500 }))).toThrow('40000 × 30000');
+    expect(() => planResize(100, 10000, r({ width: 16000 }))).toThrow('per side');
+    expect(() => planResize(8000, 8000, r({ mode: 'stretch', width: 8000, height: 8000 }))).toThrow('megapixels');
+    expect(planResize(8000, 6000, r({ mode: 'percent', percent: 500, noEnlarge: true }))).toEqual({ width: 8000, height: 6000, crop: null });
+  });
+});
+
 describe('validateResize', () => {
   it('needs the right fields per mode', () => {
     expect(validateResize(r({}))).toMatch(/width, a height/);

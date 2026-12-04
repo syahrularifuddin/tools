@@ -1,4 +1,5 @@
 // Output size for a resize. Pure maths; the drawing lives in ../image-convert/image.ts.
+import { MAX_PIXELS } from '../image-convert/formats';
 
 export type ResizeMode = 'fit' | 'fill' | 'stretch' | 'percent';
 
@@ -26,7 +27,7 @@ export function validateResize(r: ResizeInput): string | null {
   return null;
 }
 
-/** Target size for a source of sw × sh. Always at least 1 × 1, whole pixels. */
+/** Target size for a source of sw × sh. Always at least 1 × 1, whole pixels. Throws when too big to draw. */
 export function planResize(sw: number, sh: number, r: ResizeInput): ResizePlan {
   const whole = (n: number) => Math.max(1, Math.round(n));
   let width = sw, height = sh, crop: Rect | null = null;
@@ -48,5 +49,9 @@ export function planResize(sw: number, sh: number, r: ResizeInput): ResizePlan {
     const k = Math.min(sw / width, sh / height);
     width *= k; height *= k;
   }
-  return { width: whole(width), height: whole(height), crop };
+  const out = { width: whole(width), height: whole(height), crop };
+  if (out.width > MAX_SIDE || out.height > MAX_SIDE || out.width * out.height > MAX_PIXELS) {
+    throw new Error(`The result would be ${out.width} × ${out.height} px. The limit is ${MAX_SIDE} px per side and ${MAX_PIXELS / 1e6} megapixels: use a smaller size.`);
+  }
+  return out;
 }

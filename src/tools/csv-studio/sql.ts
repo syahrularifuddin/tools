@@ -2,11 +2,8 @@
 // Used by csv-studio (and its SQL presets) and mock-data-generator.
 import { cellType, columnTypes, isNumeric, type CellType, type Table } from './logic';
 
-export type Dialect = 'postgres' | 'mysql' | 'sqlite' | 'mssql';
-export const DIALECTS: { value: Dialect; label: string }[] = [
-  { value: 'postgres', label: 'PostgreSQL' }, { value: 'mysql', label: 'MySQL / MariaDB' },
-  { value: 'sqlite', label: 'SQLite' }, { value: 'mssql', label: 'SQL Server' },
-];
+import { DIALECTS, quoteString, type Dialect } from './dialect';
+export { DIALECTS, quoteString, type Dialect };
 
 export interface SqlOpts {
   dialect: Dialect; table: string; create: boolean; drop?: boolean;
@@ -29,15 +26,10 @@ export function tableName(name: string, d: Dialect): string {
   return parts.map((p) => ident(p, d)).join('.');
 }
 
-export function quoteString(v: string, d: Dialect): string {
-  let s = v.replace(/'/g, "''");
-  if (d === 'mysql') s = s.replace(/\\/g, '\\\\'); // MySQL treats backslash as an escape by default
-  return d === 'mssql' && /[^\x00-\x7f]/.test(v) ? `N'${s}'` : `'${s}'`;
-}
 
 export interface ColumnSpec { name: string; type: CellType; sqlType: string; nullable: boolean }
 
-/** Column SQL types: integers → INTEGER/BIGINT, decimals → DECIMAL(p,s) (REAL in SQLite), dates, booleans, else text. */
+/** Column SQL types: integers → INTEGER/BIGINT (DECIMAL(n, 0) past 18 digits), decimals → DECIMAL(p,s) (REAL in SQLite), dates, booleans, else text. */
 export function columnSpecs(t: Table, d: Dialect): ColumnSpec[] {
   const types = columnTypes(t);
   return t.headers.map((name, c) => {
@@ -63,6 +55,7 @@ function sqlType(d: Dialect, t: CellType, m: { maxLen: number; intDigits: number
   switch (t) {
     case 'integer':
       if (d === 'sqlite') return 'INTEGER';
+      if (m.intDigits > 18) return sqlType(d, 'number', m); // past BIGINT: DECIMAL(n, 0)
       return m.big ? 'BIGINT' : d === 'postgres' ? 'INTEGER' : 'INT';
     case 'number':
       if (d === 'sqlite') return 'REAL';

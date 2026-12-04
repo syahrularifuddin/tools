@@ -3,21 +3,23 @@
   import NumberInput from '../../components/NumberInput.svelte';
   import Segmented from '../../components/Segmented.svelte';
   import Toggle from '../../components/Toggle.svelte';
+  import Select from '../../components/Select.svelte';
   import ResultCard from '../../components/ResultCard.svelte';
   import CopyButton from '../../components/CopyButton.svelte';
   import { toolState } from '../../lib/tool-state.svelte';
   import { splitValues, inClause, type InOpts } from './logic';
+  import { DIALECTS, type Dialect } from '../csv-studio/dialect';
 
   let { slug }: { slug: string } = $props();
   const s = toolState(slug, {
     values: 'INV-0042\nINV-0043\nINV-0044\nINV-0043\nINV-0050', column: 'invoice_no', quote: 'auto',
-    dedupe: true, not: false, chunk: '', multiline: false,
+    dedupe: true, not: false, chunk: '', multiline: false, dialect: 'postgres',
   });
 
   const raw = $derived(splitValues(s.values));
   const chunk = $derived(s.chunk.trim() === '' ? 0 : Number(s.chunk));
   const chunkError = $derived(chunk !== 0 && (!Number.isInteger(chunk) || chunk < 1) ? 'Enter a whole number of 1 or more' : '');
-  const r = $derived(raw.length ? inClause(raw, { column: s.column, quote: s.quote as InOpts['quote'], dedupe: s.dedupe, not: s.not, chunk: chunkError ? 0 : chunk, multiline: s.multiline }) : null);
+  const r = $derived(raw.length ? inClause(raw, { column: s.column, quote: s.quote as InOpts['quote'], dedupe: s.dedupe, not: s.not, chunk: chunkError ? 0 : chunk, multiline: s.multiline, dialect: s.dialect as Dialect }) : null);
   const full = $derived(r && s.column.trim() ? `WHERE ${r.sql}` : r?.sql ?? '');
 </script>
 
@@ -25,6 +27,7 @@
   <div class="card p-5 grid gap-4 min-w-0">
     <TextField label="Values" bind:value={s.values} rows={8} mono hint="One per line, or one line separated by commas." />
     <TextField label="Column name" bind:value={s.column} mono placeholder="optional" />
+    <Select label="Database" bind:value={s.dialect} options={DIALECTS} />
     <Segmented label="Quote values" bind:value={s.quote} options={[{ value: 'auto', label: 'Auto' }, { value: 'always', label: 'Always' }, { value: 'never', label: 'Never' }]} />
     <div class="flex flex-wrap gap-x-6">
       <Toggle label="Remove duplicates" bind:checked={s.dedupe} />

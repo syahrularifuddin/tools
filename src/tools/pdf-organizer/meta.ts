@@ -18,4 +18,4 @@ export const how: ToolExtras['how'] = `
 <li>Rotation is stored in each page's <code>/Rotate</code> entry, so text stays sharp. Bookmarks and interactive form fields are not carried over (filled-in values stay visible). A password-protected PDF is saved without its password.</li></ul>
 `;
 
-export const e2e: ToolExtras['e2e'] = { upload: { 'PDF file': 'sample.pdf' }, click: ['Page 2', 'Delete', 'Apply changes'], expect: ['sample-organized.pdf', '3 pages → 2 pages'] };
+export const e2e: ToolExtras['e2e'] = { upload: { 'PDF file': 'sample.pdf' }, click: ['Position 2, page 2', 'Delete', 'Apply changes'], expect: ['sample-organized.pdf', '3 pages → 2 pages'] };

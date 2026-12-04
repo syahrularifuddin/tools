@@ -47,11 +47,12 @@
   const side = (code: string) => (/Left$/.test(code) && /^(Shift|Control|Alt|Meta)/.test(code) ? 'Left ' : /Right$/.test(code) && /^(Shift|Control|Alt|Meta)/.test(code) ? 'Right ' : '');
   const keyClass = (code: string) =>
     down.includes(code) ? 'bg-primary text-on-primary border-primary'
-      : seen.includes(code) ? 'bg-tint border-primary/40 text-fg' : 'bg-surface border-line-strong text-fg-2';
+      // Tested keys: primary border and text plus an underline, so the state does not rest on a faint fill.
+      : seen.includes(code) ? 'bg-primary-soft border-primary text-primary underline decoration-2 underline-offset-2' : 'bg-surface border-line-strong text-fg-2';
 </script>
 
 {#snippet keyBtn(k: KeyDef)}
-  <button type="button" tabindex="-1" onclick={() => press(k[0])} aria-label={side(k[0]) + k[1]} style:flex="0 0 {(k[4] ?? 1) * 2.75}rem"
+  <button type="button" tabindex="-1" onclick={() => press(k[0])} aria-label={side(k[0]) + k[1] + (seen.includes(k[0]) ? ', tested' : '')} style:flex="0 0 {(k[4] ?? 1) * 2.75}rem"
     class="h-11 rounded-md border text-[12px] font-medium px-1 truncate transition-colors {keyClass(k[0])}">{k[1]}</button>
 {/snippet}
 

@@ -2,7 +2,9 @@
   // Shared "open a PDF" control for the PDF tools: file picker, "Opening…" status, password
   // prompt for protected files, and inline errors. Hands the opened pdf.js document to `onopen`
   // together with the original bytes (for pdf-lib) and the password that worked.
-  // The parent owns the document: call destroy(old) from ./pdfjs when a new one arrives.
+  // The parent owns the document: call destroy(old) from ./pdfjs when a new one arrives, and drop
+  // it with its results in `onclear`, which runs as soon as another file is chosen (so a file that
+  // then fails to open never shows the previous file's output).
   import { onMount } from 'svelte';
   import FileDrop from '../../components/FileDrop.svelte';
   import TextField from '../../components/TextField.svelte';
@@ -10,9 +12,9 @@
   import { openPdf, destroy, errorMessage, PdfError, type Opened } from './pdfjs';
 
   let {
-    label = 'PDF file', onopen, hint = '', compact = false, initial = [],
+    label = 'PDF file', onopen, onclear, hint = '', compact = false, initial = [],
   }: {
-    label?: string; onopen: (o: Opened) => void; hint?: string; compact?: boolean;
+    label?: string; onopen: (o: Opened) => void; onclear?: () => void; hint?: string; compact?: boolean;
     /** Files chosen in LazyPdf before this view loaded: opened on mount. */
     initial?: File[];
   } = $props();
@@ -46,7 +48,8 @@
   async function take(files: File[]) {
     const file = files[0];
     if (!file) return;
-    password = ''; needPassword = false; error = '';
+    password = ''; needPassword = false; error = ''; opened = null;
+    onclear?.();
     if (!/\.pdf$/i.test(file.name) && file.type && file.type !== 'application/pdf') {
       error = `${file.name} is not a PDF.`; return;
     }

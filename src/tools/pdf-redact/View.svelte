@@ -9,7 +9,7 @@
   import { iDownload, iTrash, iPlus } from '../../lib/icons';
   import { renderPage, destroy, errorMessage, pageSize, type Opened, type PdfDoc } from '../pdf-viewer/pdfjs';
   import { dpiScale } from '../pdf-viewer/logic';
-  import { loadForEdit, addImagePage, blobBytes, pdfBlob, pdfLib } from '../pdf-compress/pdflib';
+  import { loadForEdit, addImagePage, blobBytes, pdfBlob, pdfLib, dropOrphanPages } from '../pdf-compress/pdflib';
   import { rectFromDrag, toPoints, toPixels, toPercent, validateBox, pagesWithBoxes, type Box, type Size } from './logic';
 
   let { slug, initial = [] }: { slug: string; initial?: File[] } = $props();
@@ -34,6 +34,9 @@
   const key = $derived(JSON.stringify([boxes, s.dpi]));
   const preview = $derived(drag && dims ? rectFromDrag(drag.ax, drag.ay, drag.bx, drag.by, dims) : null);
 
+  function onclear() {
+    destroy(doc); src = null; doc = null; boxes = []; out = null; error = '';
+  }
   async function onopen(o: Opened) {
     await destroy(doc);
     src = o; doc = o.doc; page = 1; boxes = []; out = null; error = '';
@@ -105,6 +108,7 @@
         await addImagePage(pdf, png, false, size.width, size.height);
         busy = { done: ++done, total: red.size };
       }
+      await dropOrphanPages(pdf);
       const bytes = await pdf.save({ useObjectStreams: true });
       if (src === o) out = { blob: pdfBlob(bytes), name: `${o.file.name.replace(/\.pdf$/i, '') || 'document'}-redacted.pdf`, rasterised: red.size, copied: keep.length, key: k };
     } catch (e) {
@@ -120,7 +124,7 @@
 <div class="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
   <div class="grid gap-4 min-w-0">
     <div class="card p-5 grid gap-4">
-      <PdfOpen {initial} {onopen} />
+      <PdfOpen {initial} {onopen} {onclear} />
       <div class="rounded-lg border border-line bg-subtle p-3 text-sm grid gap-1" role="note">
         <p class="font-semibold">Real redaction, not a cover-up.</p>
         <p class="text-fg-2">Every page with a box is turned into an image with the black boxes burned in, so the text, links and pictures underneath are gone from the file, not just hidden. Those pages lose selectable text. Pages without boxes are copied unchanged. Title, author and other document details are not copied.</p>
@@ -131,10 +135,10 @@
       <div class="card p-5 grid gap-4">
         <p class="text-sm font-medium">Add a box by numbers on page {page}</p>
         <div class="grid grid-cols-2 gap-3">
-          <NumberInput label="X (pt)" bind:value={s.bx} />
-          <NumberInput label="Y (pt)" bind:value={s.by} />
-          <NumberInput label="Width (pt)" bind:value={s.bw} />
-          <NumberInput label="Height (pt)" bind:value={s.bh} />
+          <NumberInput label="X" bind:value={s.bx} suffix="pt" />
+          <NumberInput label="Y" bind:value={s.by} suffix="pt" />
+          <NumberInput label="Width" bind:value={s.bw} suffix="pt" />
+          <NumberInput label="Height" bind:value={s.bh} suffix="pt" />
         </div>
         <p class="hint {boxError ? 'hint-error' : ''}" aria-live="polite">{boxError ?? `Measured from the top-left corner. This page is ${n1(dims.width)} × ${n1(dims.height)} pt (72 pt = 1 inch).`}</p>
         <button type="button" class="btn btn-secondary justify-self-start" disabled={!!boxError} onclick={addTyped}>
@@ -151,7 +155,7 @@
           <ul class="grid gap-1 max-h-64 overflow-auto">
             {#each boxes as b, i (b.id)}
               <li class="flex items-center justify-between gap-2 rounded-md px-2 py-1 text-sm {b.page === page ? 'bg-tint' : ''}">
-                <button type="button" class="text-left min-w-0 tabular hover:text-primary" onclick={() => (page = b.page)}>
+                <button type="button" class="text-left min-w-0 tabular hover:text-primary pointer-coarse:min-h-10" onclick={() => (page = b.page)}>
                   Page {b.page} · {n1(b.x)}, {n1(b.y)} · {n1(b.w)} × {n1(b.h)} pt
                 </button>
                 <button type="button" class="btn btn-ghost btn-icon btn-sm shrink-0" aria-label="Remove box {i + 1}" onclick={() => remove(b.id)}>
@@ -164,7 +168,7 @@
           <p class="text-sm text-fg-2">Drag on the page to draw a box, or add one by numbers.</p>
         {/if}
         <Segmented label="Resolution of redacted pages" bind:value={s.dpi}
-          options={[{ value: '150', label: '150 dpi' }, { value: '200', label: '200' }, { value: '300', label: '300' }]} />
+          options={[{ value: '150', label: '150 dpi' }, { value: '200', label: '200 dpi' }, { value: '300', label: '300 dpi' }]} />
         <button type="button" class="btn btn-primary justify-self-start" disabled={!boxes.length || !!busy} onclick={apply}>Apply redactions</button>
         {#if busy}
           <div class="grid gap-1" role="status">

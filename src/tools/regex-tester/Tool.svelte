@@ -64,7 +64,7 @@
   });
 
   const SHOW = 200;
-  const groupOptions = $derived([{ value: '0', label: 'Whole match' }, ...(res?.groupLabels ?? []).map((g, k) => ({ value: g, label: g === String(k + 1) ? `Group ${g}` : `Group ${k + 1} (${g})` }))]);
+  const groupOptions = $derived([{ value: '0', label: 'Whole match' }, ...(res?.groupLabels ?? []).map((g, k) => ({ value: g, label: g === String(k + 1) ? `Group ${g}` : `Group ${k + 1} (${g})` })).filter((o, k, all) => all.findIndex((x) => x.value === o.value) === k)]);
   const tabs = [{ value: 'matches', label: 'Matches' }, { value: 'replace', label: 'Replace' }, { value: 'extract', label: 'Extract' }, { value: 'split', label: 'Split' }];
   const plural = (n: number, w: string) => `${fmtInt(n)} ${w}${n === 1 ? '' : 'es'}`;
 </script>
@@ -119,7 +119,7 @@
                 </div>
                 {#if m.groups.length}
                   <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 pl-7 text-[13px]">
-                    {#each m.groups as g (g.name)}
+                    {#each m.groups as g, gi (gi)}
                       <dt class="text-fg-2">{g.name}</dt><dd class="font-mono break-all min-w-0">{g.value ?? '(no match)'}</dd>
                     {/each}
                   </dl>

@@ -44,6 +44,9 @@
 
   const matches = $derived(texts && s.q.trim() ? findMatches(texts.map((t) => t.text), s.q) : []);
 
+  function onclear() {
+    const old = doc; doc = null; texts = null; error = ''; destroy(old);
+  }
   async function onopen(o: Opened) {
     const old = doc;
     doc = o.doc; name = o.file.name; page = 1; texts = null; cur = 0; error = '';
@@ -158,7 +161,7 @@
 
 <div class="grid gap-4" bind:this={root}>
   <div class="card p-5 grid gap-4">
-    <PdfOpen {initial} {onopen} />
+    <PdfOpen {initial} {onopen} {onclear} />
     {#if !doc}
       <div class="text-sm text-fg-2 grid gap-1">
         <p>Open a PDF to read it here: zoom, jump between pages with thumbnails, and search its text. The file stays in this tab.</p>

@@ -101,7 +101,7 @@
     {:else}
       <!-- svelte-ignore a11y_no_noninteractive_tabindex (keyboard users must be able to scroll it) -->
       <details>
-        <summary class="cursor-pointer">y: {yName} · {n} {kind === 'histogram' ? 'bins' : 'points'} · show values</summary>
+        <summary class="cursor-pointer pointer-coarse:py-2.5">y: {yName} · {n} {kind === 'histogram' ? 'bins' : 'points'} · show values</summary>
         <ul class="mt-2 grid gap-0.5 sm:grid-cols-2 max-h-48 overflow-auto" tabindex="0" aria-label="Chart values">
           {#each labels as l, i (i)}<li class="flex gap-2"><span class="truncate">{l}</span><span class="ml-auto tabular text-fg">{f(values[i])}</span></li>{/each}
         </ul>

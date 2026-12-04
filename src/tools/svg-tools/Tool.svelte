@@ -110,7 +110,8 @@
               <Select label="Zoom" bind:value={s.zoom} options={[{ value: 'fit', label: 'Fit' }, ...['0.5', '1', '2', '4'].map((z) => ({ value: z, label: `${Number(z) * 100}%` }))]} />
               <Segmented label="Background" bind:value={s.bg} options={[{ value: 'checker', label: 'Checks' }, { value: 'white', label: 'White' }, { value: 'black', label: 'Black' }]} />
             </div>
-            <div class="rounded-md border border-line overflow-auto max-h-[32rem] p-3" style:background={stage(s.bg)}>
+            <!-- svelte-ignore a11y_no_noninteractive_tabindex (keyboard users must be able to scroll it) -->
+            <div class="rounded-md border border-line overflow-auto max-h-[32rem] p-3" tabindex="0" role="region" aria-label="Preview" style:background={stage(s.bg)}>
               <div class={zoom ? 'max-w-none' : 'min-h-80'} style:width={zoom ? `${info.size.w * zoom}px` : null}>
                 {#if svgUrl}<img bind:this={viewImg} alt="Preview of {fileName || 'the SVG'}" class={zoom ? 'w-full h-auto' : 'w-full h-80 object-contain'} />{/if}
               </div>

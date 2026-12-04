@@ -14,6 +14,7 @@ describe('Base32 (RFC 4648 §10)', () => {
     expect(base32Encode(te('foobar'), false)).toBe('MZXW6YTBOI');
     expect(() => base32Decode('MZXW1')).toThrow(/A–Z/);
     expect(() => base32Decode('  ')).toThrow(/Enter a secret/);
+    expect(() => base32Decode('A')).toThrow(/too short/); // 0 bytes: Web Crypto rejects an empty HMAC key
   });
 });
 

@@ -152,7 +152,7 @@
         <div class="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-line">
           <p class="text-sm font-semibold">Contents of {zip.name}</p>
           {#if !browse}
-            <label class="flex items-center gap-2 text-[13px] text-fg-2 cursor-pointer">
+            <label class="flex items-center gap-2 min-h-10 -my-2.5 text-[13px] text-fg-2 cursor-pointer">
               <input type="checkbox" class="size-4 accent-[var(--color-primary)]" checked={selected.length === fileEntries.length && fileEntries.length > 0} onchange={(e) => toggleAll(e.currentTarget.checked)} />
               Select all
             </label>
@@ -167,11 +167,13 @@
               {:else if r.entry}
                 {@const en = r.entry}
                 {#if !browse}
-                  <input type="checkbox" class="size-4 shrink-0 accent-[var(--color-primary)]" aria-label="Select {en.name}" bind:checked={checked[en.name]} />
+                  <label class="flex items-center justify-center size-10 -ml-1 -mr-2 shrink-0 cursor-pointer">
+                    <input type="checkbox" class="size-4 accent-[var(--color-primary)]" aria-label="Select {en.name}" bind:checked={checked[en.name]} />
+                  </label>
                 {/if}
                 <button type="button" class="min-w-0 flex-1 text-left break-all py-2 hover:text-primary {preview?.name === en.name ? 'text-primary font-medium' : ''}"
                   aria-label="Preview {r.label}" onclick={() => show(en)}>{r.label}</button>
-                {#if r.unsafe}<span class="chip shrink-0 text-warn">unsafe path</span>{/if}
+                {#if r.unsafe}<span class="badge shrink-0 text-warn">unsafe path</span>{/if}
                 <span class="shrink-0 text-fg-3 text-[13px] tabular">{fmtBytes(en.originalSize)}</span>
               {/if}
             </li>

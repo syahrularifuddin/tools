@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, type Component, type ComponentProps } from 'svelte';
+  import { onMount, onDestroy, type Component, type ComponentProps } from 'svelte';
   import FileDrop from '../../components/FileDrop.svelte';
   import TextField from '../../components/TextField.svelte';
   import NumberInput from '../../components/NumberInput.svelte';
@@ -7,6 +7,7 @@
   import Segmented from '../../components/Segmented.svelte';
   import Toggle from '../../components/Toggle.svelte';
   import Tabs from '../../components/Tabs.svelte';
+  import ColorInput from '../../components/ColorInput.svelte';
   import { toolState } from '../../lib/tool-state.svelte';
   import { ICO_SIZES } from './sizes';
   import type { Kind, Src } from './logic';
@@ -24,6 +25,9 @@
   let src = $state.raw<Src | null>(null);
   let loadErr = $state('');
 
+  const free = (img: CanvasImageSource) => { if (img instanceof ImageBitmap) img.close(); };
+  onDestroy(() => { if (src) free(src.img); });
+
   async function open(files: File[]) {
     const f = files[0];
     loadErr = '';
@@ -37,7 +41,8 @@
         const el = await blobImage(f); // SVG and other formats createImageBitmap can't read
         [img, w, h] = [el, el.naturalWidth || 512, el.naturalHeight || 512];
       }
-      if (w * h > 50e6) { loadErr = 'That image is over 50 megapixels. Use a smaller one; icons never need more than 1024 px.'; return; }
+      if (w * h > 50e6) { free(img); loadErr = 'That image is over 50 megapixels. Use a smaller one; icons never need more than 1024 px.'; return; }
+      if (src) free(src.img);
       src = { name: f.name, img, w, h };
     } catch {
       loadErr = `${f.name} could not be read as an image.`;
@@ -53,7 +58,6 @@
   const idle = $derived(mode === 'image' && !src ? `Choose an image to make ${what}. It is drawn in this tab; nothing is uploaded.` : 'Drawing…');
 
   const shapes = [{ value: 'square', label: 'Square' }, { value: 'rounded', label: 'Rounded' }, { value: 'circle', label: 'Circle' }];
-  const colour = 'h-11 w-full rounded-sm border border-line-strong bg-surface p-1 cursor-pointer';
 
   function toggleSize(v: string, on: boolean) {
     s.sizes = on ? [...new Set([...s.sizes, v])] : s.sizes.filter((x) => x !== v);
@@ -67,8 +71,8 @@
       {#if mode === 'text'}
         <TextField label="Text" bind:value={s.text} hint="One to three letters or an emoji read best at 16 px." />
         <div class="grid grid-cols-2 gap-4">
-          <label class="block"><span class="label">Text colour</span><input type="color" bind:value={s.fg} class={colour} /></label>
-          <label class="block"><span class="label">Background</span><input type="color" bind:value={s.bg} class={colour} /></label>
+          <ColorInput label="Text colour" bind:value={s.fg} />
+          <ColorInput label="Background" bind:value={s.bg} />
         </div>
         <Select label="Weight" bind:value={s.weight} options={[{ value: '400', label: 'Regular' }, { value: '600', label: 'Semibold' }, { value: '700', label: 'Bold' }, { value: '800', label: 'Extra bold' }]} />
       {:else}
@@ -79,7 +83,7 @@
         {/if}
         <NumberInput label="Padding" bind:value={s.pad} suffix="%" min={0} max={40} hint="Space around the image on each side." />
         <Toggle label="Fill background" bind:checked={s.fill} hint={kind === 'app' ? 'iOS shows transparent areas as black, so keep this on.' : 'Off keeps transparency.'} />
-        {#if s.fill}<label class="block"><span class="label">Background colour</span><input type="color" bind:value={s.fillColor} class={colour} /></label>{/if}
+        {#if s.fill}<ColorInput label="Background colour" bind:value={s.fillColor} />{/if}
       {/if}
       {#if kind !== 'app'}<Segmented label="Shape" bind:value={s.shape} options={shapes} />{/if}
       {#if kind === 'ico'}

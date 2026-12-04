@@ -16,8 +16,12 @@ export function bestUnit(diff: number): { value: number; unit: RelUnit } {
   return pick(days / 365.2425, 'year');
 }
 
-/** "3 days ago", "in 2 months", "yesterday", "now". */
-export function relative(diff: number, loc = 'en-US'): string {
+/**
+ * "3 days ago", "in 2 months", "yesterday", "now". Pass `days`, the calendar-day difference in the
+ * reader's zone, so day phrases follow the calendar ("tomorrow" is the next date, not "about 24 hours").
+ */
+export function relative(diff: number, loc = 'en-US', days?: number): string {
   const { value, unit } = bestUnit(diff);
-  return new Intl.RelativeTimeFormat(loc, { numeric: 'auto' }).format(value, unit);
+  const v = unit === 'day' && days !== undefined && days * diff > 0 ? days : value; // direction always from diff
+  return new Intl.RelativeTimeFormat(loc, { numeric: 'auto' }).format(v, unit);
 }

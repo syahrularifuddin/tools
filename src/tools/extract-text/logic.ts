@@ -13,7 +13,7 @@ export const kinds: { id: Kind; label: string; one: string }[] = [
 
 const RE: Record<Kind, RegExp> = {
   urls: /\b(?:https?:\/\/|www\.)[^\s<>"'`]+/giu,
-  emails: /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.\p{L}{2,}/gu,
+  emails: /(?<![\p{L}\p{N}._%+-])[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.\p{L}{2,}/gu,
   hashtags: /(?<![\p{L}\p{N}_&/#])#[\p{L}\p{M}\p{N}_]*[\p{L}\p{M}][\p{L}\p{M}\p{N}_]*/gu,
   mentions: /(?<![\p{L}\p{N}_.@])@[A-Za-z0-9_](?:[A-Za-z0-9_.]*[A-Za-z0-9_])?/gu,
   numbers: /(?:(?<![\p{L}\p{N}.,])[-+−])?(?<![\p{N}.])(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:[eE][-+]?\d+)?/gu,

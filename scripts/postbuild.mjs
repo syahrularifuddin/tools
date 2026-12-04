@@ -15,7 +15,8 @@ for (const f of walk(dist)) if (/\.(br|gz)$/.test(f)) fs.rmSync(f);
 for (const f of walk(dist).filter((x) => x.endsWith('.html'))) {
   if (!fs.readFileSync(f, 'utf8').includes("form-action 'none';")) throw new Error(`${f}: CSP meta not found`);
 }
-const files = walk(dist).filter((f) => !f.endsWith('sw.js'));
+const swPath = path.join(dist, 'sw.js');
+const files = walk(dist).filter((f) => f !== swPath); // only the worker itself: a hashed chunk may end in "-sw.js"
 
 // URL for each file: "a/index.html" -> "/a/", everything else as-is.
 const urls = files.map((f) => {

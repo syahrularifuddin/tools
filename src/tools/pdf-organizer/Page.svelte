@@ -24,24 +24,26 @@
     return () => io.disconnect();
   });
 
-  // Re-render when the card scrolls into view or its rotation changes.
+  // Re-render when the card scrolls into view or its rotation changes. Renders are chained:
+  // pdf.js refuses two renders into one canvas at once; a superseded one is skipped.
+  let chain: Promise<unknown> = Promise.resolve();
   $effect(() => {
-    const r = rotate, c = cv;
-    if (!seen || page === null || !c) return;
+    const r = rotate, c = cv, d = doc, p = page;
+    if (!seen || p === null || !c) return;
     let live = true;
-    (async () => {
+    chain = chain.then(async () => {
       try {
-        const { width, height } = await pageSize(doc, page);
+        const { width, height } = await pageSize(d, p);
         const w = r % 180 ? height : width;
-        if (live) { await renderPage(doc, page, 240 / w, { canvas: c, rotation: r }); done = true; }
+        if (live) { await renderPage(d, p, 240 / w, { canvas: c, rotation: r }); done = true; }
       } catch { /* the document was replaced meanwhile */ }
-    })();
+    });
     return () => { live = false; };
   });
 </script>
 
 <button bind:this={btn} type="button" data-id={id} draggable="true" aria-pressed={selected}
-  aria-label={page === null ? `Blank page at position ${position}` : `Page ${page}`}
+  aria-label={`Position ${position}, ${page === null ? 'blank page' : `page ${page}`}${rotate ? `, rotated ${rotate}°` : ''}`}
   class="w-full grid gap-1.5 justify-items-center rounded-lg border-2 p-2 text-xs transition-colors
     {selected ? 'border-primary bg-tint' : over ? 'border-primary/60 bg-subtle' : 'border-transparent hover:bg-subtle'}"
   onclick={ontoggle} onkeydown={onkey}

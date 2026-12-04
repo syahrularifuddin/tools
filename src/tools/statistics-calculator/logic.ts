@@ -6,15 +6,27 @@ export function decimalSep(loc: string): string {
   return new Intl.NumberFormat(loc).formatToParts(1.5).find((p) => p.type === 'decimal')?.value ?? '.';
 }
 
+const GROUPED = /^[-+]?\d{1,3}(,\d{3})+(\.\d+)?$/;
+
 /**
  * Split pasted text into numbers. Separators: white space, new lines, ";" and, in
  * decimal-point locales, ",". In decimal-comma locales "1,5" is one number and only
  * a comma followed by a space separates. Each token goes through parseNum.
+ * Thousands grouping: when the list is separated by spaces, new lines or ";", a token
+ * like 1,000 or 12,345.6 (groups of exactly 3 digits) is one number; "1,2,3" is still three.
  */
 export function parseList(text: string, loc: string): { values: number[]; bad: string[] } {
-  const sep = decimalSep(loc) === ',' ? /[\s;]+|,(?=\s|$)/ : /[\s;,]+/;
+  let tokens: string[];
+  if (decimalSep(loc) === ',') tokens = text.split(/[\s;]+|,(?=\s|$)/);
+  else {
+    const spaced = /[\s;]/.test(text.trim());
+    tokens = text.split(/[\s;]+/).flatMap((t) => {
+      const u = t.replace(/,+$/, '');
+      return spaced && GROUPED.test(u) ? [u] : t.split(',');
+    });
+  }
   const values: number[] = [], bad: string[] = [];
-  for (const t of text.split(sep)) {
+  for (const t of tokens) {
     if (!t) continue;
     const v = parseNum(t, loc);
     if (Number.isFinite(v)) values.push(v); else bad.push(t);
