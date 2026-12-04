@@ -1,6 +1,6 @@
 # Tools
 
-Ninety small utilities (converters, calculators, date tools, QR codes, timers, audio) in one fast static site. Everything runs in the browser tab: no backend, no third parties, no network calls from app code. See `/privacy/` on the site, `DECISIONS.md` for the reasoning, and `docs/TOOL_CONTRACT.md` to add a tool.
+543 small utilities in 20 categories (text, developer, data, images, PDF, files, security, design, audio, video, business, finance, dates, QR codes and more) in one fast static site. Everything runs in the browser tab: no backend, no third parties, no network calls from app code. See `/privacy/` on the site, `DECISIONS.md` for the reasoning, and `docs/TOOL_CONTRACT.md` to add a tool.
 
 ## Run it locally
 
@@ -47,7 +47,7 @@ sudo systemctl reload caddy
 
 **nginx (alternative):** copy `deploy/nginx.conf` to `/etc/nginx/sites-available/tools.halosyahrul.com`, link it into `sites-enabled`, get a certificate with `sudo certbot certonly --webroot -w /var/www/tools.halosyahrul.com/dist -d tools.halosyahrul.com` (or `--nginx`), then `sudo nginx -t && sudo systemctl reload nginx`. `brotli_static` needs the ngx_brotli module; delete that line if you don't have it (gzip still works).
 
-Both configs: HTTPS + HSTS, precompressed brotli/gzip, `immutable` caching for `/_astro/*` and `no-cache` for everything else, a `frame-ancestors 'none'` CSP header on pages and a full CSP header on scripts (Web Workers and the service worker take their policy from it), `Referrer-Policy: no-referrer`, `nosniff`, `COOP: same-origin`, a Permissions-Policy that denies everything except camera, screen wake lock and clipboard writes (same origin), 405 (with `Allow`) for methods other than GET/HEAD, the same headers on 404 and 405 responses, and no access log.
+Both configs: HTTPS + HSTS, precompressed brotli/gzip, `immutable` caching for `/_astro/*` and `no-cache` for everything else, a `frame-ancestors 'none'` CSP header on pages and a full CSP header on scripts (Web Workers and the service worker take their policy from it), `Referrer-Policy: no-referrer`, `nosniff`, `COOP: same-origin`, a Permissions-Policy that denies everything except camera, microphone, screen capture, fullscreen, screen wake lock and clipboard writes (same origin), 405 (with `Allow`) for methods other than GET/HEAD, the same headers on 404 and 405 responses, and no access log.
 
 ### 3. First deploy
 

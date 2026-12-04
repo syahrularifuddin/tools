@@ -1,6 +1,6 @@
 # Progress
 
-90 of 90 tools built and reviewed (Phases 2–3). Review status below. A tool is done when it meets docs/TOOL_CONTRACT.md §10 and `pnpm verify` passes with it.
+v1: 90 of 90 tools built and reviewed (Phases 2–3). v2: 453 more, all 20 batches built and committed (543 tools). Review status below. A tool is done when it meets docs/TOOL_CONTRACT.md §10 and `pnpm verify` passes with it.
 
 Status: `[x]` done · `[ ]` not started · `[~]` in progress / has an open issue (see note).
 
@@ -130,26 +130,26 @@ Foundation done: 10 new categories, scalable home (compact lists, lazy search in
 
 | Batch | Area | Status |
 |---|---|---|
-| B1 | Text: case, lines, counts, extraction | not started |
-| B2 | Text: styles, social, diff, Markdown | not started |
-| B3 | Developer: encoders, regex, URLs | not started |
-| B4 | Developer: JSON, YAML, XML, formatters | not started |
-| B5 | Data: CSV, SQL, mock data, stats | not started |
-| B6 | Developer: references, HTTP code, Git, networks | not started |
-| B7 | Security: randomness, hashes, keys, encryption | not started |
-| B8 | Design: colour and CSS generators | not started |
-| B9 | Images: convert, compress, resize, metadata | not started |
-| B10 | Images: effects, analysis, redaction | not started |
-| B11 | Images: frames, mockups, text | not started |
-| B12 | Images: generators, icons, SVG, GIF | not started |
-| B13 | PDF: organise, stamp, protect | not started |
-| B14 | PDF: render, read, convert | not started |
-| B15 | PDF: editor, annotate, sign | not started |
-| B16 | Files | not started |
-| B17 | Business documents and maths | not started |
-| B18 | Audio files | not started |
-| B19 | Video and recording | not started |
-| B20 | Photo editor | not started |
+| B1 | Text: case, lines, counts, extraction | done (7ed7e19) |
+| B2 | Text: styles, social, diff, Markdown | done (f49c491) |
+| B3 | Developer: encoders, regex, URLs | done (1368e9d) |
+| B4 | Developer: JSON, YAML, XML, formatters | done (94cb9bd) |
+| B5 | Data: CSV, SQL, mock data, stats | done (59f6d1d) |
+| B6 | Developer: references, HTTP code, Git, networks | done (f1e9abc) |
+| B7 | Security: randomness, hashes, keys, encryption | done (54d5349) |
+| B8 | Design: colour and CSS generators | done (0354d9f) |
+| B9 | Images: convert, compress, resize, metadata | done (ed9769c) |
+| B10 | Images: effects, analysis, redaction | done (cb41462) |
+| B11 | Images: frames, mockups, text | done (58bf611) |
+| B12 | Images: generators, icons, SVG, GIF | done (c99fd86) |
+| B13 | PDF: organise, stamp, protect | done (cdeb23b, e0b97d0) |
+| B14 | PDF: render, read, convert | done (d5265b4, 904797d) |
+| B15 | PDF: editor, annotate, sign | done (cdeb23b) |
+| B16 | Files | done (4816a13) |
+| B17 | Business documents and maths | done (266a7a4) |
+| B18 | Audio files | done (154701f, 8f30a88) |
+| B19 | Video and recording | done (154701f) |
+| B20 | Photo editor | done (319ac2c) |
 
 ## Phases
 

@@ -27,6 +27,13 @@ Choices made while building Tools, and why. Add to the relevant section; keep en
 - **Privacy test exception:** after typing, the only new requests allowed are our own lazily loaded `/_astro/*.js` chunks (for example the QR encoder). Everything else must be zero.
 - **Inputs are kept as strings** (what the user typed) in tool state, so a link fragment or remembered input restores exactly what was on screen.
 
+### v2 (the rest of JellyKit)
+
+- **Left out on purpose:** HTTP client (it exists to make network requests), JavaScript playground (needs `eval` or a script-running iframe), PPTX to PDF (no local renderer small enough to ship).
+- **Identifier URLs are built from parts.** The JSON Schema tool writes the standard `$schema` identifier (a name, never requested) with `join('/')` so the source scan stays strict instead of allow-listing json-schema.org.
+- **HTML/CSS playgrounds** render into a shadow root (no iframe) only after DOMPurify (loaded on first use) and a hook strip every non-local `src`/`href`/`data` and CSS `url()`; scripts, frames, forms and media tags are forbidden.
+- **Recorders** need `microphone`, `display-capture` and `fullscreen` (same origin) in the deploy Permissions-Policy; each asks only after a button press.
+
 ### Hardening after the Phase 3 privacy audit
 
 - **WebRTC is not blocked by CSP, by choice.** The `webrtc 'block'` directive exists in the CSP spec, but Chrome doesn't implement it and logs "Unrecognized Content-Security-Policy directive" on every page. That console error fails the Playwright error watcher and costs Lighthouse Best Practices 4 points. WebRTC is kept out by the lint rule (`RTCPeerConnection`, `webkitRTCPeerConnection`, `RTCDataChannel` and computed access to globals are banned) and by `check-static`, which scans the shipped JS, dependencies included. `postbuild.mjs` still fails the build if a page has no CSP meta. Add the directive to the meta and headers once Chrome supports it.
