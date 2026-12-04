@@ -17,6 +17,11 @@ for (const m of fs.readFileSync(path.join(root, 'DECISIONS.md'), 'utf8').matchAl
   (exceptions[m[1]] ??= {})[m[2]] = Number(m[3]);
 }
 
+function engineOf(slug) {
+  const meta = path.join(root, 'src/tools', slug, 'meta.ts');
+  return fs.existsSync(meta) ? fs.readFileSync(meta, 'utf8').match(/\bengine:\s*['"]([\w-]+)['"]/)?.[1] : undefined;
+}
+
 const sizeCache = new Map();
 function fileGz(url) {
   if (!sizeCache.has(url)) sizeCache.set(url, gz(fs.readFileSync(path.join(dist, url))));
@@ -52,7 +57,9 @@ for (const file of walk(dist).filter((f) => f.endsWith('.html'))) {
     css: [...css].reduce((a, u) => a + fileGz(u), 0),
     html: gz(Buffer.from(html)),
   };
-  const over = Object.entries(BUDGET).filter(([k, b]) => size[k] > (exceptions[slug]?.[k] ?? b)).map(([k]) => k);
+  // A preset shares its engine's island, so an engine's exception covers its presets.
+  const ex = exceptions[slug] ?? exceptions[engineOf(slug)];
+  const over = Object.entries(BUDGET).filter(([k, b]) => size[k] > (ex?.[k] ?? b)).map(([k]) => k);
   pages.push({ slug, ...size, over });
 }
 

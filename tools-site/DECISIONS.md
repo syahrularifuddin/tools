@@ -50,16 +50,13 @@ Choices made while building Halo Tools, and why. Add to the relevant section; ke
 - **Intl formatters are cached** (`lib/num.ts`, like `lib/money.ts`): `parseNum` built a NumberFormat per call, so 10,000 pasted numbers cost ~170 ms per keystroke; now ~20 ms.
 - **No load-time layout shift from client-only results**: worker tools (factorial, prime checker) compute their default in the component so the prerendered page shows it; random tools draw once at render too and redraw on mount; clocks (unix-timestamp, countdown, relative-time) prerender the same cards with dashes.
 - **import() helper**: Vite's 1.8 KB preload helper is replaced by a 0.3 KB one that only loads CSS deps; JS preload lists are dropped (what they name is already on the page).
-- **Lazy-loading the amortization table** was tried on paper: a lazily imported component needs Svelte's dynamic-component block, which would land in core for every page (~0.3 KB) to save 1.4 KB on three pages that would still be over. Not done.
-- Budget exceptions (read by `scripts/budgets.mjs`):
-  - budget-exception: loan-calculator js=38 (one island for loan, EMI and mortgage with chart, tabs and schedule table; 37.0 KB, Svelte runtime is 21 KB of it)
-  - budget-exception: emi-calculator js=38 (preset of loan-calculator, same island)
-  - budget-exception: mortgage-calculator js=38 (preset of loan-calculator, same island)
-  - budget-exception: working-days js=36 (35.3 KB: date library shared with 12 date tools, holiday import/export with four icons)
-  - budget-exception: / html=23 (catalog page: every tool card with its icon and search terms; 22.5 KB, 6 KB of it inline SVG icons, 4 KB search terms)
-  - budget-exception: 404 html=22 (lists every tool card, like the home page)
-  - budget-exception: favorites html=22 (holds every tool card to fill the user's list from)
-  - budget-exception: recent html=22 (holds every tool card to fill the user's list from)
+- **Lazy-loading the amortization table**: first judged not worth it (a lazily imported component needs Svelte's dynamic-component block). Since v2 many tools load their UI lazily, so that block is in core anyway, and the schedule table now loads when its tab opens.
+- **v2 size work**: the shared core chunk only holds Svelte features most tools need. Lint forbids `use:` actions, `{#await}` and `$state.snapshot`, because one tool using any of them put that runtime module into core for every page. Heavy tools ship a small first screen and `import()` the rest: file tools show the picker and load the editor with the first file; generators load drawing/export code after mount; downloads, file helpers, colour names and big data tables load on use. DataTable loads its CSV writer on click.
+- Budget exceptions (read by `scripts/budgets.mjs`; an engine's exception covers its presets):
+  - budget-exception: loan-calculator js=37 (one island for loan, EMI and mortgage with chart and tabs shown on load; 36.1 KB, Svelte runtime is 21 KB of it)
+  - budget-exception: working-days js=36 (35.5 KB: date library shared with 12 date tools, holiday import/export with four icons)
+  - budget-exception: encoder js=39 (one engine for 18 encode/decode presets; each preset's format is shown on load, so every codec ships up front; 38.1 KB)
+  - budget-exception: invoice-generator js=38 (one island for the form and the live document preview of 10 document types; 37.0 KB)
 
 ## Runtime dependencies
 

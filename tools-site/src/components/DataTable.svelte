@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { toCsv, downloadText } from '../lib/download';
   import { iDownload } from '../lib/icons';
   // Scrollable table with a sticky header and optional local CSV export.
   // `rows` hold display strings; `csvRows` (optional) hold raw values for export.
@@ -8,8 +7,10 @@
     columns: Col[]; rows: Record<string, string | number>[]; csvRows?: Record<string, string | number>[];
     filename?: string; caption: string; maxHeight?: string;
   } = $props();
-  function exportCsv() {
+  async function exportCsv() {
     const src = csvRows ?? rows;
+    // Loaded on click: most pages show a table but few exports are used.
+    const { toCsv, downloadText } = await import('../lib/download');
     downloadText(toCsv([columns.map((c) => c.label), ...src.map((r) => columns.map((c) => r[c.key] ?? ''))]), filename, 'text/csv');
   }
 </script>
