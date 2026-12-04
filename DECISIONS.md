@@ -57,6 +57,7 @@ Choices made while building Tools, and why. Add to the relevant section; keep en
   - budget-exception: working-days js=36 (35.5 KB: date library shared with 12 date tools, holiday import/export with four icons)
   - budget-exception: encoder js=39 (one engine for 18 encode/decode presets; each preset's format is shown on load, so every codec ships up front; 38.1 KB)
   - budget-exception: invoice-generator js=38 (one island for the form and the live document preview of 10 document types; 37.0 KB)
+  - budget-exception: / html=16 (the home page links every tool by name so the catalog works without JS; 543 tools, 15.2 KB with one bare `<li><a>` per tool)
 
 ## Runtime dependencies
 
