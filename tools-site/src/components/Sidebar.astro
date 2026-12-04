@@ -7,7 +7,7 @@ import site from '../../site.config.mjs';
 const path = Astro.url.pathname;
 const current = (href: string) => (path === href ? 'page' : undefined);
 const links = [
-  { href: '/favorites/', name: 'Favorites', icon: 'star' },
+  { href: '/favorites/', name: 'Favourites', icon: 'star' },
   { href: '/recent/', name: 'Recent', icon: 'history' },
 ];
 const footer = [

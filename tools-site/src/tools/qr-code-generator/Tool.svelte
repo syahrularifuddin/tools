@@ -99,7 +99,7 @@
         <div class="grid gap-4 sm:grid-cols-2">
           <TextField label="First name" bind:value={s.first} />
           <TextField label="Last name" bind:value={s.last} />
-          <TextField label="Organization" bind:value={s.org} />
+          <TextField label="Organisation" bind:value={s.org} />
           <TextField label="Job title" bind:value={s.title} />
           <TextField label="Phone" bind:value={s.phone} type="tel" inputmode="tel" />
           <TextField label="Email" bind:value={s.email} type="email" inputmode="email" />

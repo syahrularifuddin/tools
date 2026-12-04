@@ -3,7 +3,7 @@ import type { ToolExtras, ToolMeta } from '../../lib/types';
 export default {
   slug: 'loan-calculator',
   name: 'Loan Calculator',
-  description: 'Payment, total interest, payoff date and a full amortization schedule, with optional extra payments.',
+  description: 'Payment, total interest, payoff date and a full amortisation schedule, with optional extra payments.',
   category: 'finance',
   keywords: ['loan', 'payment', 'amortization', 'interest', 'installment', 'schedule', 'payoff', 'credit'],
   aliases: ['kredit', 'cicilan', 'simulasi kredit', 'pinjaman', 'amortization calculator'],

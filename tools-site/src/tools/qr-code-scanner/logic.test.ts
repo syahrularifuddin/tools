@@ -47,7 +47,7 @@ describe('vcard', () => {
     const v = vcardPayload({ first: 'Ana', last: 'Putri', org: 'Acme, Inc', title: '', phone: '+62 812', email: 'a@b.co', url: '', address: 'Jl. Merdeka 1, Jakarta', note: 'line1\nline2' });
     expect(parseVcard(v)).toEqual([
       { name: 'Name', value: 'Ana Putri' },
-      { name: 'Organization', value: 'Acme, Inc' },
+      { name: 'Organisation', value: 'Acme, Inc' },
       { name: 'Phone', value: '+62 812' },
       { name: 'Email', value: 'a@b.co' },
       { name: 'Address', value: 'Jl. Merdeka 1, Jakarta' },

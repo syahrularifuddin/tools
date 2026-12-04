@@ -59,7 +59,7 @@ function unescapeVcard(s: string): string {
 export function parseVcard(text: string): { name: string; value: string }[] | null {
   if (!/^BEGIN:VCARD/i.test(text.trim())) return null;
   const lines = text.replace(/\r?\n[ \t]/g, '').split(/\r?\n/);
-  const names: Record<string, string> = { FN: 'Name', ORG: 'Organization', TITLE: 'Job title', TEL: 'Phone', EMAIL: 'Email', URL: 'Website', ADR: 'Address', NOTE: 'Note', BDAY: 'Birthday' };
+  const names: Record<string, string> = { FN: 'Name', ORG: 'Organisation', TITLE: 'Job title', TEL: 'Phone', EMAIL: 'Email', URL: 'Website', ADR: 'Address', NOTE: 'Note', BDAY: 'Birthday' };
   const out: { name: string; value: string }[] = [];
   let n = '';
   for (const line of lines) {

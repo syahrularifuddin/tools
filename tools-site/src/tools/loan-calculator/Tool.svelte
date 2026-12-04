@@ -169,7 +169,7 @@
         </div>
       {/if}
       <div>
-        <Tabs id="tabs" label="Breakdown" bind:value={view} options={[{ value: 'chart', label: 'Balance chart' }, { value: 'table', label: 'Amortization schedule' }]} />
+        <Tabs id="tabs" label="Breakdown" bind:value={view} options={[{ value: 'chart', label: 'Balance chart' }, { value: 'table', label: 'Amortisation schedule' }]} />
         <div class="pt-4 grid gap-3" role="tabpanel" id="tabs-panel" aria-labelledby="tabs-{view}">
           {#if view === 'chart'}
             <Chart label="Remaining balance and interest paid by year" yFormat={short}
@@ -185,7 +185,7 @@
                 <Select label="Year" class="w-32" bind:value={page} options={r.years.map((y) => String(y.year))} />
               {/if}
             </div>
-            <DataTable caption={detail === 'year' ? 'Amortization schedule by year' : `Payments in year ${page} (CSV has every payment)`} filename="{slug}-schedule.csv" {columns} rows={tableRows} {csvRows} />
+            <DataTable caption={detail === 'year' ? 'Amortisation schedule by year' : `Payments in year ${page} (CSV has every payment)`} filename="{slug}-schedule.csv" {columns} rows={tableRows} {csvRows} />
           {/if}
         </div>
       </div>

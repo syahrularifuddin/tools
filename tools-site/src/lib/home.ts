@@ -1,4 +1,4 @@
-// Home, Favorites and Recent pages: search, sort, filter and the local lists.
+// Home, Favourites and Recent pages: search, sort, filter and the local lists.
 // All cards are in the HTML once; this script clones and reorders them.
 import { getList } from './storage';
 import { search } from './fuzzy';
