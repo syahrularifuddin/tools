@@ -6,7 +6,7 @@ const external = process.env.BASE_URL; // set by scripts/agent-check.mjs
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
-  workers: process.env.CI ? 2 : 6,
+  workers: process.env.SLUGS ? 3 : process.env.CI ? 2 : 6,
   retries: 0,
   reporter: [['list'], ['html', { open: 'never' }]],
   timeout: 30_000,
