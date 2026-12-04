@@ -2,6 +2,7 @@
 
 export type Fit = 'contain' | 'cover' | 'stretch';
 export type Loop = 'forever' | 'once' | 'count';
+export type Item = { id: number; file: File; bmp: ImageBitmap };
 
 export const MAX_SIDE = 1000;
 export const MAX_FRAMES = 300;

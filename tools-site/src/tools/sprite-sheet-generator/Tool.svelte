@@ -7,9 +7,6 @@
   import ResultCard from '../../components/ResultCard.svelte';
   import CopyButton from '../../components/CopyButton.svelte';
   import { toolState } from '../../lib/tool-state.svelte';
-  import { fmtBytes, loadBitmap, makeCanvas, canvasToBlob, downloadFiles } from '../../lib/files';
-  import { blobImage } from '../../lib/media';
-  import { downloadBlob, downloadText } from '../../lib/download';
   import { parseNum } from '../../lib/num';
   import { iDownload, iTrash, iX } from '../../lib/icons';
   import { pack, validate, cssName, uniqueNames, toCss, toJson, type Layout } from './logic';
@@ -21,9 +18,12 @@
   let items = $state.raw<Item[]>([]);
   let loadErr = $state('');
   let nextId = 0;
+  let io = $state.raw<typeof import('./io') | null>(null);
 
   async function add(files: File[]) {
     loadErr = '';
+    try { io ??= await import('./io'); } catch { loadErr = 'Part of this tool failed to load. Reload the page and try again.'; return; }
+    const { loadBitmap, blobImage } = io;
     const bad: string[] = [];
     const added: Item[] = [];
     for (const f of files) {
@@ -54,13 +54,13 @@
   let failed = $state('');
   let gen = 0;
   $effect(() => {
-    const sh = sheet, list = items, id = ++gen;
+    const sh = sheet, list = items, x = io, id = ++gen;
     png = null; drawn = null; failed = '';
-    if (!list.length || error) return;
+    if (!list.length || error || !x) return;
     const t = setTimeout(() => {
-      const { canvas, ctx } = makeCanvas(sh.width, sh.height);
+      const { canvas, ctx } = x.makeCanvas(sh.width, sh.height);
       sh.frames.forEach((f, k) => ctx.drawImage(list[k].img, f.x, f.y, f.w, f.h));
-      canvasToBlob(canvas).then((b) => { if (id === gen) { png = b; drawn = canvas; } })
+      x.canvasToBlob(canvas).then((b) => { if (id === gen) { png = b; drawn = canvas; } })
         .catch(() => { if (id === gen) failed = 'The sheet could not be drawn in this browser.'; });
     }, 60);
     return () => clearTimeout(t);
@@ -98,14 +98,14 @@
         <div class="card p-5 text-fg-2" role="status">{error || failed}</div>
       {:else}
         <ResultCard tone="primary" label="Sprite sheet" value="{sheet.width} × {sheet.height} px" copy={null}
-          sub="{items.length} {items.length === 1 ? 'sprite' : 'sprites'} · {png ? `${image} ${fmtBytes(png.size)}` : 'Drawing…'}">
+          sub="{items.length} {items.length === 1 ? 'sprite' : 'sprites'} · {png && io ? `${image} ${io.fmtBytes(png.size)}` : 'Drawing…'}">
           <div class="flex flex-wrap gap-2 mt-3">
-            <button type="button" class="btn btn-primary" disabled={!png} onclick={() => png && downloadFiles([{ name: image, data: png }, { name: `${base}.css`, data: css }, { name: `${base}.json`, data: json }], `${base}.zip`)}>
+            <button type="button" class="btn btn-primary" disabled={!png} onclick={() => png && io?.downloadFiles([{ name: image, data: png }, { name: `${base}.css`, data: css }, { name: `${base}.json`, data: json }], `${base}.zip`)}>
               <span class="text-[18px] flex">{@html iDownload}</span>ZIP
             </button>
-            <button type="button" class="btn btn-secondary" disabled={!png} onclick={() => png && downloadBlob(png, image)}>PNG</button>
-            <button type="button" class="btn btn-ghost" onclick={() => downloadText(css, `${base}.css`, 'text/css')}>CSS</button>
-            <button type="button" class="btn btn-ghost" onclick={() => downloadText(json, `${base}.json`, 'application/json')}>JSON</button>
+            <button type="button" class="btn btn-secondary" disabled={!png} onclick={() => png && io?.downloadBlob(png, image)}>PNG</button>
+            <button type="button" class="btn btn-ghost" onclick={() => io?.downloadText(css, `${base}.css`, 'text/css')}>CSS</button>
+            <button type="button" class="btn btn-ghost" onclick={() => io?.downloadText(json, `${base}.json`, 'application/json')}>JSON</button>
           </div>
         </ResultCard>
         {#if drawn}

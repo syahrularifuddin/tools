@@ -1,18 +1,14 @@
 <script lang="ts">
+  import type { Component, ComponentProps } from 'svelte';
   import FileDrop from '../../components/FileDrop.svelte';
-  import ResultCard from '../../components/ResultCard.svelte';
   import NumberInput from '../../components/NumberInput.svelte';
   import Select from '../../components/Select.svelte';
   import Segmented from '../../components/Segmented.svelte';
   import Toggle from '../../components/Toggle.svelte';
   import { toolState } from '../../lib/tool-state.svelte';
-  import { fmtBytes, loadBitmap, makeCanvas } from '../../lib/files';
-  import { downloadBlob } from '../../lib/download';
-  import { fmt, parseNum } from '../../lib/num';
-  import { latestWorker } from '../../lib/worker';
-  import { iDownload, iPause, iPlay, iTrash, iX } from '../../lib/icons';
-  import { MAX_FRAMES, MAX_INPUT_PIXELS, fitRect, gifDelay, move, outputSize, repeatFor, validateDelay, validatePlays, type Fit, type Loop } from './logic';
-  import type { EncodeReq } from './encode';
+  import { parseNum } from '../../lib/num';
+  import { MAX_FRAMES, MAX_INPUT_PIXELS, validateDelay, validatePlays, type Item } from './logic';
+  import type FramesView from './Frames.svelte';
 
   let { slug, media = false }: { slug: string; media?: boolean } = $props();
   // svelte-ignore state_referenced_locally
@@ -21,17 +17,16 @@
     fit: media ? 'cover' : 'contain', bg: '#ffffff', colors: '256', shared: false,
   });
 
-  const run = latestWorker<EncodeReq, Uint8Array>(() => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }));
-
-  type Item = { id: number; file: File; bmp: ImageBitmap };
   let items = $state.raw<Item[]>([]);
   let nextId = 0;
   let skipped = $state('');
-  let out = $state<Blob | null>(null);
-  let busy = $state(false);
-  let failed = $state('');
+  // Preview, encoder and frame list load with the first images.
+  let Frames = $state.raw<Component<ComponentProps<typeof FramesView>> | null>(null);
 
   async function add(files: File[]) {
+    let loadBitmap: (b: Blob) => Promise<ImageBitmap>;
+    try { [{ loadBitmap }, { default: Frames }] = await Promise.all([import('../../lib/files'), import('./Frames.svelte')]); }
+    catch { skipped = 'Part of this tool failed to load. Reload the page and try again.'; return; }
     const bad: string[] = [];
     const added: Item[] = [];
     for (const file of files) {
@@ -45,72 +40,10 @@
     items = [...items, ...added];
     skipped = bad.length ? `Skipped: ${bad.join(', ')}.` : '';
   }
-  function remove(id: number) {
-    items.find((i) => i.id === id)?.bmp.close();
-    items = items.filter((i) => i.id !== id);
-  }
   function clear() { for (const i of items) i.bmp.close(); items = []; skipped = ''; }
 
-  const delay = $derived(parseNum(s.delay));
-  const plays = $derived(parseNum(s.plays));
-  const delayError = $derived(validateDelay(delay));
-  const playsError = $derived(s.loop === 'count' ? validatePlays(plays) : null);
-  const size = $derived(items.length ? outputSize(items[0].bmp.width, items[0].bmp.height, parseNum(s.width)) : null);
-
-  // Frames as they will be encoded; also used for the preview, so nothing needs an object URL.
-  const rendered = $derived.by(() => {
-    if (!size) return [];
-    const { w, h } = size;
-    const { ctx } = makeCanvas(w, h);
-    return items.map(({ bmp }) => {
-      ctx.fillStyle = s.bg;
-      ctx.fillRect(0, 0, w, h);
-      const r = fitRect(bmp.width, bmp.height, w, h, s.fit as Fit);
-      ctx.drawImage(bmp, r.x, r.y, r.w, r.h);
-      return ctx.getImageData(0, 0, w, h);
-    });
-  });
-
-  $effect(() => {
-    out = null; failed = '';
-    if (!size || !rendered.length || delayError || playsError) return;
-    const { w, h } = size;
-    busy = true;
-    run({ frames: rendered.map((f) => f.data), w, h, delay, repeat: repeatFor(s.loop as Loop, plays), colors: Number(s.colors), shared: s.shared })
-      .then((bytes) => { out = new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'image/gif' }); busy = false; })
-      .catch((e: Error) => { if (e.message !== 'superseded') { busy = false; failed = 'Encoding failed. Try fewer frames or a smaller width.'; } });
-  });
-
-  const n = $derived(items.length);
-
-  let playing = $state(true);
-  let shown = $state(0);
-  $effect(() => {
-    const count = rendered.length;
-    if (!playing || count < 2 || delayError) return;
-    const t = setInterval(() => (shown = (shown + 1) % count), gifDelay(delay));
-    return () => clearInterval(t);
-  });
-  const current = $derived(rendered[Math.min(shown, rendered.length - 1)]);
-
-  // Preview and thumbnails are painted onto canvases. (bind:this + $effect, not a use: action: actions add runtime to the shared core chunk on every page.)
-  let view = $state<HTMLCanvasElement | null>(null);
-  $effect(() => {
-    const d = current;
-    if (!view || !d) return;
-    view.width = d.width; view.height = d.height; view.getContext('2d')!.putImageData(d, 0, 0);
-  });
-  let thumbs = $state<Record<number, HTMLCanvasElement | null>>({});
-  $effect(() => {
-    for (const { id, bmp } of items) {
-      const node = thumbs[id];
-      if (!node) continue;
-      const k = Math.min(112 / bmp.width, 80 / bmp.height, 1);
-      node.width = Math.max(1, Math.round(bmp.width * k)); node.height = Math.max(1, Math.round(bmp.height * k));
-      node.getContext('2d')!.drawImage(bmp, 0, 0, node.width, node.height);
-    }
-  });
-  const seconds = $derived(n * gifDelay(delay) / 1000);
+  const delayError = $derived(validateDelay(parseNum(s.delay)));
+  const playsError = $derived(s.loop === 'count' ? validatePlays(parseNum(s.plays)) : null);
 </script>
 
 <div class="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
@@ -133,54 +66,13 @@
       </div>
       <Toggle label="One palette for all frames" bind:checked={s.shared} hint="Smaller file and no colour flicker between frames; per-frame palettes look better when frames differ a lot." />
     </div>
-
-    {#if n}
-      <div class="card overflow-hidden">
-        <div class="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-line">
-          <p class="text-sm font-semibold">Frames ({n})</p>
-          <button type="button" class="btn btn-ghost btn-sm" onclick={clear}><span class="text-[15px] flex">{@html iTrash}</span>Clear</button>
-        </div>
-        <ol class="max-h-[26rem] overflow-auto text-sm" aria-label="Frames in order">
-          {#each items as it, i (it.id)}
-            <li class="flex items-center gap-3 px-3 min-h-14 border-t border-line first:border-t-0">
-              <span class="w-6 text-fg-3 tabular text-right shrink-0">{i + 1}</span>
-              <canvas bind:this={thumbs[it.id]} class="h-10 w-14 object-contain rounded-xs bg-subtle shrink-0" aria-hidden="true"></canvas>
-              <span class="flex-1 min-w-0 truncate">{it.file.name}</span>
-              <button type="button" class="btn btn-ghost btn-sm !px-2 shrink-0" aria-label="Move {it.file.name} up" disabled={i === 0} onclick={() => (items = move(items, i, -1))}>↑</button>
-              <button type="button" class="btn btn-ghost btn-sm !px-2 shrink-0" aria-label="Move {it.file.name} down" disabled={i === n - 1} onclick={() => (items = move(items, i, 1))}>↓</button>
-              <button type="button" class="btn btn-ghost btn-sm !px-2 shrink-0" aria-label="Remove {it.file.name}" onclick={() => remove(it.id)}><span class="text-[15px] flex">{@html iX}</span></button>
-            </li>
-          {/each}
-        </ol>
-      </div>
-    {/if}
   </div>
 
-  <div class="grid gap-4 min-w-0 lg:sticky lg:top-20">
-    {#if !n}
+  {#if Frames && items.length}
+    <Frames bind:items {s} {delayError} {playsError} onclear={clear} />
+  {:else}
+    <div class="grid gap-4 min-w-0">
       <div class="card p-5 text-fg-2">{media ? 'Add photos or screenshots to turn them into a slideshow GIF that plays anywhere, even where video does not.' : 'Add two or more images to make an animated GIF.'} Frames are sized to the first image and encoded in this tab; nothing is uploaded.</div>
-    {:else if failed}
-      <div class="card p-5 text-fg-2" role="status">{failed}</div>
-    {:else}
-      <ResultCard tone="primary" label="animation.gif" value={out ? fmtBytes(out.size) : delayError || playsError ? 'Check the settings' : 'Encoding…'} copy={null}
-        sub="{n} {n === 1 ? 'frame' : 'frames'} · {size?.w} × {size?.h} px · {fmt(seconds, { max: 2 })} s per play">
-        <button type="button" class="btn btn-primary mt-3" disabled={!out || busy} onclick={() => out && downloadBlob(out, 'animation.gif')}>
-          <span class="text-[18px] flex">{@html iDownload}</span>Download GIF
-        </button>
-      </ResultCard>
-      <div class="card p-3 grid gap-2">
-        <div class="grid place-items-center bg-subtle rounded-md min-h-40" role="img" aria-label="Preview, frame {Math.min(shown, n - 1) + 1} of {n}">
-          {#if current}<canvas bind:this={view} class="max-w-full h-auto" aria-hidden="true"></canvas>{/if}
-        </div>
-        <div class="flex items-center justify-between gap-2">
-          <p class="text-xs text-fg-3">Preview before colour reduction · frame {Math.min(shown, n - 1) + 1} of {n}</p>
-          {#if n > 1}
-            <button type="button" class="btn btn-ghost btn-sm" onclick={() => (playing = !playing)}>
-              <span class="text-[15px] flex">{@html playing ? iPause : iPlay}</span>{playing ? 'Pause' : 'Play'}
-            </button>
-          {/if}
-        </div>
-      </div>
-    {/if}
-  </div>
+    </div>
+  {/if}
 </div>

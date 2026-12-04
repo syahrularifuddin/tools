@@ -4,8 +4,6 @@
   import Segmented from '../../components/Segmented.svelte';
   import Toggle from '../../components/Toggle.svelte';
   import { toolState } from '../../lib/tool-state.svelte';
-  import { baseName, canvasToBlob, fmtBytes, loadBitmap, makeCanvas } from '../../lib/files';
-  import { downloadBlob } from '../../lib/download';
   import { fmtPercent } from '../../lib/num';
   import { latestWorker } from '../../lib/worker';
   import { iDownload } from '../../lib/icons';
@@ -32,10 +30,16 @@
   let error = $state('');
   let busy = $state(false);
 
+  // File helpers load with the first image, keeping them off the first page load.
+  let F = $state.raw<typeof import('../../lib/files') | null>(null);
+
   async function open(files: File[]) {
     const f = files[0];
-    error = ''; out = null; src = null; file = f;
+    error = ''; out = null; src = null;
     try {
+      F ??= await import('../../lib/files');
+      const { loadBitmap, makeCanvas } = F;
+      file = f;
       const bmp = await loadBitmap(f);
       const bad = validateSize(bmp.width, bmp.height);
       if (bad) { bmp.close(); error = bad; return; }
@@ -63,19 +67,20 @@
   });
 
   $effect(() => {
-    if (!src) return;
+    const files = F;
+    if (!src || !files) return;
     const req = { ...src, opts };
     busy = true;
     run(req).then(async (r) => {
       const img = new ImageData(r.data as Uint8ClampedArray<ArrayBuffer>, r.width, r.height);
-      const { canvas, ctx } = makeCanvas(r.width, r.height);
+      const { canvas, ctx } = files.makeCanvas(r.width, r.height);
       ctx.putImageData(img, 0, 0);
-      out = { blob: await canvasToBlob(canvas), img, w: r.width, h: r.height, transparent: r.transparent };
+      out = { blob: await files.canvasToBlob(canvas), img, w: r.width, h: r.height, transparent: r.transparent };
       busy = false;
     }).catch((e: Error) => { if (e.message !== 'superseded') { busy = false; error = 'Processing failed. Try a smaller image.'; } });
   });
 
-  const outName = $derived(file ? `${baseName(file.name)}-${m === 'signature' ? 'signature' : 'transparent'}.png` : '');
+  const outName = $derived(file && F ? `${F.baseName(file.name)}-${m === 'signature' ? 'signature' : 'transparent'}.png` : '');
 
   // Previews are drawn on canvases from the pixels in memory (no object URLs needed).
   // (bind:this + $effect, not a use: action: actions add runtime to the shared core chunk on every page.)
@@ -148,9 +153,9 @@
     {:else if !file}
       <div class="card p-5 text-fg-2">{intro} Everything runs in this tab; the image is never uploaded.</div>
     {:else}
-      <ResultCard tone="primary" label={outName} value={out ? fmtBytes(out.blob.size) : 'Working…'} copy={null}
+      <ResultCard tone="primary" label={outName} value={out && F ? F.fmtBytes(out.blob.size) : 'Working…'} copy={null}
         sub={out && src ? `${fmtPercent(out.transparent / (out.w * out.h), 1)} transparent · ${out.w} × ${out.h} px` : ''}>
-        <button type="button" class="btn btn-primary mt-3" disabled={!out || busy} onclick={() => out && downloadBlob(out.blob, outName)}>
+        <button type="button" class="btn btn-primary mt-3" disabled={!out || busy} onclick={() => out && F?.downloadFiles([{ name: outName, data: out.blob }])}>
           <span class="text-[18px] flex">{@html iDownload}</span>Download PNG
         </button>
       </ResultCard>

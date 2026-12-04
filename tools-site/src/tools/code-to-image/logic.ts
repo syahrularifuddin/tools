@@ -2,11 +2,13 @@
 // comments, strings, numbers, keywords, function calls, types and punctuation. Good enough to
 // colour a snippet; not a parser (it does not know about regex literals or nested templates).
 
+// Labels, input checks and clean-up live in options.ts (needed at first paint); this file loads with the drawing.
+export { MAX_LINES, MAX_COLS, prepare, validate } from './options';
+
 export type TokType = 'plain' | 'keyword' | 'string' | 'number' | 'comment' | 'func' | 'type' | 'punct' | 'tag' | 'attr' | 'prop';
 export interface Tok { t: TokType; v: string }
 
 interface Lang {
-  label: string;
   keywords: string;
   line?: string[];
   block?: [string, string][];
@@ -21,20 +23,20 @@ const C_LIKE_BLOCK: [string, string][] = [['/*', '*/']];
 const JS_KW = 'break case catch class const continue debugger default delete do else export extends finally for from function if import in instanceof let new of return static super switch this throw try typeof var void while with yield async await null undefined true false';
 
 export const LANGS: Record<string, Lang> = {
-  typescript: { label: 'TypeScript', keywords: `${JS_KW} as interface type enum implements private public protected readonly declare namespace keyof infer satisfies abstract`, line: ['//'], block: C_LIKE_BLOCK, quotes: `'"`, multiQuotes: ['`'] },
-  javascript: { label: 'JavaScript', keywords: JS_KW, line: ['//'], block: C_LIKE_BLOCK, quotes: `'"`, multiQuotes: ['`'] },
-  python: { label: 'Python', keywords: 'False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield match case self print', line: ['#'], quotes: `'"`, multiQuotes: ['"""', "'''"] },
-  html: { label: 'HTML / XML', keywords: '' },
-  css: { label: 'CSS', keywords: '!important @media @import @supports @keyframes @font-face @layer @container from to and not only', block: C_LIKE_BLOCK, quotes: `'"`, ident: /^[@A-Za-z_-][\w-]*/, noTypes: true },
-  json: { label: 'JSON', keywords: 'true false null', quotes: '"', noTypes: true },
-  bash: { label: 'Shell (Bash)', keywords: 'if then else elif fi for while until do done case esac in function return exit export local readonly echo cd sudo set unset source', line: ['#'], quotes: `'"`, noTypes: true },
-  sql: { label: 'SQL', keywords: 'select from where and or not insert into values update set delete create table alter drop index view join left right inner outer full on as group by order having limit offset distinct union all case when then else end null is in like between exists primary key foreign references default unique asc desc count sum avg min max with returning varchar int integer text boolean date timestamp', line: ['--'], block: C_LIKE_BLOCK, quotes: `'"`, ci: true, noTypes: true },
-  go: { label: 'Go', keywords: 'break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var nil true false string int int64 float64 bool byte error rune', line: ['//'], block: C_LIKE_BLOCK, quotes: `'"`, multiQuotes: ['`'] },
-  rust: { label: 'Rust', keywords: 'as async await break const continue crate dyn else enum extern false fn for if impl in let loop match mod move mut pub ref return self Self static struct super trait true type unsafe use where while Some None Ok Err', line: ['//'], block: C_LIKE_BLOCK, quotes: '"' },
-  java: { label: 'Java / C#', keywords: 'abstract boolean break byte case catch char class const continue default do double else enum extends final finally float for if implements import instanceof int interface long native new null package private protected public return short static super switch synchronized this throw throws try void volatile while true false var using namespace string bool async await', line: ['//'], block: C_LIKE_BLOCK, quotes: `'"` },
-  c: { label: 'C / C++', keywords: 'auto break case char const continue default do double else enum extern float for goto if inline int long register return short signed sizeof static struct switch typedef union unsigned void volatile while class namespace public private protected template typename using new delete true false nullptr bool #include #define #ifdef #ifndef #endif #if #else #pragma', line: ['//'], block: C_LIKE_BLOCK, quotes: `'"`, ident: /^#?[A-Za-z_]\w*/ },
-  php: { label: 'PHP', keywords: 'abstract and array as break case catch class const continue declare default do echo else elseif empty extends final finally fn for foreach function global if implements include instanceof interface isset list match namespace new null or print private protected public require return static switch throw trait try use var while true false', line: ['//', '#'], block: C_LIKE_BLOCK, quotes: `'"`, ident: /^\$?[A-Za-z_]\w*/ },
-  plain: { label: 'Plain text', keywords: '' },
+  typescript: { keywords: `${JS_KW} as interface type enum implements private public protected readonly declare namespace keyof infer satisfies abstract`, line: ['//'], block: C_LIKE_BLOCK, quotes: `'"`, multiQuotes: ['`'] },
+  javascript: { keywords: JS_KW, line: ['//'], block: C_LIKE_BLOCK, quotes: `'"`, multiQuotes: ['`'] },
+  python: { keywords: 'False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield match case self print', line: ['#'], quotes: `'"`, multiQuotes: ['"""', "'''"] },
+  html: { keywords: '' },
+  css: { keywords: '!important @media @import @supports @keyframes @font-face @layer @container from to and not only', block: C_LIKE_BLOCK, quotes: `'"`, ident: /^[@A-Za-z_-][\w-]*/, noTypes: true },
+  json: { keywords: 'true false null', quotes: '"', noTypes: true },
+  bash: { keywords: 'if then else elif fi for while until do done case esac in function return exit export local readonly echo cd sudo set unset source', line: ['#'], quotes: `'"`, noTypes: true },
+  sql: { keywords: 'select from where and or not insert into values update set delete create table alter drop index view join left right inner outer full on as group by order having limit offset distinct union all case when then else end null is in like between exists primary key foreign references default unique asc desc count sum avg min max with returning varchar int integer text boolean date timestamp', line: ['--'], block: C_LIKE_BLOCK, quotes: `'"`, ci: true, noTypes: true },
+  go: { keywords: 'break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var nil true false string int int64 float64 bool byte error rune', line: ['//'], block: C_LIKE_BLOCK, quotes: `'"`, multiQuotes: ['`'] },
+  rust: { keywords: 'as async await break const continue crate dyn else enum extern false fn for if impl in let loop match mod move mut pub ref return self Self static struct super trait true type unsafe use where while Some None Ok Err', line: ['//'], block: C_LIKE_BLOCK, quotes: '"' },
+  java: { keywords: 'abstract boolean break byte case catch char class const continue default do double else enum extends final finally float for if implements import instanceof int interface long native new null package private protected public return short static super switch synchronized this throw throws try void volatile while true false var using namespace string bool async await', line: ['//'], block: C_LIKE_BLOCK, quotes: `'"` },
+  c: { keywords: 'auto break case char const continue default do double else enum extern float for goto if inline int long register return short signed sizeof static struct switch typedef union unsigned void volatile while class namespace public private protected template typename using new delete true false nullptr bool #include #define #ifdef #ifndef #endif #if #else #pragma', line: ['//'], block: C_LIKE_BLOCK, quotes: `'"`, ident: /^#?[A-Za-z_]\w*/ },
+  php: { keywords: 'abstract and array as break case catch class const continue declare default do echo else elseif empty extends final finally fn for foreach function global if implements include instanceof interface isset list match namespace new null or print private protected public require return static switch throw trait try use var while true false', line: ['//', '#'], block: C_LIKE_BLOCK, quotes: `'"`, ident: /^\$?[A-Za-z_]\w*/ },
+  plain: { keywords: '' },
 };
 
 const kwCache = new Map<string, Set<string>>();
@@ -170,41 +172,15 @@ export function toLines(tokens: Tok[]): Tok[][] {
   return lines;
 }
 
-/** Expand tabs to spaces, drop \r, trim trailing blank lines, and remove the common indent. */
-export function prepare(code: string, tabWidth: number): string {
-  const lines = code.replace(/\r\n?/g, '\n').split('\n').map((l) => {
-    let col = 0, s = '';
-    for (const ch of l) {
-      if (ch === '\t') { const n = tabWidth - (col % tabWidth); s += ' '.repeat(n); col += n; } else { s += ch; col++; }
-    }
-    return s.replace(/\s+$/, '');
-  });
-  while (lines.length > 1 && !lines[lines.length - 1]) lines.pop();
-  while (lines.length > 1 && !lines[0]) lines.shift();
-  const indent = Math.min(...lines.filter((l) => l.trim()).map((l) => /^ */.exec(l)![0].length));
-  return Number.isFinite(indent) && indent > 0 ? lines.map((l) => l.slice(indent)).join('\n') : lines.join('\n');
-}
-
-export const MAX_LINES = 400;
-export const MAX_COLS = 240;
-
-export function validate(code: string): string | null {
-  if (!code.trim()) return 'Paste some code to make an image.';
-  const lines = code.split('\n');
-  if (lines.length > MAX_LINES) return `That's ${lines.length} lines; an image fits ${MAX_LINES} at most. Pick the part that matters.`;
-  if (lines.some((l) => l.length > MAX_COLS)) return `A line is longer than ${MAX_COLS} characters. Wrap it, or it will be unreadable in an image.`;
-  return null;
-}
-
-export interface Theme { id: string; label: string; dark: boolean; bg: string; chrome: string; gutter: string; colors: Record<TokType, string> }
+export interface Theme { id: string; bg: string; chrome: string; gutter: string; colors: Record<TokType, string> }
 export const THEMES: Theme[] = [
-  { id: 'night', label: 'Night', dark: true, bg: '#0f172a', chrome: '#1e293b', gutter: '#475569',
+  { id: 'night', bg: '#0f172a', chrome: '#1e293b', gutter: '#475569',
     colors: { plain: '#e2e8f0', keyword: '#c084fc', string: '#86efac', number: '#fdba74', comment: '#64748b', func: '#7dd3fc', type: '#fcd34d', punct: '#94a3b8', tag: '#f472b6', attr: '#fcd34d', prop: '#7dd3fc' } },
-  { id: 'dusk', label: 'Dusk', dark: true, bg: '#1e1b2e', chrome: '#2a2640', gutter: '#5b5677',
+  { id: 'dusk', bg: '#1e1b2e', chrome: '#2a2640', gutter: '#5b5677',
     colors: { plain: '#ede9fe', keyword: '#f472b6', string: '#a7f3d0', number: '#fca5a5', comment: '#7c7395', func: '#93c5fd', type: '#fde68a', punct: '#a5a1c2', tag: '#f9a8d4', attr: '#fde68a', prop: '#93c5fd' } },
-  { id: 'day', label: 'Day', dark: false, bg: '#ffffff', chrome: '#f1f3f5', gutter: '#9aa1ab',
+  { id: 'day', bg: '#ffffff', chrome: '#f1f3f5', gutter: '#9aa1ab',
     colors: { plain: '#1f2329', keyword: '#7c3aed', string: '#15803d', number: '#c2410c', comment: '#6b7280', func: '#1d4ed8', type: '#b45309', punct: '#4b5563', tag: '#be185d', attr: '#b45309', prop: '#0369a1' } },
-  { id: 'paper', label: 'Paper', dark: false, bg: '#fbf7ef', chrome: '#f0e9db', gutter: '#a89b88',
+  { id: 'paper', bg: '#fbf7ef', chrome: '#f0e9db', gutter: '#a89b88',
     colors: { plain: '#3b3228', keyword: '#9a3412', string: '#4d7c0f', number: '#b45309', comment: '#8c7f6e', func: '#1e40af', type: '#7e22ce', punct: '#6b5e4f', tag: '#9a3412', attr: '#7e22ce', prop: '#1e40af' } },
 ];
 

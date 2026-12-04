@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import NumberInput from '../../components/NumberInput.svelte';
   import Select from '../../components/Select.svelte';
   import Segmented from '../../components/Segmented.svelte';
@@ -8,11 +9,8 @@
   import { toolState } from '../../lib/tool-state.svelte';
   import { parseNum } from '../../lib/num';
   import { randInt } from '../../lib/random';
-  import { fmtBytes, canvasToBlob, makeCanvas } from '../../lib/files';
-  import { downloadBlob } from '../../lib/download';
   import { iDownload, iRefresh } from '../../lib/icons';
-  import { gradientLine } from '../social-image-maker/logic';
-  import { SIZES, PATTERNS, resolveSize, patternTile, addGrain, fileName } from './logic';
+  import { SIZES, PATTERNS, resolveSize, fileName } from './sizes';
 
   // `start` picks the first-load design for the preset pages; every page has all three layers.
   let { slug, start = 'gradient' }: { slug: string; start?: 'gradient' | 'pattern' | 'noise' } = $props();
@@ -30,59 +28,23 @@
   const error = $derived('error' in dims ? dims.error : '');
   const ext = $derived(s.format === 'jpeg' ? 'jpg' : s.format);
   const name = $derived('w' in dims ? fileName(prefix, dims.w, dims.h, ext) : '');
-  const clamp = (v: string, lo: number, hi: number, d: number) => { const n = parseNum(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
 
   let canvas = $state<HTMLCanvasElement>();
   let out = $state<Blob | null>(null);
   let outError = $state('');
 
+  // The drawing (patterns, grain) and image helpers load after the page (the canvas is blank until then anyway).
+  let draw = $state.raw<typeof import('./draw') | null>(null);
+  onMount(() => { import('./draw').then((m) => (draw = m)).catch(() => (outError = 'Part of this tool failed to load. Reload the page and try again.')); });
+
   $effect(() => {
-    if (!canvas || error || !('w' in dims)) { out = null; return; }
-    const { w, h } = dims, c = canvas;
-    c.width = w; c.height = h;
-    const ctx = c.getContext('2d', { willReadFrequently: true })!;
-    const stops = s.three ? [s.c1, s.c2, s.c3] : [s.c1, s.c2];
-    if (s.fill === 'solid') ctx.fillStyle = s.c1;
-    else {
-      const angle = clamp(s.angle, -3600, 3600, 135);
-      const g = s.fill === 'radial' ? ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.hypot(w, h) / 2)
-        : s.fill === 'conic' ? ctx.createConicGradient(((angle - 90) * Math.PI) / 180, w / 2, h / 2)
-        : (({ x0, y0, x1, y1 }) => ctx.createLinearGradient(x0, y0, x1, y1))(gradientLine(w, h, angle));
-      // A conic gradient wraps around, so repeat the first colour at the end to avoid a seam.
-      const list = s.fill === 'conic' ? [...stops, stops[0]] : stops;
-      list.forEach((col, i) => g.addColorStop(i / (list.length - 1), col));
-      ctx.fillStyle = g;
-    }
-    ctx.fillRect(0, 0, w, h);
-
-    if (s.pattern !== 'none') {
-      const tile = patternTile(s.pattern, clamp(s.cell, 4, 1000, 48), clamp(s.weight, 2, 95, 20) / 100);
-      const { canvas: tc, ctx: tx } = makeCanvas(tile.size, tile.size);
-      tx.fillStyle = tx.strokeStyle = s.pfg;
-      for (const sh of tile.shapes) {
-        tx.beginPath();
-        if (sh.type === 'rect') tx.rect(sh.x, sh.y, sh.w, sh.h);
-        else if (sh.type === 'circle') tx.arc(sh.cx, sh.cy, sh.r, 0, Math.PI * 2);
-        else { tx.moveTo(sh.points[0], sh.points[1]); for (let i = 2; i < sh.points.length; i += 2) tx.lineTo(sh.points[i], sh.points[i + 1]); }
-        if (sh.type === 'line') { tx.lineWidth = sh.width; tx.lineJoin = 'round'; tx.stroke(); } else tx.fill();
-      }
-      ctx.globalAlpha = clamp(s.palpha, 0, 100, 25) / 100;
-      ctx.fillStyle = ctx.createPattern(tc, 'repeat')!;
-      ctx.fillRect(0, 0, w, h);
-      ctx.globalAlpha = 1;
-    }
-
-    const strength = clamp(s.grain, 0, 100, 0);
-    if (strength > 0) {
-      // ponytail: grain runs on the main thread (~50 ms at 4K); move to a worker if bigger sizes are allowed.
-      const img = ctx.getImageData(0, 0, w, h);
-      addGrain(img.data, w, h, { strength, mono: s.mono, grain: clamp(s.grainSize, 1, 8, 1), seed: Math.trunc(clamp(s.seed, 0, 2 ** 31, 1)) });
-      ctx.putImageData(img, 0, 0);
-    }
-
+    const d = draw;
+    if (!canvas || error || !('w' in dims) || !d) { out = null; return; }
+    const c = canvas;
+    d.drawBackground(c, dims, s);
     out = null; outError = '';
     const type = `image/${s.format}`;
-    const t = setTimeout(() => canvasToBlob(c, type, 0.92).then((b) => (out = b)).catch((e: Error) => (outError = e.message)), 300);
+    const t = setTimeout(() => d.canvasToBlob(c, type, 0.92).then((b) => (out = b)).catch((e: Error) => (outError = e.message)), 300);
     return () => clearTimeout(t);
   });
 </script>
@@ -156,9 +118,9 @@
       <canvas bind:this={canvas} class="block mx-auto max-w-full max-h-[70vh] w-auto h-auto rounded-md" role="img" aria-label="Preview of the background"></canvas>
     </div>
     {#if !error && 'w' in dims}
-      <ResultCard tone="primary" label={name} value={out ? fmtBytes(out.size) : outError || 'Rendering…'} sub="{dims.w} × {dims.h} px" copy={null}>
+      <ResultCard tone="primary" label={name} value={out && draw ? draw.fmtBytes(out.size) : outError || 'Rendering…'} sub="{dims.w} × {dims.h} px" copy={null}>
         <div class="flex flex-wrap items-center gap-3 mt-3">
-          <button type="button" class="btn btn-primary" disabled={!out} onclick={() => out && downloadBlob(out, name)}>
+          <button type="button" class="btn btn-primary" disabled={!out} onclick={() => out && draw?.downloadFiles([{ name, data: out }])}>
             <span class="text-[18px] flex">{@html iDownload}</span>Download
           </button>
           <Segmented label="Format" hideLabel bind:value={s.format} options={[{ value: 'png', label: 'PNG' }, { value: 'jpeg', label: 'JPEG' }, { value: 'webp', label: 'WebP' }]} />

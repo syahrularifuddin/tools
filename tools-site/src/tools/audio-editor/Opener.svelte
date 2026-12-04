@@ -1,12 +1,14 @@
 <script lang="ts">
   // File picker for the single-file audio tools: decodes in memory, shows progress and a readable error.
   import FileDrop from '../../components/FileDrop.svelte';
+  import { onMount } from 'svelte';
   import { fmtBytes } from '../../lib/files';
   import { decodeFile } from './decode';
-  import type { Audio } from './logic';
+  import { ACCEPT, HINT, type Audio } from './audio';
 
-  let { onopen, label = 'Audio file', hint = 'WAV, MP3, OGG, FLAC, M4A or anything your browser plays. Up to 30 minutes.' }: {
-    onopen: (audio: Audio, file: File) => void; label?: string; hint?: string;
+  // `initial`: files chosen in the page's first-load picker (Lazy.svelte), opened on mount.
+  let { onopen, initial = [], label = 'Audio file', hint = HINT }: {
+    onopen: (audio: Audio, file: File) => void; initial?: File[]; label?: string; hint?: string;
   } = $props();
 
   let file = $state<File | null>(null);
@@ -30,10 +32,11 @@
       if (me === job) busy = false;
     }
   }
+  onMount(() => { if (initial.length) void open(initial); });
 </script>
 
 <div class="grid gap-2 min-w-0">
-  <FileDrop {label} accept="audio/*,.wav,.mp3,.ogg,.oga,.opus,.flac,.m4a,.aac,.webm" onfiles={open} {hint} compact={!!file} />
+  <FileDrop {label} accept={ACCEPT} onfiles={open} {hint} compact={!!file} />
   <p class="text-[13px] min-h-5 truncate {error ? 'text-danger' : 'text-fg-2'}" aria-live="polite">
     {#if busy}Decoding…{:else if error}{error}{:else if file}{file.name} · {fmtBytes(file.size)}{/if}
   </p>

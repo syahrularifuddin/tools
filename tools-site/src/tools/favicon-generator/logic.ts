@@ -1,9 +1,11 @@
 // Favicon, ICO and app icon sizes, the ICO container writer, and the text snippets that go with them.
 
 export type Kind = '' | 'text' | 'ico' | 'app';
+/** A source image, decoded. */
+export type Src = { name: string; img: CanvasImageSource; w: number; h: number };
 
-/** Sizes that can go into an .ico file (Windows uses up to 256). */
-export const ICO_SIZES = [16, 24, 32, 48, 64, 128, 256];
+import { ICO_SIZES } from './sizes';
+export { ICO_SIZES };
 /** The classic favicon.ico: what browsers, Windows and bookmarks pick from. */
 export const FAVICON_ICO = [16, 32, 48];
 

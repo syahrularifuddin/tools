@@ -1,28 +1,14 @@
 // Audio core shared by the B18 audio tools: an in-memory PCM model, a WAV reader/writer,
 // level statistics and the editing operations (trim, gain, fades, normalize, silence removal,
 // channel mapping, resampling). Pure functions only: no DOM, no Web Audio.
+// The PCM model and time format live in audio.ts so first-paint code (Output) skips the DSP below.
+import { fmtTime, frames, type Audio, type Bits } from './audio';
+export { BITS, MAX_SECONDS, duration, fmtTime, frames, type Audio, type Bits } from './audio';
 
-/** Decoded audio: one Float32Array per channel, all the same length, samples in −1…1. */
-export interface Audio { rate: number; channels: Float32Array[] }
-
-/** Longest input the tools accept (keeps memory in the hundreds of MB at worst). */
-export const MAX_SECONDS = 30 * 60;
-
-export const frames = (a: Audio) => a.channels[0]?.length ?? 0;
-export const duration = (a: Audio) => (a.rate > 0 ? frames(a) / a.rate : 0);
 
 const mapCh = (a: Audio, f: (c: Float32Array) => Float32Array): Audio => ({ rate: a.rate, channels: a.channels.map(f) });
 
 // ---------------------------------------------------------------- formatting
-
-/** 62.345 → "1:02.35"; 3723.4 → "1:02:03.40". */
-export function fmtTime(sec: number): string {
-  if (!Number.isFinite(sec) || sec < 0) sec = 0;
-  const cs = Math.round(sec * 100);
-  const h = Math.floor(cs / 360000), m = Math.floor((cs % 360000) / 6000), s = (cs % 6000) / 100;
-  const ss = s.toFixed(2).padStart(5, '0');
-  return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
-}
 
 /** "1:02.5", "62.5", "1:00:00" → seconds; NaN for junk. */
 export function parseTime(str: string): number {
@@ -41,11 +27,6 @@ export function fmtDb(lin: number, unit = 'dBFS'): string {
 }
 
 // ---------------------------------------------------------------- WAV
-
-export type Bits = '16' | '24' | '32f';
-export const BITS: { value: Bits; label: string }[] = [
-  { value: '16', label: '16-bit' }, { value: '24', label: '24-bit' }, { value: '32f', label: '32-bit float' },
-];
 
 /** RIFF/WAVE writer: PCM 16/24-bit or IEEE float 32-bit, interleaved. Samples are clipped to −1…1 for PCM. */
 export function encodeWav(a: Audio, bits: Bits = '16'): Uint8Array<ArrayBuffer> {
