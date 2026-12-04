@@ -47,7 +47,7 @@ sudo systemctl reload caddy
 
 **nginx (alternative):** copy `deploy/nginx.conf` to `/etc/nginx/sites-available/tools.halosyahrul.com`, link it into `sites-enabled`, get a certificate with `sudo certbot certonly --webroot -w /var/www/tools.halosyahrul.com/dist -d tools.halosyahrul.com` (or `--nginx`), then `sudo nginx -t && sudo systemctl reload nginx`. `brotli_static` needs the ngx_brotli module; delete that line if you don't have it (gzip still works).
 
-Both configs: HTTPS + HSTS, precompressed brotli/gzip, `immutable` caching for `/_astro/*` and `no-cache` for everything else, `frame-ancestors 'none'` CSP header, `Referrer-Policy: no-referrer`, `nosniff`, `COOP: same-origin`, a Permissions-Policy that denies everything except camera, screen wake lock and clipboard writes (same origin), 405 for methods other than GET/HEAD, and no access log.
+Both configs: HTTPS + HSTS, precompressed brotli/gzip, `immutable` caching for `/_astro/*` and `no-cache` for everything else, a `frame-ancestors 'none'` CSP header on pages and a full CSP header on scripts (Web Workers and the service worker take their policy from it), `Referrer-Policy: no-referrer`, `nosniff`, `COOP: same-origin`, a Permissions-Policy that denies everything except camera, screen wake lock and clipboard writes (same origin), 405 (with `Allow`) for methods other than GET/HEAD, the same headers on 404 and 405 responses, and no access log.
 
 ### 3. First deploy
 
@@ -68,6 +68,7 @@ Pull or edit, run `pnpm verify`, then run the same `deploy.sh` command. Open pag
 ```sh
 curl -sI https://tools.halosyahrul.com/ | sed -n '1p;/^strict-transport/Ip;/^content-security/Ip;/^referrer/Ip;/^x-content-type/Ip;/^cross-origin/Ip;/^permissions/Ip;/^cache-control/Ip'
 curl -sI https://tools.halosyahrul.com/_astro/$(ls dist/_astro | grep '\.js$' | head -1) | grep -i cache-control   # immutable
+curl -sI https://tools.halosyahrul.com/sw.js | grep -i content-security-policy                                     # full policy, connect-src 'self'
 curl -sI -H 'Accept-Encoding: br' https://tools.halosyahrul.com/ | grep -i content-encoding                      # br
 curl -s -o /dev/null -w '%{http_code}\n' -X POST https://tools.halosyahrul.com/                                  # 405
 ```

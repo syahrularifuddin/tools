@@ -1,6 +1,6 @@
 # Progress
 
-90 of 90 tools built (Phase 2). Review status below. A tool is done when it meets docs/TOOL_CONTRACT.md §10 and `pnpm verify` passes with it.
+90 of 90 tools built and reviewed (Phases 2–3). Review status below. A tool is done when it meets docs/TOOL_CONTRACT.md §10 and `pnpm verify` passes with it.
 
 Status: `[x]` done · `[ ]` not started · `[~]` in progress / has an open issue (see note).
 
@@ -129,5 +129,11 @@ Status: `[x]` done · `[ ]` not started · `[~]` in progress / has an open issue
 - [x] Phase 0: recon (docs/DESIGN.md, DECISIONS.md)
 - [x] Phase 1: foundation, harness, exemplars, TOOL_CONTRACT.md
 - [x] Phase 2: fan-out (7 builder subagents; all tools pass unit, lint, smoke, axe and privacy tests)
-- [ ] Phase 3: independent review
-- [ ] Phase 4: local run and hand-over
+- [x] Phase 3: independent review by 4 fresh subagents (correctness, privacy/security, performance, design/accessibility), fixes, then re-reviews of every area that failed until they passed:
+  - Correctness: 8 defects fixed (offsets after a space, part-year compounding, money rounding at extreme sizes, trig on huge angles, exact decimal modulo, new-as-%-of-old, zero proportions, date-only note); re-reviews found 7 more edge cases (zero/overflowing proportions, tiny/huge decimal modulo, angles just off 90°), all fixed with tests.
+  - Privacy: no critical/high findings; hardened lint and static scan, script/worker CSP header in deploy configs, settings import allow-list, copy link no longer rewrites the address bar, inline scripts after the CSP meta, headers on error and 405 responses.
+  - Performance: shell/core chunking, per-icon modules, lean preload helper, cached formatters, no layout shift on load; budgets pass with documented exceptions; Lighthouse 100/100/100 on the five pages measured.
+  - Design/accessibility: mobile drawer, rail link names, palette roles, tab panels, IDR chart axis, 44 px touch targets, wrapping, spelling; axe clean on all 108 pages in both themes.
+- [x] Phase 4: local run and hand-over
+
+Known small gaps (not blocking): world-clock prerenders the build machine's default zone list until hydration; colour inputs on QR/barcode pages log a browser warning on load; deploy configs could not be validated with Caddy/nginx locally.
