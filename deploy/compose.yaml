@@ -1,0 +1,31 @@
+# Production stack on the VPS, next to halosyahrul.com. CI copies this file to the
+# deploy dir, then runs `docker compose pull` (with a short-lived GHCR login) and
+# `docker compose up -d` (see syahrularifuddin/workflows deploy-vps.yml).
+#
+# No public ports here: halosyahrul.com's Caddy owns 80/443 and reaches `tools-web`
+# over the shared `edge` Docker network (https://tools.halosyahrul.com).
+#
+# The service is named tools-web on purpose: compose registers each service name as a
+# DNS name on every network it joins, so a plain `web` would answer for another
+# stack's `web` on the shared `edge` network and hijack that site.
+services:
+  tools-web:
+    image: ghcr.io/syahrularifuddin/tools:latest
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    networks: [edge]
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  # Shared with halosyahrul.com's Caddy (and the other app stacks) on this VPS.
+  edge:
+    external: true

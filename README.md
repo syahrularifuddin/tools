@@ -25,51 +25,27 @@ Runs, in order: type check (`astro check`), lint (including the privacy rule) an
 
 Search indexing is off (`noindex` + `robots.txt` Disallow). Flip `searchIndexing` in `site.config.mjs` to turn it on.
 
-## Deploy to your VPS
+## Deployment
 
-The site is a folder of static files. Nothing runs on the server except the web server.
+Same flow as halosyahrul.com and the other apps on the VPS. A push to `main` runs `.github/workflows/deploy.yml`:
 
-### 1. DNS
+1. **Checks** (`integration.yml`, also run on pull requests): type check, lint, static scan, unit tests, build, size budgets, dependency check, then the Playwright suites in 4 shards.
+2. **Image**: the `Dockerfile` builds the site with pnpm and copies `dist/` into an `nginx:alpine` image with `deploy/nginx.conf`, pushed to `ghcr.io/syahrularifuddin/tools`.
+3. **Roll out** (shared `syahrularifuddin/workflows` `deploy-vps.yml`): copies `deploy/compose.yaml` to `/opt/tools` on the VPS, pulls the image and runs `docker compose up -d`.
 
-Create an `A` record (and `AAAA` if your VPS has IPv6) for `tools.halosyahrul.com` pointing at the VPS. Wait until `dig +short tools.halosyahrul.com` returns the VPS address.
+The container (`tools-web`) has no public ports. It joins the shared `edge` Docker network, and halosyahrul.com's Caddy terminates HTTPS for `tools.halosyahrul.com` and proxies to it (`tools.{$DOMAIN}` block in that repo's `deploy/Caddyfile`). Security headers, the CSP header for scripts and workers, caching, GET/HEAD-only and the 404 page are set by `deploy/nginx.conf` inside the container, with no access log. The DNS record for `tools.halosyahrul.com` points at the VPS.
 
-### 2. Server config
+Repository secrets (Settings → Secrets and variables → Actions): `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, optionally `VPS_PORT` and `VPS_TARGET_PATH`, the same as the other app repos. To redeploy without a code change: Actions → Deploy → Run workflow.
 
-**Caddy (recommended, automatic HTTPS):**
+Open pages pick up a new version on their next navigation (the service worker cache is versioned by content hash).
 
-```sh
-sudo mkdir -p /var/www/tools.halosyahrul.com/dist
-sudo chown -R $USER /var/www/tools.halosyahrul.com
-sudo cp deploy/Caddyfile /etc/caddy/Caddyfile      # or `import` it from your existing Caddyfile
-sudo caddy validate --config /etc/caddy/Caddyfile
-sudo systemctl reload caddy
-```
-
-**nginx (alternative):** copy `deploy/nginx.conf` to `/etc/nginx/sites-available/tools.halosyahrul.com`, link it into `sites-enabled`, get a certificate with `sudo certbot certonly --webroot -w /var/www/tools.halosyahrul.com/dist -d tools.halosyahrul.com` (or `--nginx`), then `sudo nginx -t && sudo systemctl reload nginx`. `brotli_static` needs the ngx_brotli module; delete that line if you don't have it (gzip still works).
-
-Both configs: HTTPS + HSTS, precompressed brotli/gzip, `immutable` caching for `/_astro/*` and `no-cache` for everything else, a `frame-ancestors 'none'` CSP header on pages and a full CSP header on scripts (Web Workers and the service worker take their policy from it), `Referrer-Policy: no-referrer`, `nosniff`, `COOP: same-origin`, a Permissions-Policy that denies everything except camera, microphone, screen capture, fullscreen, screen wake lock and clipboard writes (same origin), 405 (with `Allow`) for methods other than GET/HEAD, the same headers on 404 and 405 responses, and no access log.
-
-### 3. First deploy
-
-From this folder on your machine:
-
-```sh
-DEPLOY_HOST=you@your-vps DEPLOY_PATH=/var/www/tools.halosyahrul.com ./deploy/deploy.sh
-```
-
-It installs exact dependencies from the lockfile, builds, and rsyncs `dist/` (hashed assets first, then pages, deleting files that no longer exist). Set `DEPLOY_SSH_PORT` if SSH is not on 22.
-
-### 4. Updating
-
-Pull or edit, run `pnpm verify`, then run the same `deploy.sh` command. Open pages pick up the new version on their next navigation (the service worker cache is versioned by content hash).
-
-### 5. Verify the headers
+### Verify the headers
 
 ```sh
 curl -sI https://tools.halosyahrul.com/ | sed -n '1p;/^strict-transport/Ip;/^content-security/Ip;/^referrer/Ip;/^x-content-type/Ip;/^cross-origin/Ip;/^permissions/Ip;/^cache-control/Ip'
 curl -sI https://tools.halosyahrul.com/_astro/$(ls dist/_astro | grep '\.js$' | head -1) | grep -i cache-control   # immutable
 curl -sI https://tools.halosyahrul.com/sw.js | grep -i content-security-policy                                     # full policy, connect-src 'self'
-curl -sI -H 'Accept-Encoding: br' https://tools.halosyahrul.com/ | grep -i content-encoding                      # br
+curl -sI -H 'Accept-Encoding: gzip' https://tools.halosyahrul.com/ | grep -i content-encoding                    # gzip
 curl -s -o /dev/null -w '%{http_code}\n' -X POST https://tools.halosyahrul.com/                                  # 405
 ```
 

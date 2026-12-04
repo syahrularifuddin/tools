@@ -1,0 +1,40 @@
+# Push to main: run CI, build the Docker image, push it to GHCR, then SSH to the
+# VPS and restart the stack. Shared flow: syahrularifuddin/workflows deploy-vps.yml.
+#
+# Secrets: VPS_HOST, VPS_USER, VPS_SSH_KEY (optional VPS_PORT, VPS_TARGET_PATH).
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Serializes rollouts: back-to-back merges queue instead of racing on the VPS.
+concurrency:
+  group: deploy-production
+
+jobs:
+  checks:
+    uses: ./.github/workflows/integration.yml
+
+  deploy:
+    needs: checks
+    # Only this job pushes to GHCR. Pinned to a commit because it receives the VPS
+    # SSH key; bump the SHA deliberately when the shared workflow changes.
+    permissions:
+      contents: read
+      packages: write
+    uses: syahrularifuddin/workflows/.github/workflows/deploy-vps.yml@bd76d48d9b52ececdd05e8774ae973e98f53aeb2 # main
+    with:
+      deploy_dir: /opt/tools
+      images: >-
+        [{"name":"","context":"."}]
+    secrets:
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_USER: ${{ secrets.VPS_USER }}
+      VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+      VPS_PORT: ${{ secrets.VPS_PORT }}
+      VPS_TARGET_PATH: ${{ secrets.VPS_TARGET_PATH }}

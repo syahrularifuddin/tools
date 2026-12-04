@@ -1,5 +1,5 @@
 // After `astro build`: write the precaching service worker, then precompress (brotli + gzip)
-// so Caddy/nginx can serve .br/.gz files directly.
+// so nginx can serve the .gz files directly (gzip_static).
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';

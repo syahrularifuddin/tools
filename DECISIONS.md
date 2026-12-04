@@ -37,14 +37,21 @@ Choices made while building Tools, and why. Add to the relevant section; keep en
 ### Hardening after the Phase 3 privacy audit
 
 - **WebRTC is not blocked by CSP, by choice.** The `webrtc 'block'` directive exists in the CSP spec, but Chrome doesn't implement it and logs "Unrecognized Content-Security-Policy directive" on every page. That console error fails the Playwright error watcher and costs Lighthouse Best Practices 4 points. WebRTC is kept out by the lint rule (`RTCPeerConnection`, `webkitRTCPeerConnection`, `RTCDataChannel` and computed access to globals are banned) and by `check-static`, which scans the shipped JS, dependencies included. `postbuild.mjs` still fails the build if a page has no CSP meta. Add the directive to the meta and headers once Chrome supports it.
-- **Workers and the service worker get a header CSP.** A worker takes its policy from its own response, not the page's meta tag, so `deploy/Caddyfile` and `deploy/nginx.conf` send a full policy (`default-src 'self'; connect-src 'self'; …`) on `/_astro/*.js` and `/sw.js`.
+- **Workers and the service worker get a header CSP.** A worker takes its policy from its own response, not the page's meta tag, so `deploy/nginx.conf` sends a full policy (`default-src 'self'; connect-src 'self'; …`) on `/_astro/*.js` and `/sw.js`.
 - **Inline scripts come after the CSP meta.** Astro puts the CSP `<meta>` at the end of `<head>`, so the theme script and the speculation rules are the first elements of `<body>`. They are still parser-blocking and run before anything paints. Locally (`astro preview`) there is no header; the static scan and the worker code review cover that gap.
 - **Navigation cannot be limited by CSP** (no `navigate-to` in browsers). The lint rule bans every way to set a URL from code except `lib/nav.ts` (same-origin only), and the Playwright privacy test records every main-frame navigation and fails on one that leaves the origin.
 - **Lint and static scan cover aliases.** Computed access (`window['fet'+'ch']`), `top`/`parent`/`opener`/`frames`, `atob`, `.location`, `.open(`, assigning `src`/`href`/`srcset`/`ping`/`action`, `setAttribute` of URL attributes and `new Image` are banned in `src/`; `check-static` also scans `.astro` inline scripts, protocol-relative URLs and the inline scripts and remote attributes of every built HTML file.
 - **Settings import is an allow-list.** Only `settings`, `fav`, `recent`, `remember`, `holidays`, `sidebar` and `in:<slug>` keys are accepted, slugs are validated, and lists are type-checked.
 - **"Copy link with values" copies, it does not rewrite the address bar.** Values reach the URL only on the clipboard, so they don't end up in history or in the tab title bar by accident.
 - **Permissions-Policy** denies everything except `camera=(self)` (QR scanner, webcam recorder and photo), `screen-wake-lock=(self)` (timers keep the screen on), `clipboard-write=(self)` (copy buttons), and since v2 `microphone=(self)` (voice and webcam recorders), `display-capture=(self)` (screen recorder) and `fullscreen=(self)` (PDF presentation). The prompt asked for camera only; the others are needed by features the prompt asked for. Each is requested only after a click, and recordings never leave the tab.
-- **Error pages carry the same headers.** In Caddy the header set is a snippet imported both in the site and in `handle_errors`.
+- **Error pages carry the same headers.** In nginx the 404 page is served through `location /` and the 405 through a named location, both repeating the header set.
+
+## Deployment
+
+- **Same pipeline as the other apps on the VPS** (halosyahrul.com, vim-game): Docker image on GHCR, the shared `deploy-vps.yml`, a compose stack on the `edge` network behind halosyahrul.com's Caddy. Replaces the earlier hand-run rsync script and standalone Caddy/nginx TLS configs.
+- **Headers live in the container's nginx**, not in the shared Caddyfile, so this repo owns its own CSP, Permissions-Policy and caching and the routing block elsewhere stays a plain `reverse_proxy`.
+- **gzip only from the container.** Stock `nginx:alpine` has no brotli module, so the `.br` files from the build are unused; `gzip_static` serves the `.gz` ones.
+- **Own CI workflow** instead of the shared `js.yml`, which installs with npm or Bun only; this repo uses pnpm.
 
 ## Speed
 
