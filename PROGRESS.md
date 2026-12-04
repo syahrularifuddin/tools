@@ -162,5 +162,6 @@ Foundation done: 10 new categories, scalable home (compact lists, lazy search in
   - Performance: shell/core chunking, per-icon modules, lean preload helper, cached formatters, no layout shift on load; budgets pass with documented exceptions; Lighthouse 100/100/100 on the five pages measured.
   - Design/accessibility: mobile drawer, rail link names, palette roles, tab panels, IDR chart axis, 44 px touch targets, wrapping, spelling; axe clean on all 108 pages in both themes.
 - [x] Phase 4: local run and hand-over
+- [x] v2 final review (2026-12-04): 4 fresh reviewers (correctness, privacy, performance, design) on the 453 v2 tools; about 75 findings fixed in acda97e (orphaned PDF pages, big-number rounding, secrets in share links, quadratic regexes, worker reuse, streaming ZIP, offline precache, mobile controls, keyboard focus). `pnpm verify` passes.
 
 Known small gaps (not blocking): world-clock prerenders the build machine's default zone list until hydration; colour inputs on QR/barcode pages log a browser warning on load; deploy configs could not be validated with Caddy/nginx locally.
