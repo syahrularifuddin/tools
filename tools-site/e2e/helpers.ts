@@ -20,7 +20,8 @@ export async function runE2e(page: Page, t: TestTool): Promise<void> {
   if (!t.e2e) return;
   const root = page.locator('.tool-root');
   for (const [label, value] of Object.entries(t.e2e.fill ?? {})) {
-    const field = root.getByLabel(label, { exact: true }).first();
+    // Form controls only: a tab panel can share its tab's name ("Link").
+    const field = root.getByLabel(label, { exact: true }).and(root.locator('input, textarea, select')).first();
     const tag = await field.evaluate((el) => el.tagName);
     if (tag === 'SELECT') await field.selectOption(value);
     else await field.fill(value);

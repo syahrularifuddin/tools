@@ -21,12 +21,19 @@ window.addEventListener('ht:settings', applyTheme);
 const sidebar = $('#sidebar');
 const backdrop = $('#drawer-backdrop');
 const opener = $('#drawer-open');
+const wide = matchMedia('(min-width: 64rem)');
+// Below lg the closed drawer is off-screen: inert keeps its links out of the Tab order.
+const syncInert = () => { if (sidebar) sidebar.inert = !wide.matches && !sidebar.hasAttribute('data-open'); };
+syncInert();
+wide.addEventListener('change', () => { if (wide.matches && sidebar?.hasAttribute('data-open')) drawer(false); syncInert(); });
 function drawer(open: boolean) {
   if (!sidebar || !backdrop) return;
   sidebar.toggleAttribute('data-open', open);
+  syncInert();
   backdrop.hidden = !open;
   opener?.setAttribute('aria-expanded', String(open));
-  $('#main')?.parentElement?.toggleAttribute('inert', open);
+  // While open, everything else is inert, so focus stays in the drawer.
+  for (const el of [$('#main')?.parentElement, $('body > a')]) el?.toggleAttribute('inert', open);
   if (open) sidebar.querySelector<HTMLElement>('a')?.focus();
   else opener?.focus();
 }
@@ -46,10 +53,10 @@ $('#sidebar-collapse')?.addEventListener('click', (e) => {
 });
 
 /* Command palette: Svelte island, loaded on first use */
-let palette: Promise<{ open: (q?: string) => void }> | null = null;
+let palette: Promise<{ show: (q?: string) => void }> | null = null;
 function openPalette(q = '') {
   palette ??= import('./palette-loader').then((m) => m.load());
-  palette.then((p) => p.open(q));
+  palette.then((p) => p.show(q));
 }
 document.querySelectorAll('[data-palette-open]').forEach((b) => b.addEventListener('click', () => openPalette()));
 document.addEventListener('keydown', (e) => {
@@ -83,14 +90,14 @@ if (slug) {
   const paintStar = () => {
     const on = getList('fav').includes(slug);
     star?.setAttribute('aria-pressed', String(on));
-    if (star) star.title = on ? 'Remove from favorites' : 'Add to favorites';
+    if (star) star.title = on ? 'Remove from favourites' : 'Add to favourites';
   };
   star?.addEventListener('click', () => {
     const favs = getList('fav');
     const on = favs.includes(slug);
     setList('fav', on ? favs.filter((s) => s !== slug) : [slug, ...favs]);
     paintStar();
-    window.dispatchEvent(new CustomEvent('ht:toast', { detail: on ? 'Removed from favorites' : 'Added to favorites' }));
+    window.dispatchEvent(new CustomEvent('ht:toast', { detail: on ? 'Removed from favourites' : 'Added to favourites' }));
   });
   paintStar();
 

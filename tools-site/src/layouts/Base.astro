@@ -26,11 +26,12 @@ const data = Object.fromEntries(Object.entries(bodyData).map(([k, v]) => [`data-
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/icons/icon-192.png" />
   <link rel="manifest" href="/manifest.webmanifest" />
-  <!-- Before first paint: theme and sidebar state, so nothing flashes. Hashed into the CSP by astro.config.mjs. -->
-  <script is:inline set:html={themeJs}></script>
-  <script is:inline type="speculationrules" set:html={speculation.trim()}></script>
 </head>
 <body {...data}>
+  {/* First in <body>, after the CSP meta Astro puts at the end of <head>, so the policy covers them.
+      Still before anything paints: theme and sidebar state, so nothing flashes. Both hashed in astro.config.mjs. */}
+  <script is:inline set:html={themeJs}></script>
+  <script is:inline type="speculationrules" set:html={speculation.trim()}></script>
   <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] btn btn-primary">Skip to content</a>
   <div class="lg:flex">
     <Sidebar />

@@ -5,7 +5,7 @@
   import { go } from '../lib/nav';
   import { tick } from 'svelte';
 
-  let { api }: { api: { open: (q?: string) => void } } = $props();
+  let { api }: { api: { show: (q?: string) => void } } = $props();
 
   let dialog: HTMLDialogElement;
   let input: HTMLInputElement;
@@ -21,7 +21,7 @@
   });
   $effect(() => { void q; active = 0; });
 
-  api.open = async (initial = '') => {
+  api.show = async (initial = '') => {
     q = initial;
     recent = getList('recent').slice(0, 5);
     dialog.showModal();
@@ -57,8 +57,8 @@
     <ul id="pal-list" role="listbox" aria-label="Tools" class="overflow-y-auto p-2">
       {#if !q.trim() && recent.length}<li role="presentation" class="eyebrow px-3 pt-2 pb-1">Recent, then all tools</li>{/if}
       {#each results as r, i (r.slug)}
-        <li id="pal-{i}" role="option" aria-selected={i === active}>
-          <a href="/{r.slug}/" class="flex flex-col gap-0.5 px-3 py-2.5 rounded-md {i === active ? 'bg-primary-soft' : 'hover:bg-subtle'}"
+        <li role="none">
+          <a id="pal-{i}" role="option" aria-selected={i === active} href="/{r.slug}/" class="flex flex-col gap-0.5 px-3 py-2.5 rounded-md {i === active ? 'bg-primary-soft' : 'hover:bg-subtle'}"
             onmousemove={() => (active = i)} tabindex="-1">
             <span class="flex items-baseline gap-2"><span class="font-medium {i === active ? 'text-primary' : ''}">{r.name}</span><span class="text-xs text-fg-3">{r.category}</span></span>
             <span class="text-[13px] text-fg-2 line-clamp-1">{r.description}</span>

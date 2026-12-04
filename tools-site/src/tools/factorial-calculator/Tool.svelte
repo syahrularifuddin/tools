@@ -6,7 +6,7 @@
   import { parseNum, fmt, fmtInt } from '../../lib/num';
   import { latestWorker } from '../../lib/worker';
   import Digits from './Digits.svelte';
-  import { validate, MAX_N, type Result } from './logic';
+  import { validate, compute, MAX_N, type Result } from './logic';
 
   let { slug }: { slug: string } = $props();
   const s = toolState(slug, { n: '52', double: false });
@@ -15,7 +15,9 @@
   const run = latestWorker<Req, Result>(() => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }));
   const n = $derived(parseNum(s.n));
   const error = $derived(validate(n));
-  let res = $state<(Result & Req) | null>(null);
+  // The default (52!) is computed here so the prerendered page already shows it: no empty card that
+  // grows when the worker answers. Everything after that goes through the worker.
+  let res = $state<(Result & Req) | null>({ ...compute(52), n: 52, double: false });
   let slow = $state(false);
 
   $effect(() => {

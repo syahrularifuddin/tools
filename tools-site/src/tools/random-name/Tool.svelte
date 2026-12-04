@@ -16,7 +16,9 @@
   const count = $derived(parseNum(s.count));
   const error = $derived(validate(count));
 
-  let people = $state<Person[]>([]);
+  // Drawn once at render too, so the prerendered page already holds the table and nothing below
+  // it moves when the browser's own draw (onMount, after linked/remembered inputs) replaces it.
+  let people = $state<Person[]>(error ? [] : makePeople(count, s.gender as Gender));
   function run() { if (!error) people = makePeople(count, s.gender as Gender); }
   onMount(run);
 

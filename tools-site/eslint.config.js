@@ -13,7 +13,8 @@ const privacy = {
   'no-new-func': 'error',
   'no-restricted-globals': ['error',
     ...['fetch', 'XMLHttpRequest', 'WebSocket', 'WebSocketStream', 'EventSource', 'RTCPeerConnection', 'webkitRTCPeerConnection',
-      'RTCDataChannel', 'WebTransport', 'importScripts', 'eval', 'Function', 'open', 'location']
+      'RTCDataChannel', 'WebTransport', 'importScripts', 'eval', 'Function', 'open', 'location',
+      'top', 'parent', 'opener', 'frames', 'atob']
       .map((name) => ({ name, message: why }))],
   'no-restricted-properties': ['error',
     ...['window', 'self', 'globalThis', 'document', 'navigator'].flatMap((object) => [
@@ -31,6 +32,15 @@ const privacy = {
     { selector: "NewExpression[callee.name=/^(Function|WebSocket|EventSource|XMLHttpRequest|RTCPeerConnection|SharedWorker)$/]", message: why },
     { selector: "ImportExpression > Literal[value=/^https?:/]", message: 'No remote imports.' },
     { selector: "ImportDeclaration > Literal[value=/^https?:/]", message: 'No remote imports.' },
+    // Evasions found in the privacy audit: computed access to globals, `x.location`, `x.open()`,
+    // and assigning URLs to link/image/form properties (lib/download.ts is the vetted exception).
+    { selector: "MemberExpression[computed=true][object.name=/^(window|globalThis|self|document|navigator|top|parent|opener|frames)$/]", message: why },
+    { selector: "MemberExpression[property.name='location']", message: 'Use lib/url.ts (read) or lib/nav.ts go() (navigate).' },
+    { selector: "CallExpression[callee.property.name='open']", message: why },
+    { selector: "AssignmentExpression > MemberExpression.left[property.name=/^(href|ping|srcset|action|formAction)$/]", message: why },
+    { selector: "AssignmentExpression > MemberExpression.left[property.name='src'][object.name!='s']", message: why },
+    { selector: "CallExpression[callee.property.name='setAttribute'] > Literal:first-child[value=/^(href|src|srcset|ping|action|formaction)$/]", message: why },
+    { selector: "NewExpression[callee.name='Image']", message: why },
     { selector: "SvelteElement[name.name=/^(iframe|embed|object|frame|portal)$/]", message: 'No embeds or iframes.' },
     { selector: "SvelteAttribute[key.name=/^(action|formaction|ping)$/]", message: 'No form actions or ping attributes.' },
     { selector: "SvelteAttribute[key.name=/^(src|href|poster|srcset|data)$/] > SvelteLiteral[value=/^(https?:)?\\/\\//]", message: 'No remote resources.' },
@@ -58,6 +68,6 @@ export default [
   },
   {
     files: ['src/**/*.test.ts'],
-    rules: { 'no-restricted-globals': 'off' },
+    rules: { 'no-restricted-globals': 'off', 'no-restricted-syntax': 'off' },
   },
 ];

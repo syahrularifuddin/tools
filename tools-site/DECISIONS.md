@@ -21,7 +21,7 @@ Choices made while building Halo Tools, and why. Add to the relevant section; ke
 - **Astro's built-in hash CSP (`security.csp`).** Emitted as a `<meta>` tag with hashes for every bundled and hydration script. Extra directives: `default-src 'self'`, `connect-src 'self'`, `img-src 'self' data: blob:`, `media-src 'self' blob:`, `font-src 'self'`, `worker-src 'self'`, `manifest-src 'self'`, `frame-src 'none'`, `object-src 'none'`, `base-uri 'none'`, `form-action 'none'`.
 - **The pre-paint theme script is hashed by hand.** Astro hashes only scripts it processes, not `is:inline` ones (verified in the build output). `src/lib/theme-inline.js` is read by `astro.config.mjs`, hashed, passed in `scriptDirective.hashes`, and inlined with `set:html` so the bytes match.
 - **`style-src-attr 'unsafe-inline'`.** Svelte `style:` directives and SVG charts render `style=""` attributes, which a hash-only `style-src` blocks. Only the attribute scope is relaxed (`styleDirective.resources` with `kind: 'attribute'`); `<style>` elements stay hash-only. CSS cannot reach the network anyway because `img-src` and `font-src` are `'self'`.
-- **Prefetch with Speculation Rules, not Astro's prefetch script.** A `<script type="speculationrules">` prefetches same-origin links on hover (`eagerness: moderate`) with zero JS shipped. Its hash plus `'inline-speculation-rules'` are in `script-src`. Browsers without support simply don't prefetch; pages are small and cached offline after the first visit.
+- **Prefetch with Speculation Rules, not Astro's prefetch script.** A `<script type="speculationrules">` prefetches same-origin links on hover (`eagerness: moderate`) with zero JS shipped. Its hash is in `script-src` (no `'inline-speculation-rules'` keyword needed). Browsers without support simply don't prefetch; pages are small and cached offline after the first visit.
 - **Lint rule** (`eslint.config.js`) bans `fetch`, XHR, WebSocket, EventSource, WebRTC, `sendBeacon`, `importScripts`, `eval`, `new Function`, `window.open`, form `submit()`, writes to `location`, remote `import`, `<iframe>/<embed>/<object>`, `action=`/`ping=` attributes and remote `src`/`href` literals in Svelte. Reading the URL goes through `lib/url.ts`; same-origin navigation through `lib/nav.ts` (the only `eslint-disable` for location).
 - **`scripts/check-static.mjs`** also fails on any remote URL in `src/` (outside XML namespaces and example domains) and on any network API in the shipped `dist/_astro/*.js`, which covers dependency code the lint rule never sees.
 - **Privacy test exception:** after typing, the only new requests allowed are our own lazily loaded `/_astro/*.js` chunks (for example the QR encoder). Everything else must be zero.
@@ -29,8 +29,9 @@ Choices made while building Halo Tools, and why. Add to the relevant section; ke
 
 ### Hardening after the Phase 3 privacy audit
 
-- **WebRTC is blocked by CSP.** Astro rejects the `webrtc` directive, so `scripts/postbuild.mjs` inserts `webrtc 'block';` into every page's CSP meta (and fails the build if a page has no CSP). The server header carries it too.
-- **Workers and the service worker get a header CSP.** A worker takes its policy from its own response, not the page's meta tag, so `deploy/Caddyfile` and `deploy/nginx.conf` send a full policy (`default-src 'self'; connect-src 'self'; …`) on `/_astro/*.js` and `/sw.js`. Locally (`astro preview`) there is no header; the static scan and the worker code review cover that gap.
+- **WebRTC is not blocked by CSP, by choice.** The `webrtc 'block'` directive exists in the CSP spec, but Chrome doesn't implement it and logs "Unrecognized Content-Security-Policy directive" on every page. That console error fails the Playwright error watcher and costs Lighthouse Best Practices 4 points. WebRTC is kept out by the lint rule (`RTCPeerConnection`, `webkitRTCPeerConnection`, `RTCDataChannel` and computed access to globals are banned) and by `check-static`, which scans the shipped JS, dependencies included. `postbuild.mjs` still fails the build if a page has no CSP meta. Add the directive to the meta and headers once Chrome supports it.
+- **Workers and the service worker get a header CSP.** A worker takes its policy from its own response, not the page's meta tag, so `deploy/Caddyfile` and `deploy/nginx.conf` send a full policy (`default-src 'self'; connect-src 'self'; …`) on `/_astro/*.js` and `/sw.js`.
+- **Inline scripts come after the CSP meta.** Astro puts the CSP `<meta>` at the end of `<head>`, so the theme script and the speculation rules are the first elements of `<body>`. They are still parser-blocking and run before anything paints. Locally (`astro preview`) there is no header; the static scan and the worker code review cover that gap.
 - **Navigation cannot be limited by CSP** (no `navigate-to` in browsers). The lint rule bans every way to set a URL from code except `lib/nav.ts` (same-origin only), and the Playwright privacy test records every main-frame navigation and fails on one that leaves the origin.
 - **Lint and static scan cover aliases.** Computed access (`window['fet'+'ch']`), `top`/`parent`/`opener`/`frames`, `atob`, `.location`, `.open(`, assigning `src`/`href`/`srcset`/`ping`/`action`, `setAttribute` of URL attributes and `new Image` are banned in `src/`; `check-static` also scans `.astro` inline scripts, protocol-relative URLs and the inline scripts and remote attributes of every built HTML file.
 - **Settings import is an allow-list.** Only `settings`, `fav`, `recent`, `remember`, `holidays`, `sidebar` and `in:<slug>` keys are accepted, slugs are validated, and lists are type-checked.
@@ -41,12 +42,24 @@ Choices made while building Halo Tools, and why. Add to the relevant section; ke
 ## Speed
 
 - **Svelte runtime is ~20 KB gzip** of every tool page's JS (it is one shared chunk holding every runtime feature any island uses). That leaves about 12 KB for the tool, the shared components and the shell. Secondary views stay in the same island; lazy-loading a component costs more runtime (`{#await}`) than it saves.
-- **Icons**: Lucide (ISC) SVGs inlined at build time in Astro (`Icon.astro` reads the file), and as raw-string imports with `/* @__PURE__ */` exports in islands (`lib/icons.ts`), so a bundle carries only the icons it uses.
+- **Icons**: Lucide (ISC) SVGs inlined at build time in Astro (`Icon.astro` reads the file), and as build-time-prepped string modules in islands (`lib/icons.ts`, see below).
 - **System font stack.** The reference uses a proprietary geometric face; a system stack costs 0 bytes and the type scale, weights and tracking carry the look.
 - **No CSS inlining** (`build.inlineStylesheets: 'never'`): one shared, cacheable stylesheet (~8 KB gzip).
+- **Chunking** (`astro.config.mjs`): a `core` chunk (Svelte runtime, the seven common form components, num/money/tool-state/clipboard/url, the Astro Svelte renderer) and a `shell` chunk (storage + import() helper) that every page loads. Pages without an island (home, categories) load only the shell, ~3.5 KB. Measured alternatives: pulling Toggle into core (+0.3 KB on every page to save 0.6 on 23), one shared icons chunk (worse on most pages), a runtime-only core (rolldown pulls the same runtime in through the `svelte/internal/client` barrel, so no change).
+- **Island icons** are prepped at build time (plugin `lucide-icons` in `astro.config.mjs`: comment, size and xmlns stripped) and `lib/icons.ts` re-exports each as its own module, so a page carries only the icons it uses; copy/check live in core with CopyButton.
+- **Intl formatters are cached** (`lib/num.ts`, like `lib/money.ts`): `parseNum` built a NumberFormat per call, so 10,000 pasted numbers cost ~170 ms per keystroke; now ~20 ms.
+- **No load-time layout shift from client-only results**: worker tools (factorial, prime checker) compute their default in the component so the prerendered page shows it; random tools draw once at render too and redraw on mount; clocks (unix-timestamp, countdown, relative-time) prerender the same cards with dashes.
+- **import() helper**: Vite's 1.8 KB preload helper is replaced by a 0.3 KB one that only loads CSS deps; JS preload lists are dropped (what they name is already on the page).
+- **Lazy-loading the amortization table** was tried on paper: a lazily imported component needs Svelte's dynamic-component block, which would land in core for every page (~0.3 KB) to save 1.4 KB on three pages that would still be over. Not done.
 - Budget exceptions (read by `scripts/budgets.mjs`):
-  - budget-exception: compound-interest js=37 (growth chart and year table on one island; Svelte runtime is 20 KB of it)
-  - budget-exception: styleguide js=40 (demo page that mounts every shared component at once)
+  - budget-exception: loan-calculator js=38 (one island for loan, EMI and mortgage with chart, tabs and schedule table; 37.0 KB, Svelte runtime is 21 KB of it)
+  - budget-exception: emi-calculator js=38 (preset of loan-calculator, same island)
+  - budget-exception: mortgage-calculator js=38 (preset of loan-calculator, same island)
+  - budget-exception: working-days js=36 (35.3 KB: date library shared with 12 date tools, holiday import/export with four icons)
+  - budget-exception: / html=23 (catalog page: every tool card with its icon and search terms; 22.5 KB, 6 KB of it inline SVG icons, 4 KB search terms)
+  - budget-exception: 404 html=22 (lists every tool card, like the home page)
+  - budget-exception: favorites html=22 (holds every tool card to fill the user's list from)
+  - budget-exception: recent html=22 (holds every tool card to fill the user's list from)
 
 ## Runtime dependencies
 

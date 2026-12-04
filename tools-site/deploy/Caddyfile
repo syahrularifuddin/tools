@@ -6,8 +6,8 @@
 	header {
 		Strict-Transport-Security "max-age=63072000; includeSubDomains"
 		# Pages carry their own hash-based <meta> CSP. A header policy is enforced separately, so on
-		# HTML it only adds what a meta tag cannot carry (frame-ancestors) or what Astro can't emit yet.
-		Content-Security-Policy "frame-ancestors 'none'; webrtc 'block'"
+		# HTML it only adds what a meta tag cannot carry (frame-ancestors).
+		Content-Security-Policy "frame-ancestors 'none'"
 		Referrer-Policy "no-referrer"
 		X-Content-Type-Options "nosniff"
 		Cross-Origin-Opener-Policy "same-origin"
@@ -29,7 +29,7 @@ tools.halosyahrul.com {
 	# the page's <meta> tag. Give scripts a full policy so a worker cannot reach another origin.
 	# Browsers ignore this header on scripts loaded by a page, so pages are unaffected.
 	@scripts path /_astro/*.js /sw.js
-	header @scripts Content-Security-Policy "default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; webrtc 'block'"
+	header @scripts Content-Security-Policy "default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
 
 	# Only GET and HEAD. Everything else gets 405.
 	@notRead not method GET HEAD

@@ -42,22 +42,19 @@
       <div class="rounded-lg border p-5 bg-tint border-primary/20 min-w-0">
         <h2 class="text-lg font-bold break-words">{s.title.trim() || 'Countdown'}</h2>
         <p class="text-[13px] text-fg-2">{fmtDateTime(target, s.tz, loc)}</p>
-        {#if left}
-          <p class="mt-3 text-sm font-medium {left.passed ? 'text-fg' : 'text-fg-2'}" role="status">
-            {left.passed ? 'This date has passed. Time since:' : 'Time left'}</p>
-          <!-- Ticks every second, so deliberately not a live region. -->
-          <div class="mt-2 grid grid-cols-4 gap-2 text-center">
-            {#each [['Days', left.days], ['Hours', left.hours], ['Minutes', left.minutes], ['Seconds', left.seconds]] as [label, v] (label)}
-              <div class="rounded-md bg-surface border border-line py-3 min-w-0">
-                <p class="text-[clamp(1.4rem,6vw,2.2rem)] font-bold tabular text-primary leading-none">{label === 'Days' ? fmtInt(v as number) : String(v).padStart(2, '0')}</p>
-                <p class="mt-1 text-xs text-fg-2">{label}</p>
-              </div>
-            {/each}
-          </div>
-          <p class="mt-3 text-[13px] text-fg-2">{fmtInt(left.totalSeconds)} seconds in total</p>
-        {:else}
-          <p class="mt-3 text-sm text-fg-2">Starting the countdown…</p>
-        {/if}
+        <!-- Before the clock starts (prerendered page) the boxes hold dashes, so nothing moves when it does. -->
+        <p class="mt-3 text-sm font-medium {left?.passed ? 'text-fg' : 'text-fg-2'}" role="status">
+          {left?.passed ? 'This date has passed. Time since:' : 'Time left'}</p>
+        <!-- Ticks every second, so deliberately not a live region. -->
+        <div class="mt-2 grid grid-cols-4 gap-2 text-center">
+          {#each [['Days', left?.days], ['Hours', left?.hours], ['Minutes', left?.minutes], ['Seconds', left?.seconds]] as [label, v] (label)}
+            <div class="rounded-md bg-surface border border-line py-3 min-w-0">
+              <p class="text-[clamp(1.4rem,6vw,2.2rem)] font-bold tabular text-primary leading-none">{v === undefined ? '--' : label === 'Days' ? fmtInt(v as number) : String(v).padStart(2, '0')}</p>
+              <p class="mt-1 text-xs text-fg-2">{label}</p>
+            </div>
+          {/each}
+        </div>
+        <p class="mt-3 text-[13px] text-fg-2">{left ? fmtInt(left.totalSeconds) : '—'} seconds in total</p>
       </div>
     {/if}
   </div>

@@ -42,7 +42,7 @@
 
   let jsqr: Promise<Decode> | null = null;
   function getJsqr(): Promise<Decode> {
-    jsqr ??= import('jsqr').then(({ default: jsQR }) => {
+    jsqr ??= import('./jsqr').then(({ default: jsQR }) => {
       const c = document.createElement('canvas');
       const ctx = c.getContext('2d', { willReadFrequently: true })!;
       return async (src: Src) => {

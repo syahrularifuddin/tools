@@ -15,12 +15,28 @@ export function locale(): string {
 
 export function resetLocaleCache(): void { cached = undefined; }
 
+// Creating an Intl.NumberFormat costs far more than formatting with one, and pasted lists or long
+// tables parse/format thousands of numbers per keystroke: keep one per locale + options.
+const formats = new Map<string, Intl.NumberFormat>();
+function nf(opts: Intl.NumberFormatOptions = {}, loc = locale()): Intl.NumberFormat {
+  const key = loc + JSON.stringify(opts);
+  let f = formats.get(key);
+  if (!f) formats.set(key, (f = new Intl.NumberFormat(loc, opts)));
+  return f;
+}
+
+const seps = new Map<string, { group: string; decimal: string }>();
 function separators(loc = locale()) {
-  const parts = new Intl.NumberFormat(loc).formatToParts(12345.6);
-  return {
-    group: parts.find((p) => p.type === 'group')?.value ?? ',',
-    decimal: parts.find((p) => p.type === 'decimal')?.value ?? '.',
-  };
+  let s = seps.get(loc);
+  if (!s) {
+    const parts = nf({}, loc).formatToParts(12345.6);
+    s = {
+      group: parts.find((p) => p.type === 'group')?.value ?? ',',
+      decimal: parts.find((p) => p.type === 'decimal')?.value ?? '.',
+    };
+    seps.set(loc, s);
+  }
+  return s;
 }
 
 /**
@@ -59,7 +75,7 @@ export function fmt(n: number, { max = 6, min = 0, group = true, compact = false
   const v = clean(n);
   const abs = Math.abs(v);
   if (!compact && abs !== 0 && (abs >= 1e21 || abs < 1e-6)) return fmtSci(v);
-  return new Intl.NumberFormat(locale(), {
+  return nf({
     maximumFractionDigits: Math.max(min, max), minimumFractionDigits: min, useGrouping: group,
     notation: compact ? 'compact' : 'standard',
   }).format(Object.is(v, -0) ? 0 : v);
@@ -68,7 +84,7 @@ export function fmt(n: number, { max = 6, min = 0, group = true, compact = false
 /** Scientific notation like 1.23 × 10^25, as plain text "1.23e+25" style but locale digits. */
 export function fmtSci(n: number, digits = 6): string {
   if (!Number.isFinite(n)) return '—';
-  return new Intl.NumberFormat(locale(), { notation: 'scientific', maximumSignificantDigits: digits }).format(n);
+  return nf({ notation: 'scientific', maximumSignificantDigits: digits }).format(n);
 }
 
 /** Number for an input box: locale decimal, no grouping. */
@@ -78,12 +94,12 @@ export function fmtInput(n: number, max = 10): string {
 
 export function fmtPercent(fraction: number, max = 2): string {
   if (!Number.isFinite(fraction)) return '—';
-  return new Intl.NumberFormat(locale(), { style: 'percent', maximumFractionDigits: max }).format(clean(fraction));
+  return nf({ style: 'percent', maximumFractionDigits: max }).format(clean(fraction));
 }
 
 export function fmtInt(n: number | bigint): string {
   if (typeof n === 'number' && !Number.isFinite(n)) return '—';
-  return new Intl.NumberFormat(locale(), { maximumFractionDigits: 0 }).format(n as number);
+  return nf({ maximumFractionDigits: 0 }).format(n as number);
 }
 
 /**
@@ -96,5 +112,5 @@ export function fmtSig(n: number, sig = 10): string {
   const abs = Math.abs(n);
   if (abs >= 1e15 || abs < 1e-6) return fmtSci(n, sig);
   const v = Number(n.toPrecision(Math.min(sig, 15)));
-  return new Intl.NumberFormat(locale(), { maximumSignificantDigits: Math.min(sig, 21), useGrouping: true }).format(v);
+  return nf({ maximumSignificantDigits: Math.min(sig, 21), useGrouping: true }).format(v);
 }

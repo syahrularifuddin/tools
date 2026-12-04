@@ -50,7 +50,19 @@
 
   <div class="min-w-0">
     {#if now === null}
-      <div class="card p-5 text-fg-2">Starting the clocks…</div>
+      <!-- Same rows as the live list, with dashes, so nothing moves when the clocks start. -->
+      <ul class="card divide-y divide-line" aria-label="Clocks" aria-busy="true">
+        {#each s.zones as z (z)}
+          <li class="flex items-center gap-3 px-4 py-3">
+            <div class="flex-1 min-w-0">
+              <p class="font-semibold">{z.split('/').pop()?.replace(/_/g, ' ')} <span class="text-[13px] font-normal text-fg-3">{z}</span></p>
+              <p class="text-2xl font-bold tabular text-fg-3">--:--:--</p>
+              <p class="text-[13px] text-fg-2">Starting the clock…</p>
+            </div>
+            <div class="h-9 pointer-coarse:h-11 w-27 pointer-coarse:w-33 shrink-0"></div>
+          </li>
+        {/each}
+      </ul>
     {:else if clocks.length}
       <ul class="card divide-y divide-line" aria-label="Clocks">
         {#each clocks as c, i (c.tz)}
@@ -63,11 +75,11 @@
               <p class="text-[13px] text-fg-2">{date(c.tz, now)} · {c.isDay ? 'Day' : 'Night'} · {c.offset}{c.dst ? ' (DST)' : ''} · {diff(c.diffHours)}</p>
             </div>
             <div class="flex shrink-0">
-              <button type="button" class="btn btn-ghost btn-sm w-9 px-0" aria-label="Move {c.city} up" title="Move up" disabled={i === 0}
+              <button type="button" class="btn btn-ghost btn-sm w-9 pointer-coarse:w-11 px-0" aria-label="Move {c.city} up" title="Move up" disabled={i === 0}
                 onclick={() => (s.zones = move(s.zones, s.zones.indexOf(c.tz), -1))}><span class="text-[16px] flex">{@html chevron(true)}</span></button>
-              <button type="button" class="btn btn-ghost btn-sm w-9 px-0" aria-label="Move {c.city} down" title="Move down" disabled={i === clocks.length - 1}
+              <button type="button" class="btn btn-ghost btn-sm w-9 pointer-coarse:w-11 px-0" aria-label="Move {c.city} down" title="Move down" disabled={i === clocks.length - 1}
                 onclick={() => (s.zones = move(s.zones, s.zones.indexOf(c.tz), 1))}><span class="text-[16px] flex">{@html chevron(false)}</span></button>
-              <button type="button" class="btn btn-ghost btn-sm w-9 px-0" aria-label="Remove {c.city}" title="Remove"
+              <button type="button" class="btn btn-ghost btn-sm w-9 pointer-coarse:w-11 px-0" aria-label="Remove {c.city}" title="Remove"
                 onclick={() => (s.zones = s.zones.filter((z) => z !== c.tz))}><span class="text-[16px] flex">{@html iX}</span></button>
             </div>
           </li>

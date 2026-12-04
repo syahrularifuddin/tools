@@ -9,6 +9,12 @@ const dist = path.resolve(import.meta.dirname, '../dist');
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
 
 for (const f of walk(dist)) if (/\.(br|gz)$/.test(f)) fs.rmSync(f);
+
+// Every page must carry the CSP meta. (`webrtc 'block'` would belong here too, but Chrome
+// doesn't know that directive yet and logs a console error on every page; see DECISIONS.md.)
+for (const f of walk(dist).filter((x) => x.endsWith('.html'))) {
+  if (!fs.readFileSync(f, 'utf8').includes("form-action 'none';")) throw new Error(`${f}: CSP meta not found`);
+}
 const files = walk(dist).filter((f) => !f.endsWith('sw.js'));
 
 // URL for each file: "a/index.html" -> "/a/", everything else as-is.

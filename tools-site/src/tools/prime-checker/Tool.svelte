@@ -4,14 +4,16 @@
   import { toolState } from '../../lib/tool-state.svelte';
   import { fmtInt } from '../../lib/num';
   import { latestWorker } from '../../lib/worker';
-  import { parseInput, MAX_DIGITS, RANDOM_ROUNDS, type Report } from './logic';
+  import { parseInput, analyse, MAX_DIGITS, RANDOM_ROUNDS, type Report } from './logic';
 
   let { slug }: { slug: string } = $props();
   const s = toolState(slug, { n: '2024' });
 
   const run = latestWorker<{ n: bigint }, Report>(() => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }));
   const input = $derived(parseInput(s.n));
-  let res = $state<Report | null>(null);
+  // The default (2024) is analysed here so the prerendered page already shows it: no empty card
+  // that grows when the worker answers. Everything after that goes through the worker.
+  let res = $state<Report | null>(analyse(2024n));
   let slow = $state(false);
   let failed = $state('');
 

@@ -52,7 +52,7 @@ test('home search filters tools', async ({ page }) => {
 
 test('favorites and recents are kept locally', async ({ page }) => {
   await page.goto('/unit-converter/');
-  await page.getByRole('button', { name: 'Favorite' }).click();
+  await page.getByRole('button', { name: 'Favourite' }).click();
   await page.goto('/favorites/');
   await expect(page.locator('[data-fill="fav"]')).toContainText('Unit Converter');
   await page.goto('/recent/');
@@ -65,9 +65,11 @@ test('copy link with values round-trips through the fragment', async ({ page, co
   await hydrated(page);
   await page.locator('.tool-root').getByLabel('Value', { exact: true }).fill('42');
   await page.getByRole('button', { name: 'Copy link with values' }).click();
-  await expect(page).toHaveURL(/#.*v=42/);
-  const url = page.url();
+  await expect(page.locator('#toast')).toContainText('copied');
+  const url = await page.evaluate(() => navigator.clipboard.readText());
+  expect(url).toMatch(/#.*v=42/);
   expect(new URL(url).search).toBe('');
+  expect(page.url(), 'values are not left in the address bar').not.toContain('v=42');
   await page.goto('about:blank');
   await page.goto(url);
   await hydrated(page);

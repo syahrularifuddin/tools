@@ -24,11 +24,14 @@
   const count = $derived(parseNum(s.count));
   const error = $derived(validate(ranges ?? presets.vivid, count));
 
-  let colors = $state<{ id: number; c: Rgb }[]>([]);
   let nextId = 0;
+  const draw = () => Array.from({ length: count }, () => ({ id: nextId++, c: randomColor(ranges) }));
+  // Drawn once at render too, so the prerendered page already holds the cards and nothing below
+  // them moves when the browser's own draw (onMount, after linked/remembered inputs) replaces it.
+  let colors = $state<{ id: number; c: Rgb }[]>(error ? [] : draw());
   function run() {
     if (error) return;
-    colors = Array.from({ length: count }, () => ({ id: nextId++, c: randomColor(ranges) }));
+    colors = draw();
   }
   onMount(run);
 

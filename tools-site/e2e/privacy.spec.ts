@@ -58,6 +58,8 @@ for (const slug of slugs) {
   test(`privacy: ${slug}`, async ({ page, baseURL, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     const reqs = record(page);
+    const navs: string[] = [];
+    page.on('framenavigated', (f) => { if (f === page.mainFrame()) navs.push(f.url()); });
     await page.goto(`/${slug}/`, { waitUntil: 'networkidle' });
     await hydrated(page);
     const origin = new URL(baseURL!).origin;
@@ -70,6 +72,7 @@ for (const slug of slugs) {
     for (const r of after) expect(new URL(r.url()).pathname, `new request after typing: ${r.url()}`).toMatch(/^\/(_astro\/[\w.-]+\.js|favicon\.svg|manifest\.webmanifest|icons\/[\w.-]+\.png)$/);
     check(reqs, origin);
 
+    for (const u of navs) expect(new URL(u).origin, `page navigated away to ${u}`).toBe(origin);
     const stored = await page.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }) + document.cookie);
     expect(stored, 'inputs must not be persisted by default').not.toContain(CANARY);
     expect(await page.evaluate(() => document.cookie)).toBe('');

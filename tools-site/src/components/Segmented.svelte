@@ -10,7 +10,7 @@
 
 <fieldset class={cls}>
   <legend class={hideLabel ? 'sr-only' : 'label'}>{label}</legend>
-  <div class="inline-flex flex-wrap gap-1 p-1 rounded-full bg-subtle border border-line max-w-full">
+  <div class="inline-flex flex-wrap gap-1 p-1 rounded-3xl bg-subtle border border-line max-w-full">
     {#each options.map(norm) as o (o.value)}
       <label class="seg relative">
         <input type="radio" {name} value={o.value} bind:group={value} class="peer sr-only" />
@@ -20,7 +20,3 @@
     {/each}
   </div>
 </fieldset>
-
-<style>
-  @media (pointer: coarse) { .seg span { height: 2.75rem; } }
-</style>

@@ -152,14 +152,19 @@
 
 /* Touch: every control reaches 44px. */
 @media (pointer: coarse) {
-  .btn-sm, .chip { height: 2.75rem; }
+  .btn-sm, .chip, .seg > span { height: 2.75rem; }
+  .seg > span { min-width: 2.75rem; justify-content: center; }
+  input[type="range"] { height: 2.75rem; }
+  /* Text links outside running prose (breadcrumb, footer, mobile logo). */
+  .tap { display: inline-flex; align-items: center; min-height: 2.75rem; }
 }
 
 /* Shell: drawer and collapsible sidebar */
-.sidebar[data-open] { transform: none; }
+.sidebar[data-open] { translate: none; }
 @media (min-width: 64rem) {
   html[data-sidebar="collapsed"] .sidebar { width: 4.5rem; }
-  html[data-sidebar="collapsed"] .sidebar .side-text,
+  /* Text stays for screen readers, so rail links keep their names. */
+  html[data-sidebar="collapsed"] .sidebar .side-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   html[data-sidebar="collapsed"] .sidebar .logo-link { display: none; }
   html[data-sidebar="collapsed"] .sidebar #sidebar-collapse { margin: 0 auto; transform: scaleX(-1); }
   html[data-sidebar="collapsed"] .sidebar .side-link { justify-content: center; padding: 0; }

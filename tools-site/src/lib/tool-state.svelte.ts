@@ -65,12 +65,12 @@ export function toolState<T extends State>(slug: string, defaults: T, onReset?: 
       onReset?.();
     };
     const onLink = async () => {
-      const url = pageUrlWithHash(encodeState($state.snapshot(s) as State, defaults));
-      replaceUrl(url);
+      // Copy only: the values are not written into the address bar or history.
+      const url = pageUrlWithHash(encodeState(s, defaults));
       toast((await copyText(url)) ? 'Link with values copied' : 'Could not copy the link');
     };
     const onRemember = (e: Event) => {
-      if ((e as CustomEvent<boolean>).detail) write(key, $state.snapshot(s));
+      if ((e as CustomEvent<boolean>).detail) write(key, s);
       else remove(key);
     };
     window.addEventListener('ht:reset', onResetEv);
@@ -84,8 +84,9 @@ export function toolState<T extends State>(slug: string, defaults: T, onReset?: 
   });
 
   $effect(() => {
-    const snap = $state.snapshot(s); // tracks every field
-    if (ready && remembers(slug)) write(key, snap);
+    // Reading every field tracks it. (Not $state.snapshot: that adds ~0.3 KB gzip of runtime to every page.)
+    const json = JSON.stringify(s);
+    if (ready && remembers(slug)) write(key, JSON.parse(json));
   });
 
   return s;

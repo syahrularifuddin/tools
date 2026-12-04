@@ -6,6 +6,8 @@ import { toast } from './clipboard';
 
 const form = document.querySelector<HTMLFormElement>('#settings')!;
 form.addEventListener('submit', (e) => e.preventDefault());
+/** Tool slugs: lowercase letters, digits and hyphens. Anything else in an imported file is dropped. */
+const SLUG = /^[a-z0-9-]{1,64}$/;
 const fields = ['theme', 'locale', 'units', 'currency', 'currencySymbol'] as const;
 
 function paint() {
@@ -13,12 +15,14 @@ function paint() {
   for (const f of fields) (form.elements.namedItem(f) as HTMLInputElement).value = s[f];
   resetLocaleCache();
   document.querySelector('#s-preview')!.textContent = `Preview: ${fmtMoney(1234567.891)} · ${new Intl.NumberFormat(s.locale === 'auto' ? undefined : s.locale).format(1234567.891)}`;
-  const rem = Object.keys(read<Record<string, boolean>>('remember', {}));
+  const rem = Object.keys(read<Record<string, boolean>>('remember', {})).filter((k) => SLUG.test(k));
   const ul = document.querySelector('#s-remembered')!;
   ul.replaceChildren(...(rem.length ? rem : ['']).map((slug) => {
     const li = document.createElement('li');
     if (!slug) { li.className = 'text-fg-3'; li.textContent = 'No tool is remembering inputs.'; return li; }
-    const a = document.createElement('a'); a.href = `/${slug}/`; a.className = 'link'; a.textContent = slug;
+    const a = document.createElement('a');
+    // eslint-disable-next-line no-restricted-syntax -- slug matched SLUG above: a same-origin path
+    a.href = `/${slug}/`; a.className = 'link'; a.textContent = slug;
     li.append(a); return li;
   }));
 }
@@ -46,7 +50,12 @@ document.querySelector<HTMLInputElement>('#s-import')!.addEventListener('change'
   try {
     const data = JSON.parse(await file.text()) as Record<string, unknown>;
     if (data.app !== 'halo-tools') throw new Error('not a Halo Tools backup');
-    for (const [k, v] of Object.entries(data)) if (k !== 'app' && k !== 'version' && /^[\w:.-]+$/.test(k)) write(k, v);
+    for (const [k, v] of Object.entries(data)) {
+      if (k === 'app' || k === 'version' || !/^(settings|fav|recent|remember|holidays|sidebar|in:[a-z0-9-]+)$/.test(k)) continue;
+      if ((k === 'fav' || k === 'recent') && !(Array.isArray(v) && v.every((x) => typeof x === 'string' && SLUG.test(x)))) continue;
+      if (k === 'remember') { if (v && typeof v === 'object') write(k, Object.fromEntries(Object.entries(v).filter(([s, on]) => SLUG.test(s) && on === true))); continue; }
+      write(k, v);
+    }
     window.dispatchEvent(new Event('ht:settings'));
     paint();
     toast('Imported');

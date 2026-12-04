@@ -7,11 +7,23 @@ import path from 'node:path';
 const root = path.resolve(import.meta.dirname, '..');
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
 const ALLOW = /^https?:\/\/(\$\{|www\.w3\.org\/|example\.(com|org)|(www\.)?example\.(com|org))/;
+// Also catches minified/aliased forms: `.fetch`, `fetch)`, `(0,globalThis.fetch)(`.
+const NET = /\b(fetch\s*\(|\.fetch\b|\bfetch\)|XMLHttpRequest|sendBeacon|WebSocket|EventSource|RTCPeerConnection|webkitRTC|RTCDataChannel|WebTransport|importScripts\s*\()/;
 let bad = 0;
 
 for (const f of walk(path.join(root, 'src'))) {
   if (/\.test\.ts$|\/generated\//.test(f)) continue;
   const text = fs.readFileSync(f, 'utf8');
+  // Protocol-relative URLs in markup or strings: src="//host", '//host.tld/…'
+  for (const m of text.matchAll(/(?:=\s*|["'`(])\/\/[a-z0-9-]+\.[a-z]{2,}/gi)) {
+    console.error(`protocol-relative URL in ${path.relative(root, f)}: ${m[0]}`);
+    bad++;
+  }
+  // .astro files are not linted: their inline <script> bodies must not touch the network.
+  if (f.endsWith('.astro')) for (const m of text.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)) {
+    const hit = m[1].match(NET);
+    if (hit) { console.error(`network API "${hit[0]}" in a <script> in ${path.relative(root, f)}`); bad++; }
+  }
   for (const m of text.matchAll(/https?:\/\/[^\s"'`<>)]+/g)) {
     if (ALLOW.test(m[0])) continue;
     console.error(`remote URL in ${path.relative(root, f)}: ${m[0]}`);
@@ -19,11 +31,23 @@ for (const f of walk(path.join(root, 'src'))) {
   }
 }
 
-const NET = /\b(fetch\s*\(|XMLHttpRequest|sendBeacon|new WebSocket|new EventSource|RTCPeerConnection|importScripts\s*\()/;
 const dist = path.join(root, 'dist/_astro');
 if (fs.existsSync(dist)) for (const f of walk(dist).filter((x) => x.endsWith('.js'))) {
   const m = fs.readFileSync(f, 'utf8').match(NET);
   if (m) { console.error(`network API "${m[0]}" in shipped ${path.relative(root, f)}`); bad++; }
+}
+// Built HTML: inline scripts, and no remote or protocol-relative src/href/action.
+const distRoot = path.join(root, 'dist');
+if (fs.existsSync(distRoot)) for (const f of walk(distRoot).filter((x) => x.endsWith('.html'))) {
+  const html = fs.readFileSync(f, 'utf8');
+  for (const m of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)) {
+    const hit = m[1].match(NET);
+    if (hit) { console.error(`network API "${hit[0]}" in inline script of ${path.relative(root, f)}`); bad++; }
+  }
+  for (const m of html.matchAll(/\b(?:src|href|action|srcset|poster|data)=["']?((?:https?:)?\/\/[^"'\s>]+)/gi)) {
+    if (/^https?:\/\/www\.w3\.org\//.test(m[1])) continue;
+    console.error(`remote reference in ${path.relative(root, f)}: ${m[1]}`); bad++;
+  }
 }
 
 if (bad) { console.error(`check-static: ${bad} problem(s)`); process.exit(1); }

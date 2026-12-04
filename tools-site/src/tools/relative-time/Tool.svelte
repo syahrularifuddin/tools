@@ -48,16 +48,15 @@
   <div class="grid gap-4 min-w-0">
     {#if target === null}
       <div class="card p-5 text-fg-2" role="status">{zoneOk ? 'Enter a valid date and time' : 'Pick a valid time zone'}</div>
-    {:else if now === null}
-      <div class="card p-5 text-fg-2">Reading the current time…</div>
     {:else}
-      {@const c = breakdown(now, target, s.tz)}
-      <ResultCard label="Relative to now" value={relative(target - now, loc)} tone="primary"
+      <!-- Before "now" is read (prerendered page) the same cards hold dashes, so nothing moves when it is. -->
+      {@const c = now === null ? null : breakdown(now, target, s.tz)}
+      <ResultCard label="Relative to now" value={now === null ? '—' : relative(target - now, loc)} tone="primary"
         sub={fmtDateTime(target, s.tz, loc)} />
       <!-- Ticks every second, so deliberately not a live region. -->
       <dl class="card p-4 grid gap-3 sm:grid-cols-2">
-        <div><dt class="text-[13px] font-medium text-fg-2">{c.sign < 0 ? 'Exactly, ago' : 'Exactly, from now'}</dt><dd class="font-semibold tabular">{text(c)}</dd></div>
-        <div><dt class="text-[13px] font-medium text-fg-2">Total seconds</dt><dd class="font-semibold tabular">{fmtInt(Math.round((target - now) / 1000))}</dd></div>
+        <div><dt class="text-[13px] font-medium text-fg-2">{c && c.sign < 0 ? 'Exactly, ago' : 'Exactly, from now'}</dt><dd class="font-semibold tabular">{c ? text(c) : '—'}</dd></div>
+        <div><dt class="text-[13px] font-medium text-fg-2">Total seconds</dt><dd class="font-semibold tabular">{now === null ? '—' : fmtInt(Math.round((target - now) / 1000))}</dd></div>
       </dl>
     {/if}
   </div>
@@ -73,10 +72,12 @@
     <Segmented label="Direction" bind:value={s.dir} options={[{ value: 'later', label: 'From now' }, { value: 'earlier', label: 'Ago' }]} />
   </div>
   <div class="min-w-0">
-    {#if shifted !== null}
+    {#if now === null}
+      <ResultCard label="Date" value="—" sub="—" />
+    {:else if shifted !== null}
       <ResultCard label="Date" value={fmtDateTime(shifted, s.tz, loc, { dateStyle: 'full', timeStyle: 'short' })} copy={isoInZone(shifted, s.tz)} sub={isoInZone(shifted, s.tz)} />
     {:else}
-      <div class="card p-5 text-fg-2" role="status">{now === null ? 'Reading the current time…' : addErr ?? 'Pick a valid time zone'}</div>
+      <div class="card p-5 text-fg-2" role="status">{addErr ?? 'Pick a valid time zone'}</div>
     {/if}
   </div>
 </section>

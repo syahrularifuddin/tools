@@ -2,6 +2,7 @@
 export function downloadBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
+  // eslint-disable-next-line no-restricted-syntax -- object URL of a local Blob, not a network address
   a.href = url;
   a.download = filename;
   document.body.append(a);
