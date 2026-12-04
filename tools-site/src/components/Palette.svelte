@@ -48,7 +48,7 @@
   <div class="flex flex-col max-h-[70vh]">
     <div class="flex items-center gap-3 px-4 border-b border-line">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" class="text-fg-3 shrink-0"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-      <input bind:this={input} bind:value={q} onkeydown={onKey} type="text" placeholder="Search 90 tools…"
+      <input bind:this={input} bind:value={q} onkeydown={onKey} type="text" placeholder="Search {index.length} tools…"
         class="flex-1 h-14 bg-transparent outline-none text-base" role="combobox" aria-expanded="true"
         aria-controls="pal-list" aria-activedescendant={results.length ? `pal-${active}` : undefined}
         aria-autocomplete="list" aria-label="Search tools" autocomplete="off" spellcheck="false" />
