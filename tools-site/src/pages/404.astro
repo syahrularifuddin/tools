@@ -1,0 +1,27 @@
+---
+import Base from '../layouts/Base.astro';
+import ToolCard from '../components/ToolCard.astro';
+import Icon from '../components/Icon.astro';
+import { tools } from '../lib/registry';
+---
+<Base title="Page not found">
+  <section class="text-center py-10">
+    <p class="eyebrow mb-2">404</p>
+    <h1 class="text-[clamp(1.6rem,4vw,2.1rem)] leading-tight tracking-tight">This page doesn't exist</h1>
+    <p class="mt-2 text-fg-2">Search for the tool you were after.</p>
+    <div class="relative mt-6 max-w-md mx-auto">
+      <span class="absolute left-4 top-1/2 -translate-y-1/2 text-fg-3 pointer-events-none"><Icon name="search" size={18} /></span>
+      <label for="home-q" class="sr-only">Search tools</label>
+      <input id="home-q" type="search" autocomplete="off" placeholder="Search tools" class="input h-12 rounded-full pl-11" />
+    </div>
+  </section>
+  <section id="results" hidden aria-live="polite">
+    <h2 class="section-title mb-3"><span id="results-count"></span></h2>
+    <ul id="results-list" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></ul>
+  </section>
+  <div id="browse" class="text-center"><a href="/" class="btn btn-secondary">Browse all tools</a></div>
+  <ul class="all-cards" hidden>{tools.map((t) => <ToolCard tool={t} showCategory />)}</ul>
+  <script>
+    import '../lib/home';
+  </script>
+</Base>

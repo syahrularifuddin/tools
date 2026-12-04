@@ -1,0 +1,107 @@
+// The privacy contract, checked on the production build for every tool:
+//  1. every request from navigation start is a same-origin GET for a static file;
+//  2. typing a canary into every input and using the tool makes no new request
+//     (lazy JS chunks of our own are the only exception) and the canary appears in
+//     no URL or request body and is not written to storage;
+//  3. after a first visit, everything still works offline.
+import { test, expect, type Request, type Page } from '@playwright/test';
+import { slugs, loadTool, pages } from './registry';
+import { hydrated, runE2e } from './helpers';
+
+const CANARY = 'canary7Zq9xK';
+const STATIC = /\/$|\.(html|js|css|svg|png|webmanifest|json|woff2|txt|ico)$/;
+
+function record(page: Page) {
+  const reqs: Request[] = [];
+  page.on('request', (r) => reqs.push(r));
+  return reqs;
+}
+
+function check(reqs: Request[], origin: string) {
+  for (const r of reqs) {
+    const u = new URL(r.url());
+    if (u.protocol === 'data:' || u.protocol === 'blob:') continue;
+    expect(u.origin, `request to another origin: ${r.url()}`).toBe(origin);
+    expect(r.method(), `non-GET request: ${r.url()}`).toBe('GET');
+    expect(u.pathname, `not a static file: ${r.url()}`).toMatch(STATIC);
+    expect(u.search, `query string sent: ${r.url()}`).toBe('');
+    expect(r.url()).not.toContain(CANARY);
+    expect(r.postData() ?? '').not.toContain(CANARY);
+  }
+}
+
+async function useEveryInput(page: Page) {
+  const root = page.locator('.tool-root');
+  const fields = root.locator('input:not([type=file]):not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]):not([type=date]):not([type=time]):not([type=datetime-local]):not([type=hidden]), textarea');
+  const n = await fields.count();
+  for (let i = 0; i < n; i++) {
+    const f = fields.nth(i);
+    if (!(await f.isVisible()) || !(await f.isEditable())) continue;
+    await f.fill(`${CANARY} 12345.678`);
+    await f.press('Tab');
+  }
+  // Click the tool's own buttons (not camera or downloads: those open OS-level UI).
+  const buttons = root.locator('button:visible');
+  const m = Math.min(await buttons.count(), 25);
+  for (let i = 0; i < m; i++) {
+    const b = buttons.nth(i);
+    const label = ((await b.getAttribute('aria-label')) ?? '') + (await b.innerText().catch(() => ''));
+    if (/camera|png|svg|csv|download|export/i.test(label) || !(await b.isEnabled())) continue;
+    await b.click({ timeout: 2_000 }).catch(() => {});
+  }
+  await page.getByRole('button', { name: 'Copy link with values' }).click().catch(() => {});
+}
+
+for (const slug of slugs) {
+  test(`privacy: ${slug}`, async ({ page, baseURL, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const reqs = record(page);
+    await page.goto(`/${slug}/`, { waitUntil: 'networkidle' });
+    await hydrated(page);
+    const origin = new URL(baseURL!).origin;
+    check(reqs, origin);
+    const before = reqs.length;
+
+    await useEveryInput(page);
+    await page.waitForTimeout(300);
+    const after = reqs.slice(before);
+    for (const r of after) expect(new URL(r.url()).pathname, `new request after typing: ${r.url()}`).toMatch(/^\/(_astro\/[\w.-]+\.js|favicon\.svg|manifest\.webmanifest|icons\/[\w.-]+\.png)$/);
+    check(reqs, origin);
+
+    const stored = await page.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }) + document.cookie);
+    expect(stored, 'inputs must not be persisted by default').not.toContain(CANARY);
+    expect(await page.evaluate(() => document.cookie)).toBe('');
+  });
+}
+
+for (const path of pages) {
+  test(`privacy: page ${path}`, async ({ page, baseURL }) => {
+    const reqs = record(page);
+    await page.goto(path, { waitUntil: 'networkidle' });
+    check(reqs, new URL(baseURL!).origin);
+  });
+}
+
+if (!process.env.SLUGS) test.describe('offline after first visit', () => {
+  test.use({ serviceWorkers: 'allow' });
+  test('every tool works offline', async ({ page, context }) => {
+    test.setTimeout(240_000);
+    await page.goto('/');
+    await page.evaluate(async () => {
+      const reg = await navigator.serviceWorker.ready;
+      if (!navigator.serviceWorker.controller) await new Promise((r) => navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }));
+      return reg.active?.state;
+    });
+    await context.setOffline(true);
+    for (const slug of slugs) {
+      const t = await loadTool(slug);
+      await page.goto(`/${slug}/`);
+      await expect(page.locator('h1'), slug).toHaveText(t.meta.name);
+      await hydrated(page);
+      await runE2e(page, t);
+    }
+    await page.goto('/');
+    await expect(page.locator('h1')).toBeVisible();
+    await context.setOffline(false);
+  });
+});

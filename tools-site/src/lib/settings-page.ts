@@ -1,0 +1,77 @@
+import { getSettings, setSettings, read, write, allKeys, eraseAll, type Settings } from './storage';
+import { downloadText } from './download';
+import { resetLocaleCache } from './num';
+import { fmtMoney } from './money';
+import { toast } from './clipboard';
+
+const form = document.querySelector<HTMLFormElement>('#settings')!;
+form.addEventListener('submit', (e) => e.preventDefault());
+const fields = ['theme', 'locale', 'units', 'currency', 'currencySymbol'] as const;
+
+function paint() {
+  const s = getSettings();
+  for (const f of fields) (form.elements.namedItem(f) as HTMLInputElement).value = s[f];
+  resetLocaleCache();
+  document.querySelector('#s-preview')!.textContent = `Preview: ${fmtMoney(1234567.891)} · ${new Intl.NumberFormat(s.locale === 'auto' ? undefined : s.locale).format(1234567.891)}`;
+  const rem = Object.keys(read<Record<string, boolean>>('remember', {}));
+  const ul = document.querySelector('#s-remembered')!;
+  ul.replaceChildren(...(rem.length ? rem : ['']).map((slug) => {
+    const li = document.createElement('li');
+    if (!slug) { li.className = 'text-fg-3'; li.textContent = 'No tool is remembering inputs.'; return li; }
+    const a = document.createElement('a'); a.href = `/${slug}/`; a.className = 'link'; a.textContent = slug;
+    li.append(a); return li;
+  }));
+}
+
+form.addEventListener('change', (e) => {
+  const el = e.target as HTMLInputElement;
+  if (!fields.includes(el.name as (typeof fields)[number])) return;
+  setSettings({ [el.name]: el.value } as Partial<Settings>);
+  window.dispatchEvent(new Event('ht:settings'));
+  paint();
+  toast('Saved');
+});
+
+document.querySelector('#s-export')!.addEventListener('click', () => {
+  const data: Record<string, unknown> = { app: 'halo-tools', version: 1 };
+  for (const k of allKeys()) data[k] = read(k, null);
+  downloadText(JSON.stringify(data, null, 2), 'halo-tools-settings.json', 'application/json');
+});
+
+document.querySelector<HTMLInputElement>('#s-import')!.addEventListener('change', async (e) => {
+  const input = e.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text()) as Record<string, unknown>;
+    if (data.app !== 'halo-tools') throw new Error('not a Halo Tools backup');
+    for (const [k, v] of Object.entries(data)) if (k !== 'app' && k !== 'version' && /^[\w:.-]+$/.test(k)) write(k, v);
+    window.dispatchEvent(new Event('ht:settings'));
+    paint();
+    toast('Imported');
+  } catch (err) {
+    toast(`Import failed: ${err instanceof Error ? err.message : 'invalid file'}`);
+  }
+});
+
+const erase = document.querySelector<HTMLButtonElement>('#s-erase')!;
+let armed = 0;
+erase.addEventListener('click', async () => {
+  if (!armed) {
+    erase.textContent = 'Click again to erase everything';
+    armed = window.setTimeout(() => { armed = 0; erase.textContent = 'Erase all data on this device'; }, 4000);
+    return;
+  }
+  clearTimeout(armed); armed = 0;
+  eraseAll();
+  try { sessionStorage.clear(); } catch { /* blocked */ }
+  if ('caches' in window) for (const k of await caches.keys()) await caches.delete(k);
+  for (const r of (await navigator.serviceWorker?.getRegistrations?.()) ?? []) await r.unregister();
+  erase.textContent = 'Erase all data on this device';
+  window.dispatchEvent(new Event('ht:settings'));
+  paint();
+  toast('Everything erased from this device');
+});
+
+paint();

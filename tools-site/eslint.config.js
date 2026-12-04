@@ -1,0 +1,63 @@
+// Lint: TypeScript + Svelte, plus the privacy contract. App code under src/ must never
+// talk to the network or evaluate strings as code. The service worker (generated into
+// dist/ by scripts/postbuild.mjs) is the only code that calls fetch, for same-origin files.
+import tseslint from 'typescript-eslint';
+import svelte from 'eslint-plugin-svelte';
+import svelteParser from 'svelte-eslint-parser';
+
+const why = 'Privacy contract: app code makes no network requests (see DECISIONS.md, docs/TOOL_CONTRACT.md).';
+
+const privacy = {
+  'no-eval': 'error',
+  'no-implied-eval': 'error',
+  'no-new-func': 'error',
+  'no-restricted-globals': ['error',
+    ...['fetch', 'XMLHttpRequest', 'WebSocket', 'WebSocketStream', 'EventSource', 'RTCPeerConnection', 'webkitRTCPeerConnection',
+      'RTCDataChannel', 'WebTransport', 'importScripts', 'eval', 'Function', 'open', 'location']
+      .map((name) => ({ name, message: why }))],
+  'no-restricted-properties': ['error',
+    ...['window', 'self', 'globalThis', 'document', 'navigator'].flatMap((object) => [
+      { object, property: 'fetch', message: why },
+      { object, property: 'open', message: why },
+      { object, property: 'sendBeacon', message: why },
+      { object, property: 'location', message: 'Use lib/nav.ts go() for same-origin navigation.' },
+    ]),
+    { object: 'location', property: 'assign', message: 'Use lib/nav.ts go().' },
+    { object: 'location', property: 'replace', message: 'Use lib/nav.ts go().' },
+    { object: 'location', property: 'href', message: 'Use lib/nav.ts go().' },
+  ],
+  'no-restricted-syntax': ['error',
+    { selector: "CallExpression[callee.property.name=/^(sendBeacon|requestSubmit|submit)$/]", message: why },
+    { selector: "NewExpression[callee.name=/^(Function|WebSocket|EventSource|XMLHttpRequest|RTCPeerConnection|SharedWorker)$/]", message: why },
+    { selector: "ImportExpression > Literal[value=/^https?:/]", message: 'No remote imports.' },
+    { selector: "ImportDeclaration > Literal[value=/^https?:/]", message: 'No remote imports.' },
+    { selector: "SvelteElement[name.name=/^(iframe|embed|object|frame|portal)$/]", message: 'No embeds or iframes.' },
+    { selector: "SvelteAttribute[key.name=/^(action|formaction|ping)$/]", message: 'No form actions or ping attributes.' },
+    { selector: "SvelteAttribute[key.name=/^(src|href|poster|srcset|data)$/] > SvelteLiteral[value=/^(https?:)?\\/\\//]", message: 'No remote resources.' },
+  ],
+};
+
+export default [
+  { ignores: ['dist/', '.astro/', 'node_modules/', 'src/generated/', 'test-results/', 'playwright-report/'] },
+  ...tseslint.configs.recommended,
+  ...svelte.configs['flat/recommended'],
+  {
+    files: ['**/*.svelte', '**/*.svelte.ts'],
+    languageOptions: { parser: svelteParser, parserOptions: { parser: tseslint.parser, extraFileExtensions: ['.svelte'] } },
+  },
+  {
+    files: ['src/**/*.{ts,js,svelte}'],
+    rules: {
+      ...privacy,
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+      'svelte/no-at-html-tags': 'off', // only used for our own bundled SVG strings
+      'svelte/require-each-key': 'error',
+      'svelte/no-navigation-without-resolve': 'off',
+      'svelte/prefer-svelte-reactivity': 'off', // local Maps inside $derived are fine
+    },
+  },
+  {
+    files: ['src/**/*.test.ts'],
+    rules: { 'no-restricted-globals': 'off' },
+  },
+];

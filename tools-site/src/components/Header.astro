@@ -1,0 +1,22 @@
+---
+import Icon from './Icon.astro';
+import Logo from './Logo.astro';
+import site from '../../site.config.mjs';
+---
+<header class="sticky top-0 z-30 h-16 flex items-center gap-2 px-4 lg:px-8 bg-bg/85 backdrop-blur-md border-b border-line">
+  <button type="button" id="drawer-open" class="lg:hidden btn btn-icon border-0 -ml-2" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">
+    <Icon name="menu" />
+  </button>
+  <a href="/" class="lg:hidden flex items-center gap-2 font-bold tracking-tight"><Logo size={26} /><span class="max-[379px]:sr-only">{site.name}</span></a>
+  <button type="button" data-palette-open
+    class="ml-auto lg:ml-0 flex items-center gap-2 h-10 rounded-full border border-line bg-subtle text-fg-3 hover:border-line-strong transition-colors
+           w-11 justify-center sm:w-72 sm:justify-start sm:px-4" aria-label="Search tools" aria-keyshortcuts="Control+K Meta+K /">
+    <Icon name="search" size={18} />
+    <span class="hidden sm:inline text-sm">Search tools…</span>
+    <span class="hidden sm:inline ml-auto kbd">⌘K</span>
+  </button>
+  <button type="button" id="theme-toggle" class="btn btn-icon border-0 lg:ml-auto" aria-label="Switch theme">
+    <span class="theme-sun"><Icon name="sun" size={18} /></span>
+    <span class="theme-moon"><Icon name="moon" size={18} /></span>
+  </button>
+</header>

@@ -1,0 +1,56 @@
+---
+import '../styles/global.css';
+import Sidebar from '../components/Sidebar.astro';
+import Header from '../components/Header.astro';
+import site from '../../site.config.mjs';
+import themeJs from '../lib/theme-inline.js?raw';
+import speculation from '../lib/speculation.json?raw';
+
+interface Props { title: string; description?: string; bodyData?: Record<string, string> }
+const { title, description = 'Small, fast utilities that run entirely in your browser. Nothing you type leaves your device.', bodyData = {} } = Astro.props;
+const fullTitle = title === site.name ? title : `${title} · ${site.name}`;
+const data = Object.fromEntries(Object.entries(bodyData).map(([k, v]) => [`data-${k}`, v]));
+---
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>{fullTitle}</title>
+  <meta name="description" content={description} />
+  {!site.searchIndexing && <meta name="robots" content="noindex, nofollow" />}
+  <meta name="referrer" content="no-referrer" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <!-- Before first paint: theme and sidebar state, so nothing flashes. Hashed into the CSP by astro.config.mjs. -->
+  <script is:inline set:html={themeJs}></script>
+  <script is:inline type="speculationrules" set:html={speculation.trim()}></script>
+</head>
+<body {...data}>
+  <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] btn btn-primary">Skip to content</a>
+  <div class="lg:flex">
+    <Sidebar />
+    <div class="flex-1 min-w-0 flex flex-col min-h-dvh">
+      <Header />
+      <main id="main" tabindex="-1" class="flex-1 w-full max-w-[1120px] mx-auto px-4 sm:px-6 lg:px-10 py-6 sm:py-10 focus:outline-none">
+        <slot />
+      </main>
+      <footer class="w-full max-w-[1120px] mx-auto px-4 sm:px-6 lg:px-10 py-8 text-[13px] text-fg-3 flex flex-wrap gap-x-5 gap-y-2 border-t border-line">
+        <span>{site.name}: everything runs in your browser.</span>
+        <a href="/privacy/" class="hover:text-fg">Privacy</a>
+        <a href="/about/" class="hover:text-fg">About</a>
+        <a href="/settings/" class="hover:text-fg">Settings</a>
+        <a href="/styleguide/" class="hover:text-fg">Styleguide</a>
+      </footer>
+    </div>
+  </div>
+  <div id="toast" role="status" aria-live="polite" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[90] pointer-events-none"></div>
+  <script>
+    import '../lib/shell';
+  </script>
+</body>
+</html>

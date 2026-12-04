@@ -1,0 +1,56 @@
+---
+import Base from '../layouts/Base.astro';
+import { currencies } from '../lib/money';
+const locales = [
+  ['auto', 'Browser default'], ['en-US', '1,234.56 (English, US)'], ['en-GB', '1,234.56 (English, UK)'], ['id-ID', '1.234,56 (Indonesia)'],
+  ['de-DE', '1.234,56 (Germany)'], ['fr-FR', '1 234,56 (France)'], ['en-IN', '1,23,456.78 (India)'], ['ja-JP', '1,234.56 (Japan)'], ['de-CH', "1’234.56 (Switzerland)"],
+];
+const box = 'card p-5 sm:p-6';
+---
+<Base title="Settings">
+  <h1 class="text-[clamp(1.6rem,4vw,2.1rem)] leading-tight tracking-tight mb-2">Settings</h1>
+  <p class="text-fg-2 mb-8">Saved in this browser only. Nothing here is sent anywhere.</p>
+  <form id="settings" class="grid gap-5 max-w-2xl">
+    <section class={box}>
+      <h2 class="section-title mb-4">Appearance</h2>
+      <label class="label" for="s-theme">Theme</label>
+      <select id="s-theme" name="theme" class="input sm:w-72"><option value="system">Follow system</option><option value="light">Light</option><option value="dark">Dark</option></select>
+    </section>
+    <section class={box}>
+      <h2 class="section-title mb-4">Numbers and money</h2>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div><label class="label" for="s-locale">Number format</label>
+          <select id="s-locale" name="locale" class="input">{locales.map(([v, l]) => <option value={v}>{l}</option>)}</select></div>
+        <div><label class="label" for="s-units">Default unit system</label>
+          <select id="s-units" name="units" class="input"><option value="metric">Metric</option><option value="imperial">Imperial (US)</option></select></div>
+        <div><label class="label" for="s-currency">Default currency</label>
+          <select id="s-currency" name="currency" class="input">{currencies.map((c) => <option value={c.code}>{c.code}, {c.name}</option>)}</select></div>
+        <div><label class="label" for="s-symbol">Custom currency symbol</label>
+          <input id="s-symbol" name="currencySymbol" class="input" maxlength="6" placeholder="e.g. Rp" autocomplete="off" />
+          <p class="hint">Leave empty to use the currency's own symbol.</p></div>
+      </div>
+      <p class="hint mt-3" id="s-preview"></p>
+    </section>
+    <section class={box}>
+      <h2 class="section-title mb-1">Remembered inputs</h2>
+      <p class="text-[13px] text-fg-2 mb-3">Off by default. Turn it on per tool with “Remember my inputs” at the bottom of the tool.</p>
+      <ul id="s-remembered" class="text-sm space-y-1"></ul>
+    </section>
+    <section class={box}>
+      <h2 class="section-title mb-1">Backup</h2>
+      <p class="text-[13px] text-fg-2 mb-4">Export settings, favorites, recents, holidays and remembered inputs as a JSON file, or restore one. The file never leaves your device unless you move it.</p>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" id="s-export" class="btn btn-ghost btn-sm">Export JSON</button>
+        <label class="btn btn-ghost btn-sm cursor-pointer">Import JSON<input id="s-import" type="file" accept="application/json,.json" class="sr-only" /></label>
+      </div>
+    </section>
+    <section class={`${box} border-danger/40`}>
+      <h2 class="section-title mb-1">Erase everything</h2>
+      <p class="text-[13px] text-fg-2 mb-4">Removes every setting, favorite, recent, holiday and saved input this site stored on this device, and the offline copy.</p>
+      <button type="button" id="s-erase" class="btn btn-sm border-danger text-danger hover:bg-danger-soft">Erase all data on this device</button>
+    </section>
+  </form>
+  <script>
+    import '../lib/settings-page';
+  </script>
+</Base>

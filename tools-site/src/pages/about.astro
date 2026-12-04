@@ -1,0 +1,21 @@
+---
+import Base from '../layouts/Base.astro';
+import { tools } from '../lib/registry';
+import site from '../../site.config.mjs';
+---
+<Base title="About">
+  <article class="max-w-2xl prose-sm text-[15px] text-fg-2 [&_h2]:text-fg [&_h2]:text-lg [&_h2]:mt-8 [&_h2]:mb-2">
+    <h1 class="text-[clamp(1.6rem,4vw,2.1rem)] leading-tight tracking-tight text-fg mb-3">About {site.name}</h1>
+    <p class="text-base">{site.name} is a personal collection of {tools.length} small utilities: converters, calculators, date tools, QR codes, timers and more. It is built to be fast and private.</p>
+    <h2>How it works</h2>
+    <ul>
+      <li>Every page is plain HTML, prepared ahead of time. A page loads only the script for the tool on it.</li>
+      <li>Results update as you type. Heavy work runs in the background so typing never stutters.</li>
+      <li>After your first visit the whole site works offline, and you can install it as an app.</li>
+    </ul>
+    <h2>Accuracy</h2>
+    <p>Each tool explains how it calculates under “How it's calculated”. Finance tools state their assumptions. Health tools name the formula they use and are for information only, not medical advice.</p>
+    <h2>Credits</h2>
+    <p>Icons from Lucide (lucide.dev) (ISC licence), bundled into the pages. QR codes by <code>uqr</code> (MIT), barcodes by <code>JsBarcode</code> (MIT), QR scanning fallback by <code>jsQR</code> (Apache-2.0).</p>
+  </article>
+</Base>

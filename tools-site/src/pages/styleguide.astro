@@ -1,0 +1,56 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import ToolCard from '../components/ToolCard.astro';
+import StyleguideDemo from '../components/StyleguideDemo.svelte';
+import { tools } from '../lib/registry';
+const colors = ['bg', 'surface', 'subtle', 'tint', 'fg', 'fg-2', 'fg-3', 'line', 'line-strong', 'primary', 'primary-hover', 'primary-press', 'primary-soft', 'danger', 'danger-soft', 'success', 'success-soft', 'warn', 'warn-soft', 'chart-1', 'chart-2', 'chart-3'];
+const radii = ['rounded-xs', 'rounded-sm', 'rounded-md', 'rounded-lg', 'rounded-xl', 'rounded-full'];
+const h = 'section-title mt-10 mb-4';
+---
+<Base title="Styleguide">
+  <h1 class="text-[clamp(1.6rem,4vw,2.1rem)] leading-tight tracking-tight">Styleguide</h1>
+  <p class="text-fg-2 mt-1">Every token and shared component in one place. Toggle the theme in the header to check dark mode.</p>
+
+  <h2 class={h}>Colour</h2>
+  <ul class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
+    {colors.map((c) => <li class="card overflow-hidden"><div class="h-14 border-b border-line" style={`background:var(--color-${c})`}></div><p class="px-2.5 py-1.5 text-xs font-mono">{c}</p></li>)}
+  </ul>
+
+  <h2 class={h}>Type</h2>
+  <div class="space-y-3">
+    <p class="text-[2.5rem] font-bold leading-[1.12] tracking-[-0.02em]">Display 40/700</p>
+    <p class="text-[2.1rem] font-bold leading-tight tracking-tight">Page title 34/700</p>
+    <p class="text-lg font-bold">Section title 18/700</p>
+    <p class="text-[15px]">Body 15/400. Results appear as you type, and nothing you enter is sent anywhere.</p>
+    <p class="text-[13px] text-fg-2">Small 13/400, secondary colour.</p>
+    <p class="eyebrow">Eyebrow 12/600</p>
+    <p class="font-mono text-sm">Mono 14 · 0123456789</p>
+  </div>
+
+  <h2 class={h}>Radius and elevation</h2>
+  <div class="flex flex-wrap gap-4">
+    {radii.map((r) => <div class={`h-20 w-20 grid place-items-center bg-subtle border border-line text-xs font-mono ${r}`}>{r.replace('rounded-', '')}</div>)}
+    <div class="h-20 w-32 grid place-items-center card shadow-card text-xs">shadow-card</div>
+    <div class="h-20 w-32 grid place-items-center card shadow-pop text-xs">shadow-pop</div>
+  </div>
+
+  <h2 class={h}>Buttons and chips</h2>
+  <div class="flex flex-wrap items-center gap-3">
+    <button class="btn btn-primary">Primary</button>
+    <button class="btn btn-secondary">Secondary</button>
+    <button class="btn btn-ghost">Ghost</button>
+    <button class="btn btn-ghost btn-sm"><Icon name="copy" size={15} />Small</button>
+    <button class="btn btn-icon" aria-label="Icon button"><Icon name="star" /></button>
+    <button class="btn btn-primary" disabled>Disabled</button>
+    <button class="chip" aria-pressed="true">Chip on</button>
+    <button class="chip" aria-pressed="false">Chip off</button>
+    <span class="kbd">⌘K</span>
+  </div>
+
+  <h2 class={h}>Tool card</h2>
+  <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{tools.slice(0, 3).map((t) => <ToolCard tool={t} showCategory />)}</ul>
+
+  <h2 class={h}>Form and result components (Svelte)</h2>
+  <StyleguideDemo client:idle />
+</Base>

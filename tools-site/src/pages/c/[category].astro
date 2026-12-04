@@ -1,0 +1,21 @@
+---
+import Base from '../../layouts/Base.astro';
+import ToolCard from '../../components/ToolCard.astro';
+import Icon from '../../components/Icon.astro';
+import { categories, type Category } from '../../lib/categories';
+import { toolsIn } from '../../lib/registry';
+export function getStaticPaths() {
+  return categories.map((c) => ({ params: { category: c.id }, props: { cat: c } }));
+}
+const { cat } = Astro.props as { cat: Category };
+const list = toolsIn(cat.id).sort((a, b) => Number(!!b.featured) - Number(!!a.featured) || a.name.localeCompare(b.name));
+---
+<Base title={cat.name} description={cat.blurb}>
+  <nav aria-label="Breadcrumb" class="text-[13px] text-fg-3 mb-3"><a href="/" class="hover:text-fg">Tools</a> <span aria-hidden="true">/</span> <span class="text-fg-2" aria-current="page">{cat.name}</span></nav>
+  <div class="flex items-center gap-3 mb-2">
+    <span class="grid place-items-center h-11 w-11 rounded-lg bg-primary-soft text-primary"><Icon name={cat.icon} size={22} /></span>
+    <h1 class="text-[clamp(1.6rem,4vw,2.1rem)] leading-tight tracking-tight">{cat.name}</h1>
+  </div>
+  <p class="text-fg-2 mb-8">{cat.blurb} <span class="text-fg-3">{list.length} tools.</span></p>
+  <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{list.map((t) => <ToolCard tool={t} />)}</ul>
+</Base>

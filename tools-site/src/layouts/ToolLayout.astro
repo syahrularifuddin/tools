@@ -1,0 +1,67 @@
+---
+import Base from './Base.astro';
+import Icon from '../components/Icon.astro';
+import ToolCard from '../components/ToolCard.astro';
+import type { ToolMeta } from '../lib/types';
+import { categoryById } from '../lib/categories';
+import { getExtras, relatedTo } from '../lib/registry';
+interface Props { meta: ToolMeta }
+const { meta } = Astro.props;
+const cat = categoryById[meta.category];
+const { how } = getExtras(meta.slug);
+const related = relatedTo(meta);
+---
+<Base title={meta.name} description={meta.description} bodyData={{ tool: meta.slug }}>
+  <nav aria-label="Breadcrumb" class="text-[13px] text-fg-3 mb-3">
+    <ol class="flex flex-wrap items-center gap-1.5">
+      <li><a href="/" class="hover:text-fg">Tools</a></li>
+      <li aria-hidden="true">/</li>
+      <li><a href={`/c/${cat.id}/`} class="hover:text-fg">{cat.name}</a></li>
+      <li aria-hidden="true">/</li>
+      <li aria-current="page" class="text-fg-2">{meta.name}</li>
+    </ol>
+  </nav>
+  <div class="flex items-start gap-3 mb-6 sm:mb-8">
+    <div class="min-w-0 flex-1">
+      <h1 class="text-[clamp(1.6rem,4vw,2.1rem)] leading-tight tracking-tight">{meta.name}</h1>
+      <p class="mt-1.5 text-fg-2 text-[15px] max-w-2xl">{meta.description}</p>
+    </div>
+    <button type="button" id="fav-toggle" aria-pressed="false" aria-label="Favorite" title="Add to favorites"
+      class="btn btn-icon shrink-0 aria-pressed:text-[#b97f00] aria-pressed:[&_svg]:fill-current">
+      <Icon name="star" size={20} />
+    </button>
+  </div>
+
+  <section aria-label={meta.name} class="tool-root">
+    <slot />
+  </section>
+
+  <div class="flex flex-wrap items-center gap-2 mt-6 pt-5 border-t border-line">
+    <button type="button" id="tool-reset" class="btn btn-ghost btn-sm"><Icon name="rotate-ccw" size={15} />Reset</button>
+    <button type="button" id="tool-link" class="btn btn-ghost btn-sm"><Icon name="link" size={15} />Copy link with values</button>
+    <label class="ml-auto inline-flex items-center gap-2.5 min-h-11 text-[13px] text-fg-2 cursor-pointer select-none">
+      <input type="checkbox" id="tool-remember" class="h-4 w-4 accent-[var(--color-primary)]" />
+      Remember my inputs on this device
+    </label>
+  </div>
+  <p class="text-xs text-fg-3 mt-1">Links keep values after the <code>#</code>, which browsers never send to a server.</p>
+
+  {how && (
+    <details class="mt-8 card group">
+      <summary class="flex items-center justify-between gap-3 px-5 min-h-14 font-semibold list-none [&::-webkit-details-marker]:hidden">
+        How it's calculated
+        <span class="text-fg-3 transition-transform group-open:rotate-180"><Icon name="chevron-down" size={18} /></span>
+      </summary>
+      <div class="px-5 pb-5 text-[14px] text-fg-2 prose-sm" set:html={how} />
+    </details>
+  )}
+
+  {related.length > 0 && (
+    <section class="mt-10" aria-labelledby="related-h">
+      <h2 id="related-h" class="section-title mb-3">Related tools</h2>
+      <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {related.map((t) => <ToolCard tool={t} />)}
+      </ul>
+    </section>
+  )}
+</Base>

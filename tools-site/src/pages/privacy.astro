@@ -1,0 +1,34 @@
+---
+import Base from '../layouts/Base.astro';
+import site from '../../site.config.mjs';
+---
+<Base title="Privacy" description={`How ${site.name} keeps everything you type on your own device.`}>
+  <article class="max-w-2xl prose-sm text-[15px] text-fg-2 [&_h2]:text-fg [&_h2]:text-lg [&_h2]:mt-8 [&_h2]:mb-2">
+    <h1 class="text-[clamp(1.6rem,4vw,2.1rem)] leading-tight tracking-tight text-fg mb-3">Privacy</h1>
+    <p class="text-base">Everything you type, paste, drop or scan here stays inside this browser tab. {site.name} has no server-side code, so there is nowhere for your data to go.</p>
+
+    <h2>What we promise</h2>
+    <ul>
+      <li><strong>No backend.</strong> The site is a folder of static files. There are no accounts, no database and no cookies.</li>
+      <li><strong>No third parties.</strong> No analytics, trackers, ads, error reporting, CDNs, web fonts, embeds or external images. Every file comes from {site.domain}.</li>
+      <li><strong>No network calls from the tools.</strong> The code that runs the tools never sends a request. A lint rule stops anyone adding one by accident.</li>
+      <li><strong>Your browser enforces it.</strong> Each page carries a Content Security Policy with <code>connect-src 'self'</code> and <code>form-action 'none'</code>, so even a faulty library could not open a connection to another site.</li>
+      <li><strong>Inputs stay in memory.</strong> They are gone when you close the tab, unless you switch on “Remember my inputs” for a tool. Preferences, favorites, recents and your holiday list are kept in this browser's local storage. <a href="/settings/">Settings</a> has one button that erases all of it.</li>
+      <li><strong>Shared links keep values after the <code>#</code>.</strong> Browsers never send that part of a link to a server. Values go into a link only when you press “Copy link with values”.</li>
+      <li><strong>Files and the camera stay local.</strong> Images are read inside the page. The camera turns off as soon as scanning stops or you leave the page.</li>
+      <li><strong>No live data.</strong> Exchange rates and holidays are things you type in yourself. Time zones come from your browser.</li>
+    </ul>
+
+    <h2>Check it yourself</h2>
+    <ol>
+      <li>Open your browser's developer tools (F12, or ⌥⌘I on a Mac) and go to the <strong>Network</strong> tab.</li>
+      <li>Reload a tool page. Every request goes to {site.domain} and fetches a file.</li>
+      <li>Type into the tool. No new requests appear.</li>
+      <li>Or turn on airplane mode after your first visit: the tools keep working, because a copy is stored for offline use.</li>
+    </ol>
+    <p>The source of the site includes an automated test that does the same check on every tool for every release.</p>
+
+    <h2>The server</h2>
+    <p>The web server hands out the same files to everyone. Its access log is switched off. It sends headers that forbid other sites from framing these pages and stop the browser from sending a referrer.</p>
+  </article>
+</Base>

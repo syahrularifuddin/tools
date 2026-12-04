@@ -1,0 +1,26 @@
+import { defineConfig } from '@playwright/test';
+
+// Runs against the production build (`astro preview`), because the CSP only exists there.
+const PORT = 4329;
+const external = process.env.BASE_URL; // set by scripts/agent-check.mjs
+export default defineConfig({
+  testDir: './e2e',
+  fullyParallel: true,
+  workers: process.env.CI ? 2 : 6,
+  retries: 0,
+  reporter: [['list'], ['html', { open: 'never' }]],
+  timeout: 30_000,
+  use: {
+    baseURL: external ?? `http://localhost:${PORT}`,
+    channel: 'chrome', // the installed Google Chrome; no browser download needed
+    locale: 'en-US',
+    timezoneId: 'Asia/Jakarta',
+    serviceWorkers: 'block',
+  },
+  webServer: external ? undefined : {
+    command: `pnpm exec astro preview --port ${PORT}`,
+    port: PORT,
+    reuseExistingServer: !process.env.CI,
+    env: { ASTRO_TELEMETRY_DISABLED: '1' },
+  },
+});

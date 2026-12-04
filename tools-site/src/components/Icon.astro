@@ -1,0 +1,16 @@
+---
+// Inlines a Lucide icon (ISC licence) at build time. No icon font, no runtime request.
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+interface Props { name: string; size?: number; class?: string; label?: string }
+const { name, size = 20, class: cls = '', label } = Astro.props;
+const require = createRequire(import.meta.url);
+const dir = require.resolve('lucide-static/package.json').replace(/package\.json$/, 'icons/');
+let svg: string;
+try { svg = fs.readFileSync(`${dir}${name}.svg`, 'utf8'); } catch { throw new Error(`Unknown lucide icon "${name}"`); }
+svg = svg.replace(/<!--[\s\S]*?-->/g, '').replace(/\n\s*/g, ' ').trim();
+svg = svg.replace(/^<svg[^>]*>/, (open) => open
+  .replace(/\s(width|height|class)="[^"]*"/g, '')
+  .replace('<svg', `<svg width="${size}" height="${size}" class="shrink-0 ${cls}" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true" focusable="false"'}`));
+---
+<Fragment set:html={svg} />
