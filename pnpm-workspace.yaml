@@ -1,0 +1,4 @@
+# Patched css-what for GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff, GHSA-4x64-245j-54h4.
+# svgo 4.1.0 (via astro) still pins ^7; drop this once svgo depends on >=8.1.0.
+overrides:
+  css-what: ^8.1.0
