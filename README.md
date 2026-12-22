@@ -3,7 +3,7 @@
 [![Live site](https://img.shields.io/website?url=https%3A%2F%2Ftools.halosyahrul.com&label=tools.halosyahrul.com&up_message=online&down_message=offline)](https://tools.halosyahrul.com)
 [![Continuous Integration](https://github.com/syahrularifuddin/tools/actions/workflows/integration.yml/badge.svg?branch=main)](https://github.com/syahrularifuddin/tools/actions/workflows/integration.yml)
 [![Deploy](https://github.com/syahrularifuddin/tools/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/syahrularifuddin/tools/actions/workflows/deploy.yml)
-![Tools](https://img.shields.io/badge/tools-543-2563eb)
+![Tools](https://img.shields.io/badge/tools-544-2563eb)
 ![Categories](https://img.shields.io/badge/categories-20-2563eb)
 ![Privacy](https://img.shields.io/badge/network_calls-none-16a34a)
 ![Offline](https://img.shields.io/badge/works-offline-16a34a)
@@ -15,7 +15,7 @@
 ![pnpm](https://img.shields.io/badge/pnpm-F69220?logo=pnpm&logoColor=white)
 ![Playwright](https://img.shields.io/badge/tested_with-Playwright-2EAD33?logo=playwright&logoColor=white)
 
-543 small utilities in 20 categories (text, developer, data, images, PDF, files, security, design, audio, video, business, finance, dates, QR codes and more) in one fast static site. Everything runs in the browser tab: no backend, no third parties, no network calls from app code. See `/privacy/` on the site, `DECISIONS.md` for the reasoning, and `docs/TOOL_CONTRACT.md` to add a tool.
+544 small utilities in 20 categories (text, developer, data, images, PDF, files, security, design, audio, video, business, finance, dates, QR codes and more) in one fast static site. Everything runs in the browser tab: no backend, no third parties, no network calls from app code. See `/privacy/` on the site, `DECISIONS.md` for the reasoning, and `docs/TOOL_CONTRACT.md` to add a tool.
 
 **Try it: [tools.halosyahrul.com](https://tools.halosyahrul.com)**
 

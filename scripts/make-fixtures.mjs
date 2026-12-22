@@ -2,6 +2,7 @@
 // node scripts/make-fixtures.mjs
 import fs from 'node:fs';
 import path from 'node:path';
+import { crc32 } from 'node:zlib';
 import { chromium } from '@playwright/test';
 import { zipSync, strToU8 } from 'fflate';
 import gifenc from 'gifenc';
@@ -183,3 +184,18 @@ const jpg = b64(out.jpg);
 put('sample.jpg', Buffer.concat([jpg.subarray(0, 2), exifSegment(), jpg.subarray(2)])); // EXIF right after SOI
 put('sample.webm', b64(out.webm));
 console.log('fixtures:', fs.readdirSync(dir).join(', '));
+
+/* PNG with stand-ins for the three AI labels: C2PA (caBX), XMP source type, Stable Diffusion prompt */
+{
+  const chunk = (type, data) => {
+    const body = Buffer.concat([Buffer.from(type), Buffer.from(data)]), len = Buffer.alloc(4), crc = Buffer.alloc(4);
+    len.writeUInt32BE(data.length); crc.writeUInt32BE(crc32(body));
+    return Buffer.concat([len, body, crc]);
+  };
+  const png = fs.readFileSync(path.join(dir, 'sample.png'));
+  put('sample-ai.png', Buffer.concat([png.subarray(0, 33),
+    chunk('caBX', '\0\0\0\x20jumb\0\0\0\x18jumdc2pa\0\x11\0\x10'),
+    chunk('iTXt', 'XML:com.adobe.xmp\0\0\0\0\0<x:xmpmeta xmlns:x="adobe:ns:meta/"><Iptc4xmpExt:DigitalSourceType>trainedAlgorithmicMedia</Iptc4xmpExt:DigitalSourceType></x:xmpmeta>'),
+    chunk('tEXt', 'parameters\0a red cat\nSteps: 20, Sampler: Euler a, Seed: 1'),
+    png.subarray(33)]));
+}
